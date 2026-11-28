@@ -1,4 +1,4 @@
-import { sumPrices, type MoneyTotal } from "./money";
+import { sumPrices, type MoneyTotal } from "./money.ts";
 
 export type ListRole = "owner" | "editor" | "viewer";
 
@@ -7,13 +7,17 @@ export type ListMember = {
   email: string;
   label: string;
   initials: string;
-  role: string;
+  role: ListRole;
 };
 
 export type WishList = {
   id: string;
   name: string;
   shareToken: string | null;
+  inviteEditorUrl: string | null;
+  inviteViewerUrl: string | null;
+  sharePath: string | null;
+  shortUrl: string | null;
   itemCount: number;
   unpricedCount: number;
   totals: MoneyTotal[];
@@ -25,10 +29,49 @@ export type WishList = {
   budgetCurrency: string | null;
 };
 
+export type EmailInvite = {
+  id: string;
+  email: string;
+  role: "editor" | "viewer";
+  expiresAt: string;
+  status: "pending" | "failed";
+  createdAt: string;
+};
+
+export type InvitePreview = {
+  kind: "link" | "email";
+  listId: string;
+  listName: string;
+  role: "editor" | "viewer";
+  expiresAt: string | null;
+};
+
+export type EmailInviteResult =
+  { kind: "member"; members: ListMember[] } | { kind: "invite"; invite: EmailInvite };
+
 export type WishCategory = {
   id: string;
   name: string;
   position: number;
+};
+
+export type PublicShareItem = {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  price: number | null;
+  currency: string | null;
+  status: string;
+  categoryId: string | null;
+  purchased: boolean;
+  reserved: boolean;
+  reservedByMe: boolean;
+};
+
+export type PublicShareSnapshot = {
+  listName: string;
+  categories: WishCategory[];
+  items: PublicShareItem[];
 };
 
 export type WishItem = {
@@ -70,7 +113,7 @@ export function roleLabel(role: string): string {
 }
 
 export function canEditRole(role: string): boolean {
-  return role !== "viewer";
+  return role === "owner" || role === "editor";
 }
 
 export function isOwnerRole(role: string): boolean {
@@ -111,15 +154,20 @@ function members(value: unknown): ListMember[] {
         email: asString(record.email) ?? "",
         label: asString(record.label) ?? "",
         initials: asString(record.initials) ?? "?",
-        role: asString(record.role) ?? "viewer",
+        role: asRole(record.role),
       },
     ];
   });
 }
 
+export function parseMembersPayload(value: unknown): ListMember[] {
+  if (!value || typeof value !== "object") return [];
+  return members((value as { members?: unknown }).members);
+}
+
 function asRole(value: unknown): ListRole {
   if (value === "editor" || value === "viewer" || value === "owner") return value;
-  return "owner";
+  return "viewer";
 }
 
 export function parseList(value: unknown): WishList | null {
@@ -130,6 +178,10 @@ export function parseList(value: unknown): WishList | null {
     id: record.id,
     name: record.name,
     shareToken: asString(record.share_token),
+    inviteEditorUrl: asString(record.invite_editor_url),
+    inviteViewerUrl: asString(record.invite_viewer_url),
+    sharePath: asString(record.share_path),
+    shortUrl: asString(record.short_url),
     itemCount: asNumber(record.item_count) ?? 0,
     unpricedCount: asNumber(record.unpriced_count) ?? 0,
     totals: moneyList(record.totals),
@@ -140,6 +192,112 @@ export function parseList(value: unknown): WishList | null {
     budget: asNumber(record.budget),
     budgetCurrency: asString(record.budget_currency),
   };
+}
+
+function inviteRole(value: unknown): "editor" | "viewer" {
+  return value === "editor" ? "editor" : "viewer";
+}
+
+export function parseEmailInvite(value: unknown): EmailInvite | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.id !== "string" ||
+    typeof record.email !== "string" ||
+    typeof record.expires_at !== "string" ||
+    typeof record.created_at !== "string" ||
+    (record.status !== "pending" && record.status !== "failed")
+  ) {
+    return null;
+  }
+  return {
+    id: record.id,
+    email: record.email,
+    role: inviteRole(record.role),
+    expiresAt: record.expires_at,
+    status: record.status,
+    createdAt: record.created_at,
+  };
+}
+
+export function parseEmailInviteResult(value: unknown): EmailInviteResult | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (record.kind === "invite") {
+    const invite = parseEmailInvite(record.invite);
+    return invite ? { kind: "invite", invite } : null;
+  }
+  if (record.kind === "member") {
+    return { kind: "member", members: members(record.members) };
+  }
+  return null;
+}
+
+export function parseEmailInvites(value: unknown): EmailInvite[] {
+  if (!value || typeof value !== "object") return [];
+  const raw = (value as { invites?: unknown }).invites;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry) => {
+    const invite = parseEmailInvite(entry);
+    return invite ? [invite] : [];
+  });
+}
+
+export function parseInvitePreview(value: unknown): InvitePreview | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (
+    (record.kind !== "link" && record.kind !== "email") ||
+    typeof record.list_id !== "string" ||
+    typeof record.list_name !== "string"
+  ) {
+    return null;
+  }
+  return {
+    kind: record.kind,
+    listId: record.list_id,
+    listName: record.list_name,
+    role: inviteRole(record.role),
+    expiresAt: asString(record.expires_at),
+  };
+}
+
+export function parsePublicShareSnapshot(value: unknown): PublicShareSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const list =
+    record.list && typeof record.list === "object"
+      ? (record.list as Record<string, unknown>)
+      : null;
+  if (typeof list?.name !== "string") return null;
+  const categories = Array.isArray(record.categories)
+    ? record.categories.flatMap((entry) => {
+        const category = parseCategory(entry);
+        return category ? [category] : [];
+      })
+    : [];
+  const items = Array.isArray(record.items)
+    ? record.items.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const item = entry as Record<string, unknown>;
+        if (typeof item.id !== "string" || typeof item.name !== "string") return [];
+        return [
+          {
+            id: item.id,
+            name: item.name,
+            imageUrl: asString(item.image_url),
+            price: asNumber(item.price),
+            currency: asString(item.currency),
+            status: asString(item.status) ?? "failed",
+            categoryId: asString(item.category_id),
+            purchased: item.purchased === true,
+            reserved: item.reserved === true,
+            reservedByMe: item.reserved_by_me === true,
+          },
+        ];
+      })
+    : [];
+  return { listName: list.name, categories, items };
 }
 
 export function parseListsPayload(value: unknown): WishList[] {

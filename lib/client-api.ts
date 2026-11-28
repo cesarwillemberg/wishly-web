@@ -1,14 +1,23 @@
 import {
   parseCategory,
+  parseEmailInvite,
+  parseEmailInviteResult,
+  parseEmailInvites,
   parseItem,
   parseList,
   parseListsPayload,
+  parseMembersPayload,
   parseSnapshot,
+  type EmailInvite,
+  type EmailInviteResult,
+  type InvitePreview,
+  type ListMember,
   type ListSnapshot,
   type WishCategory,
   type WishItem,
   type WishList,
 } from "./domain";
+import { fetchPublicInvitePreview } from "./public-client-api";
 
 export class ApiError extends Error {
   status: number;
@@ -131,6 +140,103 @@ export function reorderCategories(listId: string, ids: string[]) {
 
 export function itemImageSrc(item: WishItem): string {
   return `/api/bff/items/${item.id}/image?v=${encodeURIComponent(item.updatedAt)}`;
+}
+
+export function createEmailInvite(
+  listId: string,
+  email: string,
+  role: "editor" | "viewer",
+): Promise<EmailInviteResult> {
+  return bff(`lists/${listId}/email-invites`, {
+    method: "POST",
+    ...json({ email, role }),
+  }).then((data) => {
+    const result = parseEmailInviteResult(data);
+    if (!result) throw new ApiError("Resposta inesperada do servidor.", 502);
+    return result;
+  });
+}
+
+export function fetchEmailInvites(listId: string): Promise<EmailInvite[]> {
+  return bff(`lists/${listId}/email-invites`).then(parseEmailInvites);
+}
+
+export function resendEmailInvite(listId: string, inviteId: string): Promise<EmailInvite> {
+  return bff(`lists/${listId}/email-invites/${inviteId}/resend`, { method: "POST" }).then(
+    (data) => {
+      const record = data && typeof data === "object" ? (data as { invite?: unknown }) : {};
+      const invite = parseEmailInvite(record.invite);
+      if (!invite) throw new ApiError("Resposta inesperada do servidor.", 502);
+      return invite;
+    },
+  );
+}
+
+export function cancelEmailInvite(listId: string, inviteId: string): Promise<void> {
+  return bff(`lists/${listId}/email-invites/${inviteId}`, { method: "DELETE" }).then(
+    () => undefined,
+  );
+}
+
+export function fetchMembers(listId: string): Promise<ListMember[]> {
+  return bff(`lists/${listId}/members`).then(parseMembersPayload);
+}
+
+export function updateMemberRole(
+  listId: string,
+  memberId: string,
+  role: "editor" | "viewer",
+): Promise<ListMember[]> {
+  return bff(`lists/${listId}/members/${memberId}`, {
+    method: "PATCH",
+    ...json({ role }),
+  }).then(parseMembersPayload);
+}
+
+export function removeMember(listId: string, memberId: string): Promise<ListMember[]> {
+  return bff(`lists/${listId}/members/${memberId}`, { method: "DELETE" }).then(parseMembersPayload);
+}
+
+export function leaveList(listId: string): Promise<void> {
+  return bff(`lists/${listId}/leave`, { method: "POST" }).then(() => undefined);
+}
+
+function requireList(data: unknown): WishList {
+  const list = parseList(data);
+  if (!list) throw new ApiError("Resposta inesperada do servidor.", 502);
+  return list;
+}
+
+export function createRoleInvite(listId: string, role: "editor" | "viewer"): Promise<WishList> {
+  return bff(`lists/${listId}/invites/${role}`, { method: "POST" }).then(requireList);
+}
+
+export function regenerateRoleInvite(listId: string, role: "editor" | "viewer"): Promise<WishList> {
+  return bff(`lists/${listId}/invites/${role}/regenerate`, { method: "POST" }).then(requireList);
+}
+
+export function disableRoleInvite(listId: string, role: "editor" | "viewer"): Promise<WishList> {
+  return bff(`lists/${listId}/invites/${role}`, { method: "DELETE" }).then(requireList);
+}
+
+export function createShare(listId: string): Promise<WishList> {
+  return bff(`lists/${listId}/share`, { method: "POST" }).then(requireList);
+}
+
+export function regenerateShare(listId: string): Promise<WishList> {
+  return bff(`lists/${listId}/share/regenerate`, { method: "POST" }).then(requireList);
+}
+
+export function revokeShare(listId: string): Promise<WishList> {
+  return bff(`lists/${listId}/share`, { method: "DELETE" }).then(requireList);
+}
+
+export function fetchInvitePreview(token: string): Promise<InvitePreview> {
+  return fetchPublicInvitePreview(token);
+}
+
+export function acceptInvite(token: string): Promise<WishList> {
+  return bff(`invites/${token}/accept`, { method: "POST" }).then(requireList);
 }
 
 function requireItem(data: unknown): WishItem {

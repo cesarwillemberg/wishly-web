@@ -1,11 +1,11 @@
+const SEGMENT = /^[A-Za-z0-9_-]+$/;
 const ALLOWED =
-  /^(?:lists|lists\/[^/]+|lists\/[^/]+\/items|lists\/[^/]+\/items\/reorder|lists\/[^/]+\/categories|lists\/[^/]+\/categories\/reorder|categories\/[^/]+|items\/[^/]+|items\/[^/]+\/refresh|items\/[^/]+\/image)$/;
+  /^(?:lists|lists\/[A-Za-z0-9_-]+|lists\/[A-Za-z0-9_-]+\/(?:items|categories)(?:\/reorder)?|lists\/[A-Za-z0-9_-]+\/email-invites(?:\/[A-Za-z0-9_-]+(?:\/resend)?)?|lists\/[A-Za-z0-9_-]+\/members(?:\/[A-Za-z0-9_-]+)?|lists\/[A-Za-z0-9_-]+\/leave|lists\/[A-Za-z0-9_-]+\/share(?:\/regenerate)?|lists\/[A-Za-z0-9_-]+\/invites\/(?:editor|viewer)(?:\/regenerate)?|categories\/[A-Za-z0-9_-]+|items\/[A-Za-z0-9_-]+(?:\/(?:refresh|image))?|invites\/[A-Za-z0-9_-]+\/accept)$/;
 
 /** Paths under the FastAPI `/api` prefix that this phase may proxy. */
 export function allowedBackendPath(segments: string[]): string | null {
-  if (segments.some((segment) => segment === "" || segment === "." || segment === ".."))
-    return null;
-  const path = segments.map((segment) => decodeURIComponent(segment)).join("/");
-  if (path.includes("\\") || !ALLOWED.test(path)) return null;
+  if (segments.some((segment) => !SEGMENT.test(segment))) return null;
+  const path = segments.join("/");
+  if (!ALLOWED.test(path)) return null;
   return path;
 }
