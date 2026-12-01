@@ -39,4 +39,7 @@ test("only allows same-site next paths", () => {
   assert.equal(safeNextPath("/entrar"), "/");
   assert.equal(safeNextPath("/api/auth/logout"), "/");
   assert.equal(safeNextPath("/list/../entrar"), "/");
+  assert.equal(safeNextPath("/\t/evil.example"), "/");
+  assert.equal(safeNextPath("/\n/evil.example"), "/");
+  assert.equal(safeNextPath("/list/a b"), "/");
 });
