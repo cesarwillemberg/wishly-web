@@ -19,6 +19,7 @@
   --danger: #9c341f;
   --note: #f6e7d4;
   --chip: #f4d6db;
+  --brand: #241c17;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--cream);
@@ -32,18 +33,19 @@
 }
 
 .dark {
-  --paper: #1a1410;
-  --ink: #f3eee6;
-  --cream: #241c17;
-  --surface: #2c241e;
-  --muted: #b7ada3;
-  --line: #8a7d72;
+  --paper: #141414;
+  --ink: #f0f0f0;
+  --cream: #1c1c1c;
+  --surface: #262626;
+  --muted: #b0b0b0;
+  --line: #8a8a8a;
   --forest: #8fcbb2;
   --danger: #ffb4a2;
   --accent: #fd959b;
-  --on-accent: #1a1410;
-  --note: #3a2a22;
+  --on-accent: #141414;
+  --note: #2b2b2b;
   --chip: #4a2830;
+  --brand: #1c1c1c;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--cream);
@@ -64,7 +66,7 @@
   --color-danger: var(--danger);
   --color-note: var(--note);
   --color-chip: var(--chip);
-  --color-brand: #241c17;
+  --color-brand: var(--brand);
   --color-brand-cream: #fffcf8;
   --color-on-ink: #d7cdc2;
   --color-on-ink-muted: #b7ada3;

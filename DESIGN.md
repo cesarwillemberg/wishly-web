@@ -14,21 +14,22 @@ colors:
   note: "#f6e7d4"
   chip: "#f4d6db"
   brand: "#241c17"
+  brand-dark: "#1c1c1c"
   brand-cream: "#fffcf8"
   on-ink: "#d7cdc2"
   on-ink-muted: "#b7ada3"
   avatar: "#5c4e44"
   accent-dark: "#fd959b"
-  on-accent-dark: "#1a1410"
-  paper-dark: "#1a1410"
-  ink-dark: "#f3eee6"
-  cream-dark: "#241c17"
-  surface-dark: "#2c241e"
-  muted-dark: "#b7ada3"
-  line-dark: "#8a7d72"
+  on-accent-dark: "#141414"
+  paper-dark: "#141414"
+  ink-dark: "#f0f0f0"
+  cream-dark: "#1c1c1c"
+  surface-dark: "#262626"
+  muted-dark: "#b0b0b0"
+  line-dark: "#8a8a8a"
   forest-dark: "#8fcbb2"
   danger-dark: "#ffb4a2"
-  note-dark: "#3a2a22"
+  note-dark: "#2b2b2b"
   chip-dark: "#4a2830"
 typography:
   display:
@@ -114,7 +115,7 @@ components:
 
 O Wishly parece uma página de papel quente com tinta escura: títulos serifados com personalidade, texto em sans geométrica, e um único acento framboesa para a ação que importa. A tela é tranquila porque quem abre uma lista quer olhar para produtos e preços, não para a interface. A marca aparece no logotipo em itálico e nos números em Fraunces, não em decoração.
 
-O sistema é denso o bastante para listas longas e leve o bastante para um convidado que chega por um link no WhatsApp. Nasce de `wishly-mobile/lib/theme/tokens.dart` e precisa continuar compatível com ele. Os dois temas (claro e escuro) são cidadãos de primeira classe: o escuro troca o papel por um marrom quase preto e acende o verde em tom claro.
+O sistema é denso o bastante para listas longas e leve o bastante para um convidado que chega por um link no WhatsApp. Nasce de `wishly-mobile/lib/theme/tokens.dart` e precisa continuar compatível com ele. Os dois temas (claro e escuro) são cidadãos de primeira classe: o escuro troca o papel por um grafite neutro (`#141414`) e acende o verde e a framboesa em tons claros.
 
 Este arquivo documenta o sistema que já está no código. A direção "caderno de presentes" é uma leitura do que existe **[inferido]**, não uma decisão confirmada pelo dono.
 
@@ -132,7 +133,7 @@ Paleta de papel quente e tinta, com uma framboesa e um verde de uso muito espec�
 
 ### Primary
 
-- **Framboesa de ação** (`#ab1638`; no escuro `#fd959b`, com texto `#1a1410` sobre ela): botão primário, anel de foco, link de ação ("Tentar de novo"), prioridade "Quero muito". Aparece em poucos pontos por tela.
+- **Framboesa de ação** (`#ab1638`; no escuro `#fd959b`, com texto `#141414` sobre ela): botão primário, anel de foco, link de ação ("Tentar de novo"), prioridade "Quero muito". Aparece em poucos pontos por tela.
 
 ### Secondary
 
@@ -140,13 +141,13 @@ Paleta de papel quente e tinta, com uma framboesa e um verde de uso muito espec�
 
 ### Neutral
 
-- **Papel** (`#f3eee6`; escuro `#1a1410`): fundo da página.
-- **Creme** (`#fffcf8`; escuro `#241c17`): cartões, menus e diálogos.
-- **Superfície** (`#ffffff`; escuro `#2c241e`): campos de texto e área de imagem do item.
-- **Tinta** (`#241c17`; escuro `#f3eee6`): texto principal.
-- **Cinza-quente** (`#6e6258`; escuro `#b7ada3`): texto secundário e rótulos.
-- **Linha** (`#e4dcd0`; escuro `#8a7d72`): bordas de campos, chips e menus.
-- **Marrom da marca** (`#241c17`): painel esquerdo da tela de entrada e cabeçalho; texto sobre ele em `#d7cdc2` e `#b7ada3`.
+- **Papel** (`#f3eee6`; escuro `#141414`): fundo da página.
+- **Creme** (`#fffcf8`; escuro `#1c1c1c`): cartões, menus e diálogos.
+- **Superfície** (`#ffffff`; escuro `#262626`): campos de texto e área de imagem do item.
+- **Tinta** (`#241c17`; escuro `#f0f0f0`): texto principal.
+- **Cinza-quente** (`#6e6258`; escuro `#b0b0b0`): texto secundário e rótulos.
+- **Linha** (`#e4dcd0`; escuro `#8a8a8a`): bordas de campos, chips e menus.
+- **Marrom da marca** (`#241c17`; no escuro vira o grafite `#1c1c1c`): painel esquerdo da tela de entrada e cabeçalho; texto sobre ele em `#d7cdc2` e `#b7ada3`.
 - **Perigo** (`#9c341f`; escuro `#ffb4a2`): erros e ações destrutivas.
 - **Nota** (`#f6e7d4`) e **Chip** (`#f4d6db`; escuro `#4a2830`): realces suaves, como a etiqueta "Compartilhada".
 
@@ -206,7 +207,7 @@ Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`ro
 ### Buttons
 
 - **Shape:** cantos de 8 px; altura de 48 px (padrão) ou 40 px (`sm`); texto Outfit 600.
-- **Primary:** fundo `#ab1638` com texto branco (7,23:1); no escuro, fundo `#fd959b` com texto `#1a1410` (8,64:1). No hover, 90% de opacidade. O texto vem do token `on-accent`.
+- **Primary:** fundo `#ab1638` com texto branco (7,23:1); no escuro, fundo `#fd959b` com texto `#141414` (8,64:1). No hover, 90% de opacidade. O texto vem do token `on-accent`.
 - **Outline:** fundo creme, borda `line`, texto tinta; no hover vai para o papel.
 - **Ghost:** transparente, hover em framboesa a 6%. É o estilo das ações secundárias do cabeçalho da lista.
 - **Danger:** transparente com texto `danger`; hover em `danger` a 10%.
