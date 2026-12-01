@@ -45,10 +45,35 @@ npm run start          # servir o build
 npm run lint           # ESLint
 npm run format         # Prettier
 npm test               # rotas hash, conta, pixels e o JSON-LD
+npm run e2e             # bateria Playwright (veja abaixo)
+npm run e2e:report      # abre o último relatório HTML
 npm run api:generate   # regera lib/api/schema.d.ts a partir de openapi/wishly.json
 ```
 
 O spec em `openapi/wishly.json` é uma cópia de `https://lista-desejos-backend.onrender.com/openapi.json`. As respostas de autenticação não estão tipadas nesse spec (o FastAPI devolve `{}`). O cliente gerado cobre os caminhos e os corpos; `lib/api/parse.ts` lê o JSON real (`token` e `user`).
+
+## Testes de ponta a ponta (Playwright)
+
+A bateria em `e2e/` abre o site de verdade, em Chromium e WebKit, em tela de computador (1280×720) e de celular (390×864). Ela cobre entrar e sair, listas e itens, filtros, ordem manual, leitura de preço pendente, reservas (visitante e membro), convites, acesso, a página pública, conta (nome, foto, e-mail, senha, alertas, tema), sino de avisos, histórico de preço, ajustes da lista, redirects de hash e os links curtos da API. As telas principais também são conferidas nos temas claro e escuro, sem rolagem lateral.
+
+Antes da primeira vez:
+
+```bash
+npm install
+npx playwright install chromium webkit
+```
+
+A API fica em `../wishly-core-api` e precisa de um ambiente Python com as dependências instaladas (`python -m venv .venv` e `pip install -r requirements.txt` nessa pasta; o pacote opcional `psycopg`, usado só com Postgres, pode ficar de fora). Para usar outro caminho, defina `WISHLY_API_DIR` e, se preciso, `WISHLY_API_PYTHON`.
+
+```bash
+npm run e2e                                  # tudo, nos quatro projetos
+npx playwright test --project=webkit-phone   # um projeto
+npx playwright test e2e/account.spec.ts      # um arquivo
+```
+
+O Playwright sobe sozinho a API (porta 47300, SQLite novo em `e2e/.tmp/`) e o site (porta 3100, com `npm run build`), então não use o servidor de desenvolvimento nem as portas de sempre. Para reaproveitar servidores já ligados, use `E2E_REUSE=1`. A API de teste liga com os limites de taxa desligados, e os itens são criados direto no banco por `e2e/support/seed.py`, porque criar item pela API exige uma loja real acessível.
+
+O WebKit do Playwright ajuda a achar diferenças de layout e de CSS em relação ao Chromium, mas não é o Safari do iPhone: a barra do navegador, o teclado do iOS e o PWA instalado ainda pedem um aparelho ou o simulador.
 
 ## Deploy na Vercel (Hobby)
 

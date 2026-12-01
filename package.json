@@ -12,6 +12,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report",
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json",
     "api:generate": "openapi-typescript openapi/wishly.json -o lib/api/schema.d.ts",
     "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts"
   },
@@ -37,6 +40,7 @@
     "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^20",
     "@types/react": "^19",

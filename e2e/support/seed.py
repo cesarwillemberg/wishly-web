@@ -1,0 +1,74 @@
+"""Seeds data the HTTP API cannot create offline (items need a reachable store URL to be scraped).
+
+Run with the API's own Python from the API directory:  python seed.py <operation> '<json>'
+It reads WISHLY_DB, so it writes to the same SQLite file the test API uses.
+"""
+
+import json
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.getcwd())
+
+from app import db  # noqa: E402
+
+
+def insert_items(payload: dict) -> list[dict]:
+    created = []
+    for index, fields in enumerate(payload["items"]):
+        name = fields["name"]
+        row = {
+            "url": fields.get("url") or f"https://loja.example/{name.lower().replace(' ', '-')}-{index}",
+            "name": name,
+            "price": fields.get("price"),
+            "currency": fields.get("currency", "BRL"),
+            "status": fields.get("status", "ok"),
+            "priority": fields.get("priority", "quero"),
+            "added_by": payload.get("added_by"),
+        }
+        item = db.insert_item(payload["list_id"], row)
+        created.append({"id": item["id"], "name": item["name"]})
+    return created
+
+
+def update_item(payload: dict) -> dict:
+    db.update_item(payload["id"], payload["fields"])
+    return {}
+
+
+def add_prices(payload: dict) -> dict:
+    now = datetime.now(timezone.utc)
+    prices = payload["prices"]
+    with db.connect() as conn:
+        for index, price in enumerate(prices):
+            stamp = (now - timedelta(days=(len(prices) - index) * 3)).isoformat()
+            conn.execute(
+                "INSERT INTO price_history (id, item_id, price, currency, checked_at) VALUES (?, ?, ?, ?, ?)",
+                (f"e2e-{payload['item_id']}-{index}", payload["item_id"], price, "BRL", stamp),
+            )
+    return {}
+
+
+def add_notification(payload: dict) -> dict:
+    db.add_notification(
+        payload["user_id"],
+        "price_drop",
+        payload["title"],
+        payload["body"],
+        item_id=payload.get("item_id"),
+        list_id=payload.get("list_id"),
+    )
+    return {}
+
+
+OPERATIONS = {
+    "items": insert_items,
+    "update_item": update_item,
+    "prices": add_prices,
+    "notification": add_notification,
+}
+
+if __name__ == "__main__":
+    result = OPERATIONS[sys.argv[1]](json.loads(sys.argv[2]))
+    print(json.dumps(result))
