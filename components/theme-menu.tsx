@@ -44,7 +44,7 @@ export function ThemeChoiceControl() {
     <div
       role="radiogroup"
       aria-label="Aparência"
-      className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1"
+      className="grid grid-cols-3 gap-1 rounded-lg border border-control bg-surface p-1"
     >
       {OPTIONS.map((option) => {
         const selected = theme === option.value;

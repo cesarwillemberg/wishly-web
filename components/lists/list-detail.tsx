@@ -545,7 +545,7 @@ function Filters(props: {
           aria-label="Ordenação"
           value={props.sort}
           onChange={(event) => props.onSort(event.target.value as SortKey)}
-          className="h-12 rounded-lg border border-line bg-surface px-3 text-ink"
+          className="h-12 rounded-lg border border-control bg-surface px-3 text-ink"
         >
           {SORTS.map((entry) => (
             <option key={entry.value} value={entry.value}>
@@ -613,7 +613,7 @@ function FilterChip({
       className={
         selected
           ? "h-10 shrink-0 rounded-full bg-chip px-3 text-sm font-semibold text-ink"
-          : "h-10 shrink-0 rounded-full border border-line px-3 text-sm font-semibold text-ink"
+          : "h-10 shrink-0 rounded-full border border-control px-3 text-sm font-semibold text-ink"
       }
     >
       {children}

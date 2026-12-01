@@ -26,7 +26,9 @@ colors:
   cream-dark: "#1c1c1c"
   surface-dark: "#262626"
   muted-dark: "#b0b0b0"
-  line-dark: "#8a8a8a"
+  line-dark: "#3d3d3d"
+  control: "#8a7f74"
+  control-dark: "#7d7d7d"
   forest-dark: "#8fcbb2"
   danger-dark: "#ffb4a2"
   note-dark: "#2b2b2b"
@@ -146,7 +148,8 @@ Paleta de papel quente e tinta, com uma framboesa e um verde de uso muito espec�
 - **Superfície** (`#ffffff`; escuro `#262626`): campos de texto e área de imagem do item.
 - **Tinta** (`#241c17`; escuro `#f0f0f0`): texto principal.
 - **Cinza-quente** (`#6e6258`; escuro `#b0b0b0`): texto secundário e rótulos.
-- **Linha** (`#e4dcd0`; escuro `#8a8a8a`): bordas de campos, chips e menus.
+- **Linha** (`#e4dcd0`; escuro `#3d3d3d`): divisórias, bordas de cartões e do painel lateral. Decorativa, fica discreta.
+- **Controle** (`#8a7f74`; escuro `#7d7d7d`): borda de campos, botões de contorno, chips de filtro e o trilho dos interruptores desligados. Passa de 3:1 contra o papel, o creme e a superfície nos dois temas.
 - **Marrom da marca** (`#241c17`; no escuro vira o grafite `#1c1c1c`): painel esquerdo da tela de entrada e cabeçalho; texto sobre ele em `#d7cdc2` e `#b7ada3`.
 - **Perigo** (`#9c341f`; escuro `#ffb4a2`): erros e ações destrutivas.
 - **Nota** (`#f6e7d4`) e **Chip** (`#f4d6db`; escuro `#4a2830`): realces suaves, como a etiqueta "Compartilhada".
@@ -200,7 +203,7 @@ Hierarquia por camadas tonais, não por sombra: papel, creme, superfície. Os ca
 
 ## Shapes
 
-Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`rounded-lg`). Etiquetas, chips de filtro e botões de ação do item usam pílula completa. Menus usam 16 px por fora e 12 px por dentro. Bordas de 1 px em `line` valem para campos, chips e menus; cartões não têm borda.
+Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`rounded-lg`). Etiquetas, chips de filtro e botões de ação do item usam pílula completa. Menus usam 16 px por fora e 12 px por dentro. Controles interativos (campos, botões de contorno, chips) têm borda de 1 px em `control`, sempre visível. Divisórias e painéis usam `line`, mais suave. Menus usam `control` a 60%. Cartões não têm borda.
 
 ## Components
 
@@ -208,7 +211,7 @@ Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`ro
 
 - **Shape:** cantos de 8 px; altura de 48 px (padrão) ou 40 px (`sm`); texto Outfit 600.
 - **Primary:** fundo `#ab1638` com texto branco (7,23:1); no escuro, fundo `#fd959b` com texto `#141414` (8,64:1). No hover, 90% de opacidade. O texto vem do token `on-accent`.
-- **Outline:** fundo creme, borda `line`, texto tinta; no hover vai para o papel.
+- **Outline:** fundo creme, borda `control`, texto tinta; no hover vai para o papel.
 - **Ghost:** transparente, hover em framboesa a 6%. É o estilo das ações secundárias do cabeçalho da lista.
 - **Danger:** transparente com texto `danger`; hover em `danger` a 10%.
 - **Foco:** anel de 1,4 px em framboesa. Desabilitado: opacidade 55%.
@@ -226,7 +229,7 @@ Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`ro
 
 ### Inputs / Fields
 
-- **Style:** 48 px de altura, 8 px de raio, borda `line`, fundo `surface`, placeholder em `muted`.
+- **Style:** 48 px de altura, 8 px de raio, borda `control`, fundo `surface`, placeholder em `muted`.
 - **Focus:** borda e anel de 1,4 px em framboesa.
 - **Erro:** mensagem em `danger` sob o campo, com `role="alert"`.
 

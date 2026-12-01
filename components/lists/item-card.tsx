@@ -199,7 +199,7 @@ export function ItemCard({
               className={
                 item.purchased
                   ? "inline-flex h-10 items-center rounded-full bg-forest px-3 text-sm font-bold text-white disabled:opacity-55"
-                  : "inline-flex h-10 items-center rounded-full border border-line px-3 text-sm font-bold text-ink disabled:opacity-55"
+                  : "inline-flex h-10 items-center rounded-full border border-control px-3 text-sm font-bold text-ink disabled:opacity-55"
               }
             >
               {item.purchased ? "Comprado" : "Comprar"}
@@ -220,7 +220,7 @@ export function ItemCard({
               type="button"
               disabled={busy}
               onClick={onUnreserve}
-              className="inline-flex h-10 items-center rounded-full border border-line px-3 text-sm font-bold text-ink disabled:opacity-55"
+              className="inline-flex h-10 items-center rounded-full border border-control px-3 text-sm font-bold text-ink disabled:opacity-55"
             >
               Desmarcar
             </button>

@@ -55,7 +55,7 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
         className={
           tone === "brand"
             ? "relative grid size-12 shrink-0 cursor-pointer place-items-center rounded-lg text-brand-cream outline-none hover:bg-white/10 focus-visible:ring-[1.4px] focus-visible:ring-accent"
-            : "relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-cream text-ink outline-none hover:bg-paper focus-visible:ring-[1.4px] focus-visible:ring-accent"
+            : "relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-control bg-cream text-ink outline-none hover:bg-paper focus-visible:ring-[1.4px] focus-visible:ring-accent"
         }
       >
         <Bell className="size-5" />

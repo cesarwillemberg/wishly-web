@@ -15,6 +15,7 @@
   --surface: #ffffff;
   --muted: #6e6258;
   --line: #e4dcd0;
+  --control: #8a7f74;
   --forest: #1e5c45;
   --danger: #9c341f;
   --note: #f6e7d4;
@@ -38,7 +39,8 @@
   --cream: #1c1c1c;
   --surface: #262626;
   --muted: #b0b0b0;
-  --line: #8a8a8a;
+  --line: #3d3d3d;
+  --control: #7d7d7d;
   --forest: #8fcbb2;
   --danger: #ffb4a2;
   --accent: #fd959b;
@@ -60,6 +62,7 @@
   --color-surface: var(--surface);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-forest: var(--forest);

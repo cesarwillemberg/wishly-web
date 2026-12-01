@@ -40,7 +40,7 @@ function Switch({
         aria-labelledby={`${id}-label`}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 ${checked ? "bg-accent" : "bg-line"}`}
+        className={`relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 ${checked ? "bg-accent" : "bg-control"}`}
       >
         <span
           className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`}
@@ -113,7 +113,7 @@ export function ListSettingsDialog({
             value={currency}
             disabled={busy}
             onChange={(event) => setCurrency(event.target.value)}
-            className="h-12 w-28 shrink-0 rounded-lg border border-line bg-surface px-3 text-base text-ink outline-none focus-visible:border-accent"
+            className="h-12 w-28 shrink-0 rounded-lg border border-control bg-surface px-3 text-base text-ink outline-none focus-visible:border-accent"
           >
             {BUDGET_CURRENCIES.map((code) => (
               <option key={code} value={code}>

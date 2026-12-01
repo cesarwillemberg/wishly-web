@@ -15,7 +15,7 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof Dropd
         sideOffset={8}
         align="end"
         className={cn(
-          "z-50 min-w-48 rounded-2xl border border-line bg-cream p-1 text-ink shadow-[0_6px_16px_rgb(36_28_23/0.1)]",
+          "z-50 min-w-48 rounded-2xl border border-control/60 bg-cream p-1 text-ink shadow-[0_6px_16px_rgb(36_28_23/0.1)]",
           className,
         )}
         {...props}

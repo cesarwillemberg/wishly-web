@@ -469,7 +469,7 @@ export function AccessManagement({ listId }: { listId: string }) {
                               role: event.target.value as LinkRole,
                             });
                           }}
-                          className="h-10 min-w-36 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-[1.4px] focus-visible:ring-accent disabled:opacity-55"
+                          className="h-10 min-w-36 rounded-lg border border-control bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-[1.4px] focus-visible:ring-accent disabled:opacity-55"
                         >
                           <option value="editor">Pode editar</option>
                           <option value="viewer">Só pode ver</option>
@@ -550,7 +550,7 @@ export function AccessManagement({ listId }: { listId: string }) {
                   value={emailRole}
                   onChange={(event) => setEmailRole(event.target.value as LinkRole)}
                   disabled={inviteByEmail.isPending}
-                  className="h-12 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-[1.4px] focus-visible:ring-accent disabled:opacity-55"
+                  className="h-12 w-full rounded-lg border border-control bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-[1.4px] focus-visible:ring-accent disabled:opacity-55"
                 >
                   <option value="editor">Pode editar</option>
                   <option value="viewer">Só pode ver</option>
