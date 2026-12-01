@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { Soon } from "@/components/placeholders";
+import { ShareIn } from "@/components/lists/share-in";
+import { parseSharedLink } from "@/lib/share";
 
 export const metadata: Metadata = {
   title: "Adicionar da web",
@@ -8,11 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/compartilhar" },
 };
 
-export default function ShareInPlaceholder() {
-  return (
-    <Soon
-      title="Adicionar da web"
-      body="Guardar um link compartilhado pelo navegador entra numa etapa seguinte. O endereço antigo já abre esta página."
-    />
-  );
+export default async function ShareInPage({ searchParams }: PageProps<"/compartilhar">) {
+  const { url, title } = parseSharedLink(await searchParams);
+  return <ShareIn key={`${url}|${title}`} url={url} title={title} />;
 }
