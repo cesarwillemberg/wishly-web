@@ -4,3 +4,6 @@ package-lock.json
 openapi/wishly.json
 lib/api/schema.d.ts
 AGENTS.md
+test-results
+playwright-report
+e2e/.tmp
