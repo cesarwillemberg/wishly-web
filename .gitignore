@@ -45,3 +45,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /e2e/.tmp/
+# serwist (built by `npm run build`)
+/public/sw.js
+/public/sw.js.map

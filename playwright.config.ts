@@ -40,6 +40,9 @@ export default defineConfig({
     baseURL: WEB_URL,
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
+    // The service worker handles page loads, which would hide them from page.route(). Only
+    // e2e/pwa.spec.ts turns it back on.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
