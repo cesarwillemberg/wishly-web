@@ -3,21 +3,26 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
 import { Button } from "@/components/ui/button";
 import { fetchLists, fetchSnapshot } from "@/lib/client-api";
 import { canEditRole } from "@/lib/domain";
+import { shareBookmarklet } from "@/lib/share";
 
-const BOOKMARKLET =
-  "javascript:(function(){var u=encodeURIComponent(location.href);var t=encodeURIComponent(document.title);location.href=location.origin+'/compartilhar?url='+u+'&title='+t;})();";
+const noSubscription = () => () => {};
+const currentOrigin = () => window.location.origin;
+const serverOrigin = () => "";
 
 export function ShareIn({ url, title }: { url: string; title: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const lists = useQuery({ queryKey: ["lists"], queryFn: fetchLists });
   const [chosen, setChosen] = useState<string | null>(null);
+  // The site's own address, known only in the browser; empty while rendering on the server.
+  const origin = useSyncExternalStore(noSubscription, currentOrigin, serverOrigin);
+  const bookmarklet = shareBookmarklet(origin);
 
   const editable = (lists.data ?? []).filter((list) => canEditRole(list.role));
   const listId = chosen && editable.some((list) => list.id === chosen) ? chosen : editable[0]?.id;
@@ -125,7 +130,7 @@ export function ShareIn({ url, title }: { url: string; title: string }) {
         <textarea
           readOnly
           rows={4}
-          value={BOOKMARKLET}
+          value={bookmarklet}
           aria-label="Código do atalho"
           className="mt-2 w-full rounded-lg border border-line bg-surface p-3 text-xs text-ink"
           onFocus={(event) => event.currentTarget.select()}
