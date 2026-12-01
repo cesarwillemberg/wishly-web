@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
 import { ItemGroups } from "@/components/lists/item-groups";
+import { PriceHistoryDialog } from "@/components/lists/price-history-dialog";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { pageFrame } from "@/components/app-shell";
@@ -93,6 +94,7 @@ export function ListDetail({ listId }: { listId: string }) {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [historyItem, setHistoryItem] = useState<WishItem | null>(null);
 
   const list = snapshot.data?.list ?? lists.data?.find((entry) => entry.id === listId) ?? null;
   const canEdit = canEditRole(list?.role ?? "viewer");
@@ -354,6 +356,7 @@ export function ListDetail({ listId }: { listId: string }) {
               onTogglePurchased={(item) => void togglePurchased(item)}
               onReserve={(item) => void changeReservation(item, true)}
               onUnreserve={(item) => void changeReservation(item, false)}
+              onHistory={setHistoryItem}
               onReorder={(categoryId, oldIndex, newIndex) =>
                 void move(categoryId, oldIndex, newIndex)
               }
@@ -361,6 +364,9 @@ export function ListDetail({ listId }: { listId: string }) {
           ) : null}
         </main>
       </div>
+      {historyItem ? (
+        <PriceHistoryDialog item={historyItem} onClose={() => setHistoryItem(null)} />
+      ) : null}
       <Modal
         open={editor != null}
         title={editor?.item ? "Editar item" : "Novo item"}

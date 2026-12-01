@@ -1,6 +1,6 @@
 const SEGMENT = /^[A-Za-z0-9_-]+$/;
 const ALLOWED =
-  /^(?:me(?:\/avatar)?|notifications(?:\/read)?|users\/[A-Za-z0-9_-]+\/avatar|lists|lists\/[A-Za-z0-9_-]+|lists\/[A-Za-z0-9_-]+\/(?:items|categories)(?:\/reorder)?|lists\/[A-Za-z0-9_-]+\/email-invites(?:\/[A-Za-z0-9_-]+(?:\/resend)?)?|lists\/[A-Za-z0-9_-]+\/members(?:\/[A-Za-z0-9_-]+)?|lists\/[A-Za-z0-9_-]+\/leave|lists\/[A-Za-z0-9_-]+\/share(?:\/regenerate)?|lists\/[A-Za-z0-9_-]+\/invites\/(?:editor|viewer)(?:\/regenerate)?|categories\/[A-Za-z0-9_-]+|items\/[A-Za-z0-9_-]+(?:\/(?:refresh|image|reservation))?|invites\/[A-Za-z0-9_-]+\/accept)$/;
+  /^(?:me(?:\/avatar)?|notifications(?:\/read)?|users\/[A-Za-z0-9_-]+\/avatar|lists|lists\/[A-Za-z0-9_-]+|lists\/[A-Za-z0-9_-]+\/(?:items|categories)(?:\/reorder)?|lists\/[A-Za-z0-9_-]+\/email-invites(?:\/[A-Za-z0-9_-]+(?:\/resend)?)?|lists\/[A-Za-z0-9_-]+\/members(?:\/[A-Za-z0-9_-]+)?|lists\/[A-Za-z0-9_-]+\/leave|lists\/[A-Za-z0-9_-]+\/share(?:\/regenerate)?|lists\/[A-Za-z0-9_-]+\/invites\/(?:editor|viewer)(?:\/regenerate)?|categories\/[A-Za-z0-9_-]+|items\/[A-Za-z0-9_-]+(?:\/(?:refresh|image|reservation|prices))?|invites\/[A-Za-z0-9_-]+\/accept)$/;
 
 /** Paths under the FastAPI `/api` prefix that this phase may proxy. */
 export function allowedBackendPath(segments: string[]): string | null {

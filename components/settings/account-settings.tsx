@@ -75,6 +75,7 @@ export function AccountSettings() {
       />
       <EmailSection current={user.email} onChanged={() => router.refresh()} />
       <PasswordSection />
+      <AlertsSection initial={user.emailPriceAlerts} />
     </>
   );
 }
@@ -342,6 +343,58 @@ function PasswordSection() {
           {busy ? "Salvando…" : "Trocar senha"}
         </Button>
       </form>
+    </Section>
+  );
+}
+
+function AlertsSection({ initial }: { initial: boolean }) {
+  const router = useRouter();
+  const [enabled, setEnabled] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<Status>(null);
+
+  async function toggle() {
+    const next = !enabled;
+    setEnabled(next);
+    setBusy(true);
+    setStatus(null);
+    try {
+      await updateProfile({ email_price_alerts: next });
+      setStatus({
+        kind: "ok",
+        text: next ? "Você vai receber e-mails de queda de preço." : "E-mails de preço desligados.",
+      });
+      router.refresh();
+    } catch (reason) {
+      setEnabled(!next);
+      setStatus({ kind: "error", text: errorText(reason, "Não foi possível salvar essa opção.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Alertas de preço">
+      <div className="mt-3 flex items-center justify-between gap-4">
+        <span id="alerts-label" className="leading-[1.4]">
+          Receber um e-mail quando o preço de um item cair
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-labelledby="alerts-label"
+          disabled={busy}
+          onClick={() => void toggle()}
+          className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 ${enabled ? "bg-accent" : "bg-line"}`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-5" : ""}`}
+          />
+        </button>
+      </div>
+      <p className="mt-2 text-sm text-muted">Os avisos dentro do site continuam ligados.</p>
+      <StatusLine status={status} />
     </Section>
   );
 }

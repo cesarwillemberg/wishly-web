@@ -18,6 +18,7 @@ import {
   type WishList,
 } from "./domain";
 import { parseNotifications, type NotificationsState } from "./notifications";
+import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { fetchPublicInvitePreview } from "./public-client-api";
 
 export class ApiError extends Error {
@@ -160,6 +161,10 @@ export function changeEmail(email: string, password: string) {
 
 export function changePassword(currentPassword: string, newPassword: string) {
   return credentialPost("/api/auth/password", { currentPassword, newPassword });
+}
+
+export function fetchPriceHistory(itemId: string): Promise<PriceHistory> {
+  return bff(`items/${itemId}/prices`).then(parsePriceHistory);
 }
 
 export function fetchNotifications(): Promise<NotificationsState> {

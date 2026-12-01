@@ -5,7 +5,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { MoreVertical } from "lucide-react";
+import { LineChart, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -43,6 +43,7 @@ export function ItemCard({
   onTogglePurchased,
   onReserve,
   onUnreserve,
+  onHistory,
 }: {
   item: WishItem;
   canEdit: boolean;
@@ -55,6 +56,7 @@ export function ItemCard({
   onTogglePurchased: () => void;
   onReserve: () => void;
   onUnreserve: () => void;
+  onHistory: () => void;
 }) {
   const sortable = useSortable({ id: item.id, disabled: !draggingEnabled });
   const me = useSessionUser();
@@ -218,6 +220,17 @@ export function ItemCard({
               className="inline-flex h-10 items-center rounded-full border border-line px-3 text-sm font-bold text-ink disabled:opacity-55"
             >
               Desmarcar
+            </button>
+          ) : null}
+          {item.price != null ? (
+            <button
+              type="button"
+              onClick={onHistory}
+              aria-label={`Histórico de preço de ${item.name}`}
+              title="Histórico de preço"
+              className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink"
+            >
+              <LineChart className="size-5" />
             </button>
           ) : null}
           {retry ? (
