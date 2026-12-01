@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -8,6 +9,59 @@ import {
   parseList,
   parsePublicShareSnapshot,
 } from "./domain.ts";
+
+test("generated OpenAPI and TypeScript describe invite responses", () => {
+  type JsonResponse = {
+    content: {
+      "application/json": {
+        schema: { $ref?: string; oneOf?: { $ref: string }[] };
+      };
+    };
+  };
+  const openapi = JSON.parse(
+    readFileSync(new URL("../openapi/wishly.json", import.meta.url), "utf8"),
+  ) as {
+    components: { schemas: Record<string, { properties: Record<string, unknown> }> };
+    paths: Record<
+      string,
+      {
+        get?: { responses?: Record<string, JsonResponse> };
+        post?: { responses?: Record<string, JsonResponse> };
+      }
+    >;
+  };
+  const schemas = openapi.components.schemas;
+  const preview = schemas.InvitePreview.properties;
+  assert.deepEqual(Object.keys(preview).sort(), [
+    "expires_at",
+    "kind",
+    "list_id",
+    "list_name",
+    "role",
+  ]);
+  assert.equal("email" in preview, false);
+
+  assert.equal(
+    openapi.paths["/api/invites/{token}/preview"]?.get?.responses?.["200"]?.content[
+      "application/json"
+    ].schema.$ref,
+    "#/components/schemas/InvitePreview",
+  );
+
+  assert.deepEqual(
+    openapi.paths["/api/lists/{list_id}/email-invites"]?.post?.responses?.["200"]?.content[
+      "application/json"
+    ].schema.oneOf
+      ?.map((variant) => variant.$ref.split("/").at(-1))
+      .sort(),
+    ["EmailInviteCreatedResult", "EmailInviteMemberResult"],
+  );
+
+  const generatedTypes = readFileSync(new URL("./api/schema.d.ts", import.meta.url), "utf8");
+  assert.match(generatedTypes, /EmailInvite: \{/);
+  assert.match(generatedTypes, /InvitePreview: \{/);
+  assert.match(generatedTypes, /"application\/json": components\["schemas"\]\["InvitePreview"\]/);
+});
 
 test("parses member and email-invite creation results", () => {
   const memberResult = parseEmailInviteResult({

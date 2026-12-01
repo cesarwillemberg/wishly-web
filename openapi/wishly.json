@@ -1512,7 +1512,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvitePreview"
+                }
               }
             }
           },
@@ -1742,7 +1744,24 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EmailInviteMemberResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EmailInviteCreatedResult"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "member": "#/components/schemas/EmailInviteMemberResult",
+                      "invite": "#/components/schemas/EmailInviteCreatedResult"
+                    }
+                  },
+                  "title": "Response Invite Member By Email Api Lists  List Id  Email Invites Post"
+                }
               }
             }
           },
@@ -1793,7 +1812,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EmailInviteListResponse"
+                }
               }
             }
           },
@@ -1855,7 +1876,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EmailInviteResendResponse"
+                }
               }
             }
           },
@@ -3186,6 +3209,120 @@
         ],
         "title": "EmailChange"
       },
+      "EmailInvite": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "viewer"
+            ],
+            "title": "Role"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "expires_at",
+          "status",
+          "created_at"
+        ],
+        "title": "EmailInvite"
+      },
+      "EmailInviteCreatedResult": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "invite",
+            "title": "Kind"
+          },
+          "invite": {
+            "$ref": "#/components/schemas/EmailInvite"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "invite"
+        ],
+        "title": "EmailInviteCreatedResult"
+      },
+      "EmailInviteListResponse": {
+        "properties": {
+          "invites": {
+            "items": {
+              "$ref": "#/components/schemas/EmailInvite"
+            },
+            "type": "array",
+            "title": "Invites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invites"
+        ],
+        "title": "EmailInviteListResponse"
+      },
+      "EmailInviteMemberResult": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "member",
+            "title": "Kind"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/InviteMember"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "members"
+        ],
+        "title": "EmailInviteMemberResult"
+      },
+      "EmailInviteResendResponse": {
+        "properties": {
+          "invite": {
+            "$ref": "#/components/schemas/EmailInvite"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invite"
+        ],
+        "title": "EmailInviteResendResponse"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3198,6 +3335,109 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InviteMember": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "initials": {
+            "type": "string",
+            "title": "Initials"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "editor",
+              "viewer"
+            ],
+            "title": "Role"
+          },
+          "has_avatar": {
+            "type": "boolean",
+            "title": "Has Avatar"
+          },
+          "avatar_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "label",
+          "initials",
+          "role",
+          "has_avatar",
+          "avatar_at"
+        ],
+        "title": "InviteMember"
+      },
+      "InvitePreview": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "link",
+              "email"
+            ],
+            "title": "Kind"
+          },
+          "list_id": {
+            "type": "string",
+            "title": "List Id"
+          },
+          "list_name": {
+            "type": "string",
+            "title": "List Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "viewer"
+            ],
+            "title": "Role"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "list_id",
+          "list_name",
+          "role",
+          "expires_at"
+        ],
+        "title": "InvitePreview"
       },
       "ItemCreate": {
         "properties": {

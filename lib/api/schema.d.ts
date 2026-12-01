@@ -829,10 +829,98 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** EmailInvite */
+        EmailInvite: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "editor" | "viewer";
+            /** Expires At */
+            expires_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "failed";
+            /** Created At */
+            created_at: string;
+        };
+        /** EmailInviteCreatedResult */
+        EmailInviteCreatedResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "invite";
+            invite: components["schemas"]["EmailInvite"];
+        };
+        /** EmailInviteListResponse */
+        EmailInviteListResponse: {
+            /** Invites */
+            invites: components["schemas"]["EmailInvite"][];
+        };
+        /** EmailInviteMemberResult */
+        EmailInviteMemberResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "member";
+            /** Members */
+            members: components["schemas"]["InviteMember"][];
+        };
+        /** EmailInviteResendResponse */
+        EmailInviteResendResponse: {
+            invite: components["schemas"]["EmailInvite"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InviteMember */
+        InviteMember: {
+            /** User Id */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** Label */
+            label: string;
+            /** Initials */
+            initials: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "editor" | "viewer";
+            /** Has Avatar */
+            has_avatar: boolean;
+            /** Avatar At */
+            avatar_at: string | null;
+        };
+        /** InvitePreview */
+        InvitePreview: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "link" | "email";
+            /** List Id */
+            list_id: string;
+            /** List Name */
+            list_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "editor" | "viewer";
+            /** Expires At */
+            expires_at: string | null;
         };
         /** ItemCreate */
         ItemCreate: {
@@ -2004,7 +2092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvitePreview"];
                 };
             };
             /** @description Validation Error */
@@ -2140,7 +2228,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EmailInviteListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2177,7 +2265,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EmailInviteMemberResult"] | components["schemas"]["EmailInviteCreatedResult"];
                 };
             };
             /** @description Validation Error */
@@ -2211,7 +2299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EmailInviteResendResponse"];
                 };
             };
             /** @description Validation Error */

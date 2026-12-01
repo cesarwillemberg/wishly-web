@@ -29,6 +29,7 @@ test("ignores hashes that are not app routes", () => {
 test("only allows same-site next paths", () => {
   assert.equal(safeNextPath(null), "/");
   assert.equal(safeNextPath("/list/abc"), "/list/abc");
+  assert.equal(safeNextPath("/c/invite_Ab12-cd34_Ef56-gh78"), "/c/invite_Ab12-cd34_Ef56-gh78");
   assert.equal(
     safeNextPath("/compartilhar?url=https%3A%2F%2Fx"),
     "/compartilhar?url=https%3A%2F%2Fx",

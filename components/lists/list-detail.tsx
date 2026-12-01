@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, Plus, Tags } from "lucide-react";
+import { Menu, Plus, Tags, Users } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -246,6 +247,19 @@ export function ListDetail({ listId }: { listId: string }) {
                 </Button>
               </div>
             ) : null}
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="px-2.5 sm:px-3"
+              aria-label="Gerenciar acesso"
+              title="Gerenciar acesso"
+            >
+              <Link href={`/list/${listId}/acesso`}>
+                <Users />
+                <span className="hidden sm:inline">Acesso</span>
+              </Link>
+            </Button>
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>

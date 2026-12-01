@@ -2,7 +2,7 @@
 
 Site do Wishly em Next.js. O app de Android e iOS continua em Flutter ([wishly-mobile](https://github.com/cesarwillemberg/wishly-mobile)). A API continua o FastAPI no Render ([wishly-core-api](https://github.com/cesarwillemberg/wishly-core-api)), sem rota nova.
 
-Esta versão cobre a base (tema, entrar, criar conta, sessão) e as listas: criar, renomear, excluir, abrir o detalhe, adicionar e editar itens, marcar comprado, filtrar e reordenar no modo Manual. Compartilhar, reservas e a conta completa entram nas etapas seguintes.
+Esta versão cobre a base (tema, entrar, criar conta, sessão) e as listas: criar, renomear, excluir, abrir o detalhe, adicionar e editar itens, marcar comprado, filtrar e reordenar no modo Manual. A tela de acesso da lista permite que donos gerenciem participantes, convites por e-mail, links de convite e compartilhamento público; editores e leitores consultam o acesso e podem sair da lista. Reservas e a conta completa continuam em etapas seguintes.
 
 ## Requisitos
 
@@ -92,6 +92,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/`                         | conta      | `#/`                         |
 | `/configuracoes`            | conta      | `#/configuracoes`            |
 | `/list/{id}`                | conta      | `#/list/{id}`                |
+| `/list/{id}/acesso`         | conta      | —                            |
 | `/compartilhar?url=&title=` | conta      | `#/compartilhar?url=&title=` |
 | `/l/{token}`                | público    | `#/l/{token}`                |
 | `/c/{code}`                 | conta      | `#/c/{code}`                 |
