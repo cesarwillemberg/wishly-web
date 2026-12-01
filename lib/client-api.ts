@@ -17,6 +17,9 @@ import {
   type WishItem,
   type WishList,
 } from "./domain";
+import { type ListSettingsBody } from "./list-settings";
+import { parseNotifications, type NotificationsState } from "./notifications";
+import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { fetchPublicInvitePreview } from "./public-client-api";
 
 export class ApiError extends Error {
@@ -104,6 +107,89 @@ export function deleteItem(id: string) {
 
 export function refreshItem(id: string) {
   return bff(`items/${id}/refresh`, { method: "POST" }).then(requireItem);
+}
+
+export function updateProfile(body: {
+  display_name?: string | null;
+  email_price_alerts?: boolean;
+}) {
+  return bff("me", { method: "PATCH", ...json(body) });
+}
+
+export function uploadAvatar(photo: Blob) {
+  return bff("me/avatar", {
+    method: "PUT",
+    body: photo,
+    headers: { "content-type": photo.type || "image/jpeg" },
+  });
+}
+
+export function deleteAvatar() {
+  return bff("me/avatar", { method: "DELETE" });
+}
+
+// E-mail and password changes use dedicated route handlers: the backend issues a new JWT and the
+// server stores it in the httpOnly cookie, so the browser never sees it.
+async function credentialPost(path: string, body: Record<string, string>) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401 && typeof window !== "undefined") {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/api/auth/clear";
+  }
+  if (response.ok) return;
+  let text = "";
+  try {
+    const data = (await response.json()) as { message?: unknown; detail?: unknown };
+    text =
+      typeof data.message === "string"
+        ? data.message
+        : typeof data.detail === "string"
+          ? data.detail
+          : "";
+  } catch {
+    text = "";
+  }
+  throw new ApiError(text || "Não foi possível concluir agora.", response.status);
+}
+
+export function changeEmail(email: string, password: string) {
+  return credentialPost("/api/auth/email", { email, password });
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return credentialPost("/api/auth/password", { currentPassword, newPassword });
+}
+
+export function updateListSettings(listId: string, body: ListSettingsBody): Promise<WishList> {
+  return bff(`lists/${listId}/settings`, { method: "PATCH", ...json(body) }).then((data) => {
+    const list = parseList(data);
+    if (!list) throw new ApiError("Resposta inesperada do servidor.", 502);
+    return list;
+  });
+}
+
+export function fetchPriceHistory(itemId: string): Promise<PriceHistory> {
+  return bff(`items/${itemId}/prices`).then(parsePriceHistory);
+}
+
+export function fetchNotifications(): Promise<NotificationsState> {
+  return bff("notifications").then(parseNotifications);
+}
+
+export function markNotificationsRead() {
+  return bff("notifications/read", { method: "POST" });
+}
+
+export function reserveItem(id: string) {
+  return bff(`items/${id}/reservation`, { method: "POST", ...json({}) }).then(requireItem);
+}
+
+export function releaseItemReservation(id: string) {
+  return bff(`items/${id}/reservation`, { method: "DELETE" });
 }
 
 export function reorderItems(listId: string, ids: string[]) {

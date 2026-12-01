@@ -1,13 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, Plus, Tags, Users } from "lucide-react";
+import { Menu, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
 import { ItemGroups } from "@/components/lists/item-groups";
+import { ListSettingsDialog } from "@/components/lists/list-settings-dialog";
+import { PriceHistoryDialog } from "@/components/lists/price-history-dialog";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { pageFrame } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -29,12 +32,20 @@ import {
   fetchLists,
   fetchSnapshot,
   refreshItem,
+  releaseItemReservation,
+  reserveItem,
   renameCategory,
   reorderCategories,
   reorderItems,
   updateItem,
 } from "@/lib/client-api";
-import { canEditRole, snapshotTotals, type WishCategory, type WishItem } from "@/lib/domain";
+import {
+  canEditRole,
+  isOwnerRole,
+  snapshotTotals,
+  type WishCategory,
+  type WishItem,
+} from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
 
 function useSavedSort(listId: string): [SortKey, (value: SortKey) => void] {
@@ -90,6 +101,8 @@ export function ListDetail({ listId }: { listId: string }) {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [historyItem, setHistoryItem] = useState<WishItem | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const list = snapshot.data?.list ?? lists.data?.find((entry) => entry.id === listId) ?? null;
   const canEdit = canEditRole(list?.role ?? "viewer");
@@ -148,6 +161,27 @@ export function ListDetail({ listId }: { listId: string }) {
       await refreshBoard();
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function changeReservation(item: WishItem, reserve: boolean) {
+    setBusyId(item.id);
+    setError(null);
+    try {
+      if (reserve) await reserveItem(item.id);
+      else await releaseItemReservation(item.id);
+      await refreshBoard();
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError
+          ? reason.message
+          : reserve
+            ? "Não foi possível reservar."
+            : "Não foi possível desmarcar.",
+      );
+      await refreshBoard();
     } finally {
       setBusyId(null);
     }
@@ -260,6 +294,21 @@ export function ListDetail({ listId }: { listId: string }) {
                 <span className="hidden sm:inline">Acesso</span>
               </Link>
             </Button>
+            {list && isOwnerRole(list.role) ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="px-2.5 sm:px-3"
+                aria-label="Ajustes da lista"
+                title="Ajustes da lista"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <Settings2 />
+                <span className="hidden sm:inline">Ajustes</span>
+              </Button>
+            ) : null}
+            <NotificationsBell tone="paper" />
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
@@ -327,6 +376,9 @@ export function ListDetail({ listId }: { listId: string }) {
               onDelete={setPendingDelete}
               onRefresh={(item) => void retry(item)}
               onTogglePurchased={(item) => void togglePurchased(item)}
+              onReserve={(item) => void changeReservation(item, true)}
+              onUnreserve={(item) => void changeReservation(item, false)}
+              onHistory={setHistoryItem}
               onReorder={(categoryId, oldIndex, newIndex) =>
                 void move(categoryId, oldIndex, newIndex)
               }
@@ -334,6 +386,16 @@ export function ListDetail({ listId }: { listId: string }) {
           ) : null}
         </main>
       </div>
+      {settingsOpen && list ? (
+        <ListSettingsDialog
+          list={list}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={refreshBoard}
+        />
+      ) : null}
+      {historyItem ? (
+        <PriceHistoryDialog item={historyItem} onClose={() => setHistoryItem(null)} />
+      ) : null}
       <Modal
         open={editor != null}
         title={editor?.item ? "Editar item" : "Novo item"}

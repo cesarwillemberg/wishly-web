@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
+import { avatarSrc } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -131,7 +132,7 @@ export function ListSidebar({
         <form id={logoutFormId} action="/api/auth/logout" method="post" />
         <Menu>
           <MenuTrigger className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none hover:bg-paper focus-visible:ring-[1.4px] focus-visible:ring-accent">
-            <Avatar name={user.name} />
+            <Avatar name={user.name} src={avatarSrc(user)} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               <span className="block truncate text-xs text-muted">{user.email}</span>

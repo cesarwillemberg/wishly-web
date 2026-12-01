@@ -5,7 +5,9 @@ import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
+import { avatarSrc } from "@/lib/account";
 import type { SessionUser } from "@/lib/api/parse";
 
 export const UserContext = createContext<SessionUser | null>(null);
@@ -46,6 +48,7 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
               </Link>
               <div className="ml-auto flex items-center gap-1">
                 {actions}
+                <NotificationsBell tone="brand" />
                 <AccountMenu user={user} />
               </div>
             </div>
@@ -78,7 +81,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
         aria-label="Conta"
         className="flex h-12 max-w-[12rem] cursor-pointer items-center gap-2 rounded-lg px-1.5 text-brand-cream outline-none hover:bg-white/10 focus-visible:ring-[1.4px] focus-visible:ring-accent"
       >
-        <Avatar name={user.name} />
+        <Avatar name={user.name} src={avatarSrc(user)} />
         <span className="hidden truncate text-sm font-semibold sm:inline">{user.name}</span>
       </MenuTrigger>
       <MenuContent>

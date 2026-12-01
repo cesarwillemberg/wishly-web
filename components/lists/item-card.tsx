@@ -5,13 +5,17 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { MoreVertical } from "lucide-react";
+import { LineChart, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
+import { Avatar } from "@/components/avatar";
+import { useSessionUser } from "@/components/app-shell";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import type { WishItem } from "@/lib/domain";
+import { avatarSrc } from "@/lib/account";
 import { formatMoney } from "@/lib/money";
+import { reservationActions, reservationText } from "@/lib/reservation";
 import { conciseScrapeMessage, offerScrapeRetry } from "@/lib/scrape";
 import { itemImageSrc } from "@/lib/client-api";
 
@@ -37,6 +41,9 @@ export function ItemCard({
   onDelete,
   onRefresh,
   onTogglePurchased,
+  onReserve,
+  onUnreserve,
+  onHistory,
 }: {
   item: WishItem;
   canEdit: boolean;
@@ -47,8 +54,12 @@ export function ItemCard({
   onDelete: () => void;
   onRefresh: () => void;
   onTogglePurchased: () => void;
+  onReserve: () => void;
+  onUnreserve: () => void;
+  onHistory: () => void;
 }) {
   const sortable = useSortable({ id: item.id, disabled: !draggingEnabled });
+  const me = useSessionUser();
   const [imageFailed, setImageFailed] = useState(false);
   const style = {
     transform: CSS.Transform.toString(sortable.transform),
@@ -69,6 +80,12 @@ export function ItemCard({
     .filter(Boolean)
     .join(" · ");
   const retry = canEdit && offerScrapeRetry(item.status, item.message);
+  const reservation = reservationActions({
+    canEdit,
+    reserved: item.reserved,
+    reservedByMe: item.reservedByMe,
+  });
+  const reservedText = reservationText(item);
   const showImage = Boolean(item.imageUrl) && !imageFailed;
 
   return (
@@ -121,6 +138,44 @@ export function ItemCard({
             {priorityLabel(item.priority)}
           </span>
         </p>
+        {reservedText ? (
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest">
+            {item.reservedById || item.reservedByMe ? (
+              <Avatar
+                name={item.reservedByMe ? me.name : (item.reservedLabel ?? "")}
+                size={20}
+                src={
+                  item.reservedByMe && !item.reservedById
+                    ? avatarSrc(me)
+                    : item.reservedById
+                      ? avatarSrc({
+                          id: item.reservedById,
+                          hasAvatar: item.reservedByHasAvatar,
+                          avatarAt: item.reservedByAvatarAt,
+                        })
+                      : null
+                }
+              />
+            ) : null}
+            <span className="min-w-0 truncate">{reservedText}</span>
+          </p>
+        ) : null}
+        {item.addedByLabel ? (
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+            {item.addedById ? (
+              <Avatar
+                name={item.addedByLabel}
+                size={20}
+                src={avatarSrc({
+                  id: item.addedById,
+                  hasAvatar: item.addedByHasAvatar,
+                  avatarAt: item.addedByAvatarAt,
+                })}
+              />
+            ) : null}
+            <span className="min-w-0 truncate">adicionado por {item.addedByLabel}</span>
+          </p>
+        ) : null}
         {details ? <p className="mt-2 text-sm text-muted">{details}</p> : null}
         {item.note ? (
           <p className="mt-2 line-clamp-2 max-h-[2.8em] overflow-hidden text-sm leading-[1.4] text-ink">
@@ -147,6 +202,37 @@ export function ItemCard({
               {item.purchased ? "Comprado" : "Comprar"}
             </button>
           ) : null}
+          {reservation.canReserve ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onReserve}
+              className="inline-flex h-10 items-center rounded-full bg-accent px-3 text-sm font-bold text-white disabled:opacity-55"
+            >
+              Eu vou dar esse
+            </button>
+          ) : null}
+          {reservation.canRelease && !canEdit ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onUnreserve}
+              className="inline-flex h-10 items-center rounded-full border border-line px-3 text-sm font-bold text-ink disabled:opacity-55"
+            >
+              Desmarcar
+            </button>
+          ) : null}
+          {item.price != null ? (
+            <button
+              type="button"
+              onClick={onHistory}
+              aria-label={`Histórico de preço de ${item.name}`}
+              title="Histórico de preço"
+              className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink"
+            >
+              <LineChart className="size-5" />
+            </button>
+          ) : null}
           {retry ? (
             <button
               type="button"
@@ -168,6 +254,9 @@ export function ItemCard({
               <MenuContent>
                 <MenuItem onSelect={onEdit}>Editar</MenuItem>
                 <MenuItem onSelect={onRefresh}>Atualizar da loja</MenuItem>
+                {reservation.canRelease ? (
+                  <MenuItem onSelect={onUnreserve}>Liberar reserva</MenuItem>
+                ) : null}
                 <MenuItem onSelect={onDelete}>Excluir</MenuItem>
               </MenuContent>
             </Menu>

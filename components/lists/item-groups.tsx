@@ -29,6 +29,9 @@ export function ItemGroups({
   onDelete,
   onRefresh,
   onTogglePurchased,
+  onReserve,
+  onUnreserve,
+  onHistory,
   onReorder,
 }: {
   groups: ItemGroup<WishItem>[];
@@ -41,6 +44,9 @@ export function ItemGroups({
   onDelete: (item: WishItem) => void;
   onRefresh: (item: WishItem) => void;
   onTogglePurchased: (item: WishItem) => void;
+  onReserve: (item: WishItem) => void;
+  onUnreserve: (item: WishItem) => void;
+  onHistory: (item: WishItem) => void;
   onReorder: (categoryId: string | null, oldIndex: number, newIndex: number) => void;
 }) {
   const sensors = useSensors(
@@ -65,6 +71,9 @@ export function ItemGroups({
           onDelete={onDelete}
           onRefresh={onRefresh}
           onTogglePurchased={onTogglePurchased}
+          onReserve={onReserve}
+          onUnreserve={onUnreserve}
+          onHistory={onHistory}
           onReorder={onReorder}
         />
       ))}
@@ -84,6 +93,9 @@ function Group({
   onDelete,
   onRefresh,
   onTogglePurchased,
+  onReserve,
+  onUnreserve,
+  onHistory,
   onReorder,
 }: {
   group: ItemGroup<WishItem>;
@@ -97,6 +109,9 @@ function Group({
   onDelete: (item: WishItem) => void;
   onRefresh: (item: WishItem) => void;
   onTogglePurchased: (item: WishItem) => void;
+  onReserve: (item: WishItem) => void;
+  onUnreserve: (item: WishItem) => void;
+  onHistory: (item: WishItem) => void;
   onReorder: (categoryId: string | null, oldIndex: number, newIndex: number) => void;
 }) {
   const [open, setOpen] = useState(true);
@@ -165,6 +180,9 @@ function Group({
                     onDelete={() => onDelete(item)}
                     onRefresh={() => onRefresh(item)}
                     onTogglePurchased={() => onTogglePurchased(item)}
+                    onReserve={() => onReserve(item)}
+                    onUnreserve={() => onUnreserve(item)}
+                    onHistory={() => onHistory(item)}
                   />
                 ))}
               </div>

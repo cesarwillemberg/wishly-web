@@ -8,6 +8,8 @@ export type ListMember = {
   label: string;
   initials: string;
   role: ListRole;
+  hasAvatar: boolean;
+  avatarAt: string | null;
 };
 
 export type WishList = {
@@ -27,6 +29,8 @@ export type WishList = {
   members: ListMember[];
   budget: number | null;
   budgetCurrency: string | null;
+  reservationsEnabled: boolean;
+  showReservations: boolean;
 };
 
 export type EmailInvite = {
@@ -87,6 +91,16 @@ export type WishItem = {
   listId: string | null;
   categoryId: string | null;
   purchased: boolean;
+  reserved: boolean;
+  reservedLabel: string | null;
+  reservedByMe: boolean;
+  reservedById: string | null;
+  reservedByHasAvatar: boolean;
+  reservedByAvatarAt: string | null;
+  addedByLabel: string | null;
+  addedById: string | null;
+  addedByHasAvatar: boolean;
+  addedByAvatarAt: string | null;
   priority: string;
   position: number;
   note: string | null;
@@ -155,6 +169,8 @@ function members(value: unknown): ListMember[] {
         label: asString(record.label) ?? "",
         initials: asString(record.initials) ?? "?",
         role: asRole(record.role),
+        hasAvatar: record.has_avatar === true,
+        avatarAt: asString(record.avatar_at),
       },
     ];
   });
@@ -191,6 +207,8 @@ export function parseList(value: unknown): WishList | null {
     members: members(record.members),
     budget: asNumber(record.budget),
     budgetCurrency: asString(record.budget_currency),
+    reservationsEnabled: record.reservations_enabled !== false,
+    showReservations: record.show_reservations === true,
   };
 }
 
@@ -334,6 +352,16 @@ export function parseItem(value: unknown): WishItem | null {
     listId: asString(record.list_id),
     categoryId: asString(record.category_id),
     purchased: record.purchased === true,
+    reserved: record.reserved === true,
+    reservedLabel: asString(record.reserved_label),
+    reservedByMe: record.reserved_by_me === true,
+    reservedById: asString(record.reserved_by_id),
+    reservedByHasAvatar: record.reserved_by_has_avatar === true,
+    reservedByAvatarAt: asString(record.reserved_by_avatar_at),
+    addedByLabel: asString(record.added_by_label),
+    addedById: asString(record.added_by_id),
+    addedByHasAvatar: record.added_by_has_avatar === true,
+    addedByAvatarAt: asString(record.added_by_avatar_at),
     priority: asString(record.priority) ?? "quero",
     position: asNumber(record.position) ?? 0,
     note: asString(record.note),
