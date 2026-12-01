@@ -29,6 +29,8 @@ import {
   fetchLists,
   fetchSnapshot,
   refreshItem,
+  releaseItemReservation,
+  reserveItem,
   renameCategory,
   reorderCategories,
   reorderItems,
@@ -148,6 +150,27 @@ export function ListDetail({ listId }: { listId: string }) {
       await refreshBoard();
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function changeReservation(item: WishItem, reserve: boolean) {
+    setBusyId(item.id);
+    setError(null);
+    try {
+      if (reserve) await reserveItem(item.id);
+      else await releaseItemReservation(item.id);
+      await refreshBoard();
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError
+          ? reason.message
+          : reserve
+            ? "Não foi possível reservar."
+            : "Não foi possível desmarcar.",
+      );
+      await refreshBoard();
     } finally {
       setBusyId(null);
     }
@@ -327,6 +350,8 @@ export function ListDetail({ listId }: { listId: string }) {
               onDelete={setPendingDelete}
               onRefresh={(item) => void retry(item)}
               onTogglePurchased={(item) => void togglePurchased(item)}
+              onReserve={(item) => void changeReservation(item, true)}
+              onUnreserve={(item) => void changeReservation(item, false)}
               onReorder={(categoryId, oldIndex, newIndex) =>
                 void move(categoryId, oldIndex, newIndex)
               }

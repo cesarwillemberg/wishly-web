@@ -106,6 +106,14 @@ export function refreshItem(id: string) {
   return bff(`items/${id}/refresh`, { method: "POST" }).then(requireItem);
 }
 
+export function reserveItem(id: string) {
+  return bff(`items/${id}/reservation`, { method: "POST", ...json({}) }).then(requireItem);
+}
+
+export function releaseItemReservation(id: string) {
+  return bff(`items/${id}/reservation`, { method: "DELETE" });
+}
+
 export function reorderItems(listId: string, ids: string[]) {
   return bff(`lists/${listId}/items/reorder`, { method: "POST", ...json({ ids }) });
 }

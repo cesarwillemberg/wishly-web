@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import type { WishItem } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { reservationActions, reservationText } from "@/lib/reservation";
 import { conciseScrapeMessage, offerScrapeRetry } from "@/lib/scrape";
 import { itemImageSrc } from "@/lib/client-api";
 
@@ -37,6 +38,8 @@ export function ItemCard({
   onDelete,
   onRefresh,
   onTogglePurchased,
+  onReserve,
+  onUnreserve,
 }: {
   item: WishItem;
   canEdit: boolean;
@@ -47,6 +50,8 @@ export function ItemCard({
   onDelete: () => void;
   onRefresh: () => void;
   onTogglePurchased: () => void;
+  onReserve: () => void;
+  onUnreserve: () => void;
 }) {
   const sortable = useSortable({ id: item.id, disabled: !draggingEnabled });
   const [imageFailed, setImageFailed] = useState(false);
@@ -69,6 +74,12 @@ export function ItemCard({
     .filter(Boolean)
     .join(" · ");
   const retry = canEdit && offerScrapeRetry(item.status, item.message);
+  const reservation = reservationActions({
+    canEdit,
+    reserved: item.reserved,
+    reservedByMe: item.reservedByMe,
+  });
+  const reservedText = reservationText(item);
   const showImage = Boolean(item.imageUrl) && !imageFailed;
 
   return (
@@ -121,6 +132,9 @@ export function ItemCard({
             {priorityLabel(item.priority)}
           </span>
         </p>
+        {reservedText ? (
+          <p className="mt-2 text-sm font-semibold text-forest">{reservedText}</p>
+        ) : null}
         {details ? <p className="mt-2 text-sm text-muted">{details}</p> : null}
         {item.note ? (
           <p className="mt-2 line-clamp-2 max-h-[2.8em] overflow-hidden text-sm leading-[1.4] text-ink">
@@ -147,6 +161,26 @@ export function ItemCard({
               {item.purchased ? "Comprado" : "Comprar"}
             </button>
           ) : null}
+          {reservation.canReserve ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onReserve}
+              className="inline-flex h-10 items-center rounded-full bg-accent px-3 text-sm font-bold text-white disabled:opacity-55"
+            >
+              Eu vou dar esse
+            </button>
+          ) : null}
+          {reservation.canRelease && !canEdit ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onUnreserve}
+              className="inline-flex h-10 items-center rounded-full border border-line px-3 text-sm font-bold text-ink disabled:opacity-55"
+            >
+              Desmarcar
+            </button>
+          ) : null}
           {retry ? (
             <button
               type="button"
@@ -168,6 +202,9 @@ export function ItemCard({
               <MenuContent>
                 <MenuItem onSelect={onEdit}>Editar</MenuItem>
                 <MenuItem onSelect={onRefresh}>Atualizar da loja</MenuItem>
+                {reservation.canRelease ? (
+                  <MenuItem onSelect={onUnreserve}>Liberar reserva</MenuItem>
+                ) : null}
                 <MenuItem onSelect={onDelete}>Excluir</MenuItem>
               </MenuContent>
             </Menu>

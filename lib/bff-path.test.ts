@@ -11,6 +11,15 @@ test("allows list and item routes and blocks everything else", () => {
   assert.equal(allowedBackendPath(["lists", "..", "items"]), null);
 });
 
+test("allows reserving and releasing an item as a signed-in member, and nothing deeper", () => {
+  assert.equal(
+    allowedBackendPath(["items", "item-id", "reservation"]),
+    "items/item-id/reservation",
+  );
+  assert.equal(allowedBackendPath(["items", "item-id", "reservation", "extra"]), null);
+  assert.equal(allowedBackendPath(["items", "item-id", "claims"]), null);
+});
+
 test("allows only collaboration administration paths", () => {
   assert.equal(
     allowedBackendPath(["lists", "list-id", "email-invites"]),

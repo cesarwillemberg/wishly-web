@@ -87,6 +87,9 @@ export type WishItem = {
   listId: string | null;
   categoryId: string | null;
   purchased: boolean;
+  reserved: boolean;
+  reservedLabel: string | null;
+  reservedByMe: boolean;
   priority: string;
   position: number;
   note: string | null;
@@ -334,6 +337,9 @@ export function parseItem(value: unknown): WishItem | null {
     listId: asString(record.list_id),
     categoryId: asString(record.category_id),
     purchased: record.purchased === true,
+    reserved: record.reserved === true,
+    reservedLabel: asString(record.reserved_label),
+    reservedByMe: record.reserved_by_me === true,
     priority: asString(record.priority) ?? "quero",
     position: asNumber(record.position) ?? 0,
     note: asString(record.note),

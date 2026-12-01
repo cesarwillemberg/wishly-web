@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "api:generate": "openapi-typescript openapi/wishly.json -o lib/api/schema.d.ts",
-    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/seo.test.ts"
+    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/seo.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
