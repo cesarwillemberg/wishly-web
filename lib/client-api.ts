@@ -106,6 +106,61 @@ export function refreshItem(id: string) {
   return bff(`items/${id}/refresh`, { method: "POST" }).then(requireItem);
 }
 
+export function updateProfile(body: {
+  display_name?: string | null;
+  email_price_alerts?: boolean;
+}) {
+  return bff("me", { method: "PATCH", ...json(body) });
+}
+
+export function uploadAvatar(photo: Blob) {
+  return bff("me/avatar", {
+    method: "PUT",
+    body: photo,
+    headers: { "content-type": photo.type || "image/jpeg" },
+  });
+}
+
+export function deleteAvatar() {
+  return bff("me/avatar", { method: "DELETE" });
+}
+
+// E-mail and password changes use dedicated route handlers: the backend issues a new JWT and the
+// server stores it in the httpOnly cookie, so the browser never sees it.
+async function credentialPost(path: string, body: Record<string, string>) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401 && typeof window !== "undefined") {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/api/auth/clear";
+  }
+  if (response.ok) return;
+  let text = "";
+  try {
+    const data = (await response.json()) as { message?: unknown; detail?: unknown };
+    text =
+      typeof data.message === "string"
+        ? data.message
+        : typeof data.detail === "string"
+          ? data.detail
+          : "";
+  } catch {
+    text = "";
+  }
+  throw new ApiError(text || "Não foi possível concluir agora.", response.status);
+}
+
+export function changeEmail(email: string, password: string) {
+  return credentialPost("/api/auth/email", { email, password });
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return credentialPost("/api/auth/password", { currentPassword, newPassword });
+}
+
 export function reserveItem(id: string) {
   return bff(`items/${id}/reservation`, { method: "POST", ...json({}) }).then(requireItem);
 }

@@ -40,7 +40,9 @@ async function proxy(request: Request, context: RouteContext, method: string) {
     const payload = await response.arrayBuffer();
     const outgoing = new Headers();
     const type = response.headers.get("content-type") ?? "";
-    outgoing.set("cache-control", "private, no-store");
+    // Profile photos are addressed by ?v=<avatar_at>, so the browser may keep them for a day.
+    const cacheablePhoto = response.ok && /^users\/[^/]+\/avatar$/.test(backendPath);
+    outgoing.set("cache-control", cacheablePhoto ? "private, max-age=86400" : "private, no-store");
     if (response.status === 204) return new NextResponse(null, { status: 204, headers: outgoing });
     if (response.ok && backendPath.endsWith("/image") && type.startsWith("image/")) {
       try {

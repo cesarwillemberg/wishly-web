@@ -15,6 +15,9 @@ export type SessionUser = {
   email: string;
   name: string;
   displayName: string | null;
+  hasAvatar: boolean;
+  avatarAt: string | null;
+  emailPriceAlerts: boolean;
 };
 
 export function cleanEmail(value: string): string | null {
@@ -42,6 +45,9 @@ export function toSessionUser(user: ApiUser): SessionUser {
     email: user.email,
     name: displayNameOf(user),
     displayName: user.displayName,
+    hasAvatar: user.hasAvatar,
+    avatarAt: user.avatarAt,
+    emailPriceAlerts: user.emailPriceAlerts,
   };
 }
 
