@@ -60,7 +60,7 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
       >
         <Bell className="size-5" />
         {badge ? (
-          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-4 font-bold text-white">
+          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-4 font-bold text-on-accent">
             {badge}
           </span>
         ) : null}

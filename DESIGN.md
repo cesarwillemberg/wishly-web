@@ -1,23 +1,25 @@
 ---
 name: Wishly
-description: Listas de desejos com foto e preço da loja, em papel quente e tinta escura, com um único laranja de ação.
+description: Listas de desejos com foto e preço da loja, em papel quente e tinta escura, com um único acento framboesa para a ação.
 colors:
   paper: "#f3eee6"
   ink: "#241c17"
   cream: "#fffcf8"
   surface: "#ffffff"
-  muted: "#746c62"
+  muted: "#6e6258"
   line: "#e4dcd0"
-  accent: "#e25b2a"
+  accent: "#ab1638"
   forest: "#1e5c45"
   danger: "#9c341f"
   note: "#f6e7d4"
-  chip: "#f3d2c4"
+  chip: "#f4d6db"
   brand: "#241c17"
   brand-cream: "#fffcf8"
   on-ink: "#d7cdc2"
   on-ink-muted: "#b7ada3"
   avatar: "#5c4e44"
+  accent-dark: "#fd959b"
+  on-accent-dark: "#1a1410"
   paper-dark: "#1a1410"
   ink-dark: "#f3eee6"
   cream-dark: "#241c17"
@@ -27,7 +29,7 @@ colors:
   forest-dark: "#8fcbb2"
   danger-dark: "#ffb4a2"
   note-dark: "#3a2a22"
-  chip-dark: "#4a3024"
+  chip-dark: "#4a2830"
 typography:
   display:
     fontFamily: "Fraunces, Georgia, Times New Roman, serif"
@@ -110,7 +112,7 @@ components:
 
 **Creative North Star: "O caderno de presentes"**
 
-O Wishly parece uma página de papel quente com tinta escura: títulos serifados com personalidade, texto em sans geométrica, e um único laranja para a ação que importa. A tela é tranquila porque quem abre uma lista quer olhar para produtos e preços, não para a interface. A marca aparece no logotipo em itálico e nos números em Fraunces, não em decoração.
+O Wishly parece uma página de papel quente com tinta escura: títulos serifados com personalidade, texto em sans geométrica, e um único acento framboesa para a ação que importa. A tela é tranquila porque quem abre uma lista quer olhar para produtos e preços, não para a interface. A marca aparece no logotipo em itálico e nos números em Fraunces, não em decoração.
 
 O sistema é denso o bastante para listas longas e leve o bastante para um convidado que chega por um link no WhatsApp. Nasce de `wishly-mobile/lib/theme/tokens.dart` e precisa continuar compatível com ele. Os dois temas (claro e escuro) são cidadãos de primeira classe: o escuro troca o papel por um marrom quase preto e acende o verde em tom claro.
 
@@ -119,18 +121,18 @@ Este arquivo documenta o sistema que já está no código. A direção "caderno 
 **Key Characteristics:**
 
 - Superfícies planas em camadas tonais (papel, creme, superfície), sem sombra em repouso.
-- Um acento (laranja `#e25b2a`) para ação primária e foco; o verde `forest` é só para dinheiro.
+- Um acento (framboesa `#ab1638`; no escuro `#fd959b`) para ação primária e foco; o verde `forest` é só para dinheiro.
 - Fraunces para títulos e valores; Outfit para todo o resto.
 - Cantos generosos nos cartões (24 px) e discretos nos controles (8 px).
 - Temas claro e escuro com os mesmos papéis de cor.
 
 ## Colors
 
-Paleta de papel quente e tinta, com um laranja e um verde de uso muito específico. Os valores abaixo são do tema claro; o escuro está nas chaves `*-dark`.
+Paleta de papel quente e tinta, com uma framboesa e um verde de uso muito específico. Os valores abaixo são do tema claro; o escuro está nas chaves `*-dark`.
 
 ### Primary
 
-- **Laranja de ação** (`#e25b2a`): botão primário, anel de foco, link de ação ("Tentar de novo"), prioridade "Quero muito". Aparece em poucos pontos por tela.
+- **Framboesa de ação** (`#ab1638`; no escuro `#fd959b`, com texto `#1a1410` sobre ela): botão primário, anel de foco, link de ação ("Tentar de novo"), prioridade "Quero muito". Aparece em poucos pontos por tela.
 
 ### Secondary
 
@@ -142,17 +144,17 @@ Paleta de papel quente e tinta, com um laranja e um verde de uso muito específi
 - **Creme** (`#fffcf8`; escuro `#241c17`): cartões, menus e diálogos.
 - **Superfície** (`#ffffff`; escuro `#2c241e`): campos de texto e área de imagem do item.
 - **Tinta** (`#241c17`; escuro `#f3eee6`): texto principal.
-- **Cinza-quente** (`#746c62`; escuro `#b7ada3`): texto secundário e rótulos.
+- **Cinza-quente** (`#6e6258`; escuro `#b7ada3`): texto secundário e rótulos.
 - **Linha** (`#e4dcd0`; escuro `#8a7d72`): bordas de campos, chips e menus.
 - **Marrom da marca** (`#241c17`): painel esquerdo da tela de entrada e cabeçalho; texto sobre ele em `#d7cdc2` e `#b7ada3`.
 - **Perigo** (`#9c341f`; escuro `#ffb4a2`): erros e ações destrutivas.
-- **Nota** (`#f6e7d4`) e **Chip** (`#f3d2c4`): realces suaves, como a etiqueta "Compartilhada".
+- **Nota** (`#f6e7d4`) e **Chip** (`#f4d6db`; escuro `#4a2830`): realces suaves, como a etiqueta "Compartilhada".
 
 ### Named Rules
 
 **A Regra do Verde do Dinheiro.** O verde só marca valores em reais e estados de compra. Não o use como cor de sucesso genérica nem de decoração.
 
-**A Regra do Laranja Escasso.** O laranja é o único acento. Um botão primário por região; o resto da ação é contorno ou texto.
+**A Regra da Framboesa Escassa.** A framboesa é o único acento. Um botão primário por região; o resto da ação é contorno ou texto.
 
 ## Typography
 
@@ -204,33 +206,33 @@ Cartões e diálogos usam 24 px (`rounded-3xl`). Campos e botões usam 8 px (`ro
 ### Buttons
 
 - **Shape:** cantos de 8 px; altura de 48 px (padrão) ou 40 px (`sm`); texto Outfit 600.
-- **Primary:** fundo `#e25b2a`, texto branco; no hover, 90% de opacidade.
+- **Primary:** fundo `#ab1638` com texto branco (7,23:1); no escuro, fundo `#fd959b` com texto `#1a1410` (8,64:1). No hover, 90% de opacidade. O texto vem do token `on-accent`.
 - **Outline:** fundo creme, borda `line`, texto tinta; no hover vai para o papel.
-- **Ghost:** transparente, hover em laranja a 6%. É o estilo das ações secundárias do cabeçalho da lista.
+- **Ghost:** transparente, hover em framboesa a 6%. É o estilo das ações secundárias do cabeçalho da lista.
 - **Danger:** transparente com texto `danger`; hover em `danger` a 10%.
-- **Foco:** anel de 1,4 px em laranja. Desabilitado: opacidade 55%.
+- **Foco:** anel de 1,4 px em framboesa. Desabilitado: opacidade 55%.
 
 ### Chips
 
 - **Filtro (prioridade):** pílula com borda de 1 px; selecionado com fundo `chip`.
-- **Etiqueta de prioridade no item:** pílula pequena, 12 px 700; "Quero muito" em laranja a 15%, "Quero" em verde a 15%, "Talvez" em cinza.
+- **Etiqueta de prioridade no item:** pílula pequena, 12 px 700; "Quero muito" em framboesa a 15%, "Quero" em verde a 15%, "Talvez" em cinza.
 
 ### Cards / Containers
 
 - **Cartão de lista:** creme, 24 px, 20 px de padding, valor "Falta comprar" em duas linhas (rótulo e valor), menu `⋮` para renomear e excluir.
 - **Cartão de item:** creme, 24 px; imagem em proporção 155:100 com `object-contain`, ou, sem foto, uma faixa de 96 px com ícone de presente; nome em 2 linhas, preço e prioridade na mesma linha, e uma linha de ações (Comprar, histórico, menu).
-- **Ação do item:** pílula de 40 px; "Comprar" em contorno, "Comprado" em verde cheio, "Eu vou dar esse" em laranja.
+- **Ação do item:** pílula de 40 px; "Comprar" em contorno, "Comprado" em verde cheio, "Eu vou dar esse" em framboesa.
 
 ### Inputs / Fields
 
 - **Style:** 48 px de altura, 8 px de raio, borda `line`, fundo `surface`, placeholder em `muted`.
-- **Focus:** borda e anel de 1,4 px em laranja.
+- **Focus:** borda e anel de 1,4 px em framboesa.
 - **Erro:** mensagem em `danger` sob o campo, com `role="alert"`.
 
 ### Navigation
 
 - **Cabeçalho:** marrom da marca com o wordmark, botão "Nova lista", sino e avatar.
-- **Barra lateral:** itens de lista com ícone e contagem; o item ativo ganha fundo laranja suave.
+- **Barra lateral:** itens de lista com ícone e contagem; o item ativo ganha fundo framboesa suave.
 - **Menu de itens:** raio de 16 px, itens de 12 px, realce em `chip`.
 
 ### Tela de entrada
@@ -241,7 +243,7 @@ Dois painéis a partir de `lg`: marrom da marca à esquerda, com o wordmark, a f
 
 ### Do:
 
-- **Do** usar o laranja `#e25b2a` só em ação primária, foco e prioridade alta.
+- **Do** usar a framboesa `#ab1638` só em ação primária, foco e prioridade alta.
 - **Do** mostrar todo valor em reais em Fraunces e em verde, pendente ou não.
 - **Do** manter a mesma estrutura de papéis nos dois temas; troque só os valores.
 - **Do** manter o título da lista visível em 390 px e deixar as ações quebrarem para a linha de baixo.
@@ -254,4 +256,4 @@ Dois painéis a partir de `lg`: marrom da marca à esquerda, com o wordmark, a f
 - **Don't** colocar cabeçalhos em caixa alta com espaçamento largo acima de números ou seções.
 - **Don't** usar cantos de 24 px em campos e botões, nem 8 px em cartões.
 - **Don't** repetir "Renomear" e "Excluir" como botões soltos em cada cartão; ficam no menu.
-- **Don't** colocar texto de 14 px ou menor em branco sobre o laranja. O contraste de `#ffffff` sobre `#e25b2a` é de cerca de 3,6:1, abaixo de 4,5:1. Hoje o botão primário usa 14–16 px em peso 600; é um ponto aberto de acessibilidade, não resolvido por este documento.
+- **Don't** usar o acento do tema claro como texto abaixo de 4,5:1. A framboesa #ab1638 sobre o papel dá 6,26:1; não clareie o tom sem medir.

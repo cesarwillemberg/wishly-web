@@ -13,19 +13,21 @@
   --ink: #241c17;
   --cream: #fffcf8;
   --surface: #ffffff;
-  --muted: #746c62;
+  --muted: #6e6258;
   --line: #e4dcd0;
   --forest: #1e5c45;
   --danger: #9c341f;
   --note: #f6e7d4;
-  --chip: #f3d2c4;
+  --chip: #f4d6db;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--cream);
-  --primary: #e25b2a;
-  --primary-foreground: #ffffff;
+  --accent: #ab1638;
+  --on-accent: #ffffff;
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
   --border: var(--line);
-  --ring: #e25b2a;
+  --ring: var(--accent);
   color-scheme: light;
 }
 
@@ -38,8 +40,10 @@
   --line: #8a7d72;
   --forest: #8fcbb2;
   --danger: #ffb4a2;
+  --accent: #fd959b;
+  --on-accent: #1a1410;
   --note: #3a2a22;
-  --chip: #4a3024;
+  --chip: #4a2830;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--cream);
@@ -54,7 +58,8 @@
   --color-surface: var(--surface);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-accent: #e25b2a;
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-forest: var(--forest);
   --color-danger: var(--danger);
   --color-note: var(--note);

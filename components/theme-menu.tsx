@@ -57,7 +57,7 @@ export function ThemeChoiceControl() {
             onClick={() => setTheme(option.value)}
             className={
               selected
-                ? "h-12 cursor-pointer rounded-md bg-accent text-sm font-semibold text-white"
+                ? "h-12 cursor-pointer rounded-md bg-accent text-sm font-semibold text-on-accent"
                 : "h-12 cursor-pointer rounded-md text-sm font-semibold text-ink"
             }
           >

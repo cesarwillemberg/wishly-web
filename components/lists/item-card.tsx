@@ -210,7 +210,7 @@ export function ItemCard({
               type="button"
               disabled={busy}
               onClick={onReserve}
-              className="inline-flex h-10 items-center rounded-full bg-accent px-3 text-sm font-bold text-white disabled:opacity-55"
+              className="inline-flex h-10 items-center rounded-full bg-accent px-3 text-sm font-bold text-on-accent disabled:opacity-55"
             >
               Eu vou dar esse
             </button>

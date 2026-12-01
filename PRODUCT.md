@@ -65,5 +65,5 @@ O Wishly guarda listas de desejos com foto e preço lidos do link da loja. O don
 
 ## Accessibility & Inclusion
 
-- Campos com rótulo (visível ou `sr-only`), alvos de toque de pelo menos 40 px, foco visível com anel laranja, `prefers-color-scheme` respeitado.
-- Texto secundário deve manter contraste mínimo de 4,5:1; há um ponto conhecido que não cumpre (ver DESIGN.md, "Do's and Don'ts").
+- Campos com rótulo (visível ou `sr-only`), alvos de toque de pelo menos 40 px, foco visível com anel na cor de acento, `prefers-color-scheme` respeitado.
+- Texto secundário deve manter contraste mínimo de 4,5:1.

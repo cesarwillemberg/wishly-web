@@ -20,7 +20,7 @@ export default function OfflinePage() {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a
         href="/"
-        className="mt-6 inline-flex h-12 w-fit items-center rounded-lg bg-accent px-4 font-semibold text-white"
+        className="mt-6 inline-flex h-12 w-fit items-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
       >
         Tentar de novo
       </a>
