@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
 import { ItemGroups } from "@/components/lists/item-groups";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { pageFrame } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -283,6 +284,7 @@ export function ListDetail({ listId }: { listId: string }) {
                 <span className="hidden sm:inline">Acesso</span>
               </Link>
             </Button>
+            <NotificationsBell tone="paper" />
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>

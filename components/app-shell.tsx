@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { avatarSrc } from "@/lib/account";
 import type { SessionUser } from "@/lib/api/parse";
@@ -47,6 +48,7 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
               </Link>
               <div className="ml-auto flex items-center gap-1">
                 {actions}
+                <NotificationsBell tone="brand" />
                 <AccountMenu user={user} />
               </div>
             </div>

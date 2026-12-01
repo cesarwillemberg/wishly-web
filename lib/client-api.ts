@@ -17,6 +17,7 @@ import {
   type WishItem,
   type WishList,
 } from "./domain";
+import { parseNotifications, type NotificationsState } from "./notifications";
 import { fetchPublicInvitePreview } from "./public-client-api";
 
 export class ApiError extends Error {
@@ -159,6 +160,14 @@ export function changeEmail(email: string, password: string) {
 
 export function changePassword(currentPassword: string, newPassword: string) {
   return credentialPost("/api/auth/password", { currentPassword, newPassword });
+}
+
+export function fetchNotifications(): Promise<NotificationsState> {
+  return bff("notifications").then(parseNotifications);
+}
+
+export function markNotificationsRead() {
+  return bff("notifications/read", { method: "POST" });
 }
 
 export function reserveItem(id: string) {
