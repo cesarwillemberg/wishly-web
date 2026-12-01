@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     url: "/entrar",
     type: "website",
     locale: "pt_BR",
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: SITE_NAME }],
+    images: [{ url: "/og-v2.jpg", width: 1200, height: 630, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
     title: `Entrar · ${SITE_NAME}`,
     description,
-    images: ["/og.jpg"],
+    images: ["/og-v2.jpg"],
   },
 };
 

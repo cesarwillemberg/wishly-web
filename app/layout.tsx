@@ -43,13 +43,13 @@ export const metadata: Metadata = {
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
     url: "/",
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: SITE_NAME }],
+    images: [{ url: "/og-v2.jpg", width: 1200, height: 630, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
-    images: ["/og.jpg"],
+    images: ["/og-v2.jpg"],
   },
   appleWebApp: {
     title: "Wishly",

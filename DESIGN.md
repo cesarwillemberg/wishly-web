@@ -20,6 +20,7 @@ colors:
   on-ink-muted: "#b7ada3"
   avatar: "#5c4e44"
   accent-dark: "#fd959b"
+  logo-dot: "#d1294a"
   on-accent-dark: "#141414"
   paper-dark: "#141414"
   ink-dark: "#f0f0f0"
@@ -153,6 +154,7 @@ Paleta de papel quente e tinta, com uma framboesa e um verde de uso muito espec�
 - **Marrom da marca** (`#241c17`; no escuro vira o grafite `#1c1c1c`): painel esquerdo da tela de entrada e cabeçalho; texto sobre ele em `#d7cdc2` e `#b7ada3`.
 - **Perigo** (`#9c341f`; escuro `#ffb4a2`): erros e ações destrutivas.
 - **Nota** (`#f6e7d4`) e **Chip** (`#f4d6db`; escuro `#4a2830`): realces suaves, como a etiqueta "Compartilhada".
+- **Ponto do logo** (`#d1294a`): só nos ícones e na imagem de pré-visualização. É a framboesa da marca na versão que passa de 3:1 sobre o marrom `#241c17` do ícone; no site vale `accent`.
 
 ### Named Rules
 
