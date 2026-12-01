@@ -4,7 +4,18 @@ import test from "node:test";
 
 import { hasAnalytics, readAnalyticsIds } from "./analytics.ts";
 import { organizationJsonLd, siteUrl, websiteJsonLd } from "./seo.ts";
-import { parseSharePreview, shareDescription } from "./share-preview.ts";
+import { parseSharePreview, shareDescription, shareTokenOk } from "./share-preview.ts";
+
+test("share identifiers accept 7-character short codes and long tokens only", () => {
+  assert.equal(shareTokenOk("Ab12cD3"), true);
+  assert.equal(shareTokenOk("a".repeat(43)), true);
+  assert.equal(shareTokenOk("a".repeat(200)), true);
+  assert.equal(shareTokenOk("Ab12cD"), false);
+  assert.equal(shareTokenOk("a".repeat(201)), false);
+  assert.equal(shareTokenOk(""), false);
+  assert.equal(shareTokenOk("Ab12cD3/../x"), false);
+  assert.equal(shareTokenOk("Ab12 cD3"), false);
+});
 
 test("site url falls back to the Vercel host and drops a trailing slash", () => {
   assert.equal(siteUrl({}), "https://wishly-web-sigma.vercel.app");
