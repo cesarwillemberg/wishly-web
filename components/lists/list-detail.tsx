@@ -1,13 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, Plus, Tags, Users } from "lucide-react";
+import { Menu, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
 import { ItemGroups } from "@/components/lists/item-groups";
+import { ListSettingsDialog } from "@/components/lists/list-settings-dialog";
 import { PriceHistoryDialog } from "@/components/lists/price-history-dialog";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { ListSidebar } from "@/components/lists/sidebar";
@@ -38,7 +39,13 @@ import {
   reorderItems,
   updateItem,
 } from "@/lib/client-api";
-import { canEditRole, snapshotTotals, type WishCategory, type WishItem } from "@/lib/domain";
+import {
+  canEditRole,
+  isOwnerRole,
+  snapshotTotals,
+  type WishCategory,
+  type WishItem,
+} from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
 
 function useSavedSort(listId: string): [SortKey, (value: SortKey) => void] {
@@ -95,6 +102,7 @@ export function ListDetail({ listId }: { listId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [historyItem, setHistoryItem] = useState<WishItem | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const list = snapshot.data?.list ?? lists.data?.find((entry) => entry.id === listId) ?? null;
   const canEdit = canEditRole(list?.role ?? "viewer");
@@ -286,6 +294,20 @@ export function ListDetail({ listId }: { listId: string }) {
                 <span className="hidden sm:inline">Acesso</span>
               </Link>
             </Button>
+            {list && isOwnerRole(list.role) ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="px-2.5 sm:px-3"
+                aria-label="Ajustes da lista"
+                title="Ajustes da lista"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <Settings2 />
+                <span className="hidden sm:inline">Ajustes</span>
+              </Button>
+            ) : null}
             <NotificationsBell tone="paper" />
           </div>
         </header>
@@ -364,6 +386,13 @@ export function ListDetail({ listId }: { listId: string }) {
           ) : null}
         </main>
       </div>
+      {settingsOpen && list ? (
+        <ListSettingsDialog
+          list={list}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={refreshBoard}
+        />
+      ) : null}
       {historyItem ? (
         <PriceHistoryDialog item={historyItem} onClose={() => setHistoryItem(null)} />
       ) : null}

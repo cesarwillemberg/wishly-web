@@ -17,6 +17,7 @@ import {
   type WishItem,
   type WishList,
 } from "./domain";
+import { type ListSettingsBody } from "./list-settings";
 import { parseNotifications, type NotificationsState } from "./notifications";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { fetchPublicInvitePreview } from "./public-client-api";
@@ -161,6 +162,14 @@ export function changeEmail(email: string, password: string) {
 
 export function changePassword(currentPassword: string, newPassword: string) {
   return credentialPost("/api/auth/password", { currentPassword, newPassword });
+}
+
+export function updateListSettings(listId: string, body: ListSettingsBody): Promise<WishList> {
+  return bff(`lists/${listId}/settings`, { method: "PATCH", ...json(body) }).then((data) => {
+    const list = parseList(data);
+    if (!list) throw new ApiError("Resposta inesperada do servidor.", 502);
+    return list;
+  });
 }
 
 export function fetchPriceHistory(itemId: string): Promise<PriceHistory> {

@@ -29,6 +29,8 @@ export type WishList = {
   members: ListMember[];
   budget: number | null;
   budgetCurrency: string | null;
+  reservationsEnabled: boolean;
+  showReservations: boolean;
 };
 
 export type EmailInvite = {
@@ -205,6 +207,8 @@ export function parseList(value: unknown): WishList | null {
     members: members(record.members),
     budget: asNumber(record.budget),
     budgetCurrency: asString(record.budget_currency),
+    reservationsEnabled: record.reservations_enabled !== false,
+    showReservations: record.show_reservations === true,
   };
 }
 
