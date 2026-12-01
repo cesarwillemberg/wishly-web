@@ -9,8 +9,11 @@ import { MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
+import { Avatar } from "@/components/avatar";
+import { useSessionUser } from "@/components/app-shell";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import type { WishItem } from "@/lib/domain";
+import { avatarSrc } from "@/lib/account";
 import { formatMoney } from "@/lib/money";
 import { reservationActions, reservationText } from "@/lib/reservation";
 import { conciseScrapeMessage, offerScrapeRetry } from "@/lib/scrape";
@@ -54,6 +57,7 @@ export function ItemCard({
   onUnreserve: () => void;
 }) {
   const sortable = useSortable({ id: item.id, disabled: !draggingEnabled });
+  const me = useSessionUser();
   const [imageFailed, setImageFailed] = useState(false);
   const style = {
     transform: CSS.Transform.toString(sortable.transform),
@@ -133,7 +137,42 @@ export function ItemCard({
           </span>
         </p>
         {reservedText ? (
-          <p className="mt-2 text-sm font-semibold text-forest">{reservedText}</p>
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest">
+            {item.reservedById || item.reservedByMe ? (
+              <Avatar
+                name={item.reservedByMe ? me.name : (item.reservedLabel ?? "")}
+                size={20}
+                src={
+                  item.reservedByMe && !item.reservedById
+                    ? avatarSrc(me)
+                    : item.reservedById
+                      ? avatarSrc({
+                          id: item.reservedById,
+                          hasAvatar: item.reservedByHasAvatar,
+                          avatarAt: item.reservedByAvatarAt,
+                        })
+                      : null
+                }
+              />
+            ) : null}
+            <span className="min-w-0 truncate">{reservedText}</span>
+          </p>
+        ) : null}
+        {item.addedByLabel ? (
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+            {item.addedById ? (
+              <Avatar
+                name={item.addedByLabel}
+                size={20}
+                src={avatarSrc({
+                  id: item.addedById,
+                  hasAvatar: item.addedByHasAvatar,
+                  avatarAt: item.addedByAvatarAt,
+                })}
+              />
+            ) : null}
+            <span className="min-w-0 truncate">adicionado por {item.addedByLabel}</span>
+          </p>
         ) : null}
         {details ? <p className="mt-2 text-sm text-muted">{details}</p> : null}
         {item.note ? (

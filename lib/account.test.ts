@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { toSessionUser } from "./api/parse.ts";
+import { parseItem, parseMembersPayload } from "./domain.ts";
 import { allowedBackendPath } from "./bff-path.ts";
 import { avatarSrc, cleanDisplayName, emailChangeError, passwordChangeError } from "./account.ts";
 
@@ -79,4 +80,54 @@ test("the browser may edit the profile and photo, but never the credentials", ()
   assert.equal(allowedBackendPath(["me", "email"]), null);
   assert.equal(allowedBackendPath(["me", "password"]), null);
   assert.equal(allowedBackendPath(["auth", "me"]), null);
+});
+
+test("members keep the photo fields so the list of people can show faces", () => {
+  const [member] = parseMembersPayload({
+    members: [
+      {
+        user_id: "u2",
+        email: "bia@example.com",
+        label: "Bia",
+        initials: "B",
+        role: "viewer",
+        has_avatar: true,
+        avatar_at: "v2",
+      },
+    ],
+  });
+  assert.equal(member?.hasAvatar, true);
+  assert.equal(member?.avatarAt, "v2");
+  const [plain] = parseMembersPayload({
+    members: [{ user_id: "u3", email: "c@example.com", role: "viewer" }],
+  });
+  assert.equal(plain?.hasAvatar, false);
+  assert.equal(plain?.avatarAt, null);
+});
+
+test("items keep who added them and who reserved them, with photos", () => {
+  const item = parseItem({
+    id: "i1",
+    name: "Cafeteira",
+    added_by_label: "Ana",
+    added_by_id: "u1",
+    added_by_has_avatar: true,
+    added_by_avatar_at: "v1",
+    reserved: true,
+    reserved_label: "Bia",
+    reserved_by_id: "u2",
+    reserved_by_has_avatar: true,
+    reserved_by_avatar_at: "v2",
+  });
+  assert.equal(item?.addedByLabel, "Ana");
+  assert.equal(item?.addedById, "u1");
+  assert.equal(item?.addedByHasAvatar, true);
+  assert.equal(item?.addedByAvatarAt, "v1");
+  assert.equal(item?.reservedById, "u2");
+  assert.equal(item?.reservedByHasAvatar, true);
+  assert.equal(item?.reservedByAvatarAt, "v2");
+  const bare = parseItem({ id: "i2", name: "Fone" });
+  assert.equal(bare?.addedById, null);
+  assert.equal(bare?.addedByHasAvatar, false);
+  assert.equal(bare?.reservedById, null);
 });

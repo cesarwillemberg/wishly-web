@@ -5,9 +5,11 @@ import { Copy, Link2, Mail, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { avatarSrc } from "@/lib/account";
 import {
   ApiError,
   cancelEmailInvite,
@@ -432,13 +434,23 @@ export function AccessManagement({ listId }: { listId: string }) {
                   key={member.userId}
                   className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">
-                      {member.label || member.email || "Participante"}
-                    </p>
-                    {member.email ? (
-                      <p className="mt-0.5 truncate text-sm text-muted">{member.email}</p>
-                    ) : null}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      name={member.label || member.email}
+                      src={avatarSrc({
+                        id: member.userId,
+                        hasAvatar: member.hasAvatar,
+                        avatarAt: member.avatarAt,
+                      })}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">
+                        {member.label || member.email || "Participante"}
+                      </p>
+                      {member.email ? (
+                        <p className="mt-0.5 truncate text-sm text-muted">{member.email}</p>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {isOwner && member.role !== "owner" ? (
