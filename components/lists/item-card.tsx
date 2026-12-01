@@ -5,7 +5,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { LineChart, MoreVertical } from "lucide-react";
+import { Gift, LineChart, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -95,7 +95,7 @@ export function ItemCard({
       className={`flex h-full min-h-min flex-col rounded-3xl bg-cream ${sortable.isDragging ? "opacity-70" : ""} ${item.purchased ? "opacity-80" : ""}`}
     >
       <div
-        className="relative aspect-[155/100] shrink-0 overflow-hidden rounded-t-3xl bg-surface"
+        className={`relative shrink-0 overflow-hidden rounded-t-3xl bg-surface ${showImage ? "aspect-[155/100]" : "h-24"}`}
         {...(draggingEnabled ? { ...sortable.attributes, ...sortable.listeners } : {})}
       >
         {showImage ? (
@@ -112,8 +112,11 @@ export function ItemCard({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="grid h-full place-items-center px-4 text-center text-sm text-muted">
-            {item.status === "pending" ? "Lendo a loja…" : item.store || "Sem foto"}
+          <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-sm text-muted">
+            <Gift className="size-6" aria-hidden />
+            <span className="max-w-full truncate">
+              {item.status === "pending" ? "Lendo a loja…" : item.store || "Sem foto"}
+            </span>
           </div>
         )}
       </div>
@@ -126,18 +129,18 @@ export function ItemCard({
         ) : (
           <p className="mt-1 h-5" />
         )}
-        <p
-          className={`mt-2 font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
-        >
-          {price}
-        </p>
-        <p className="mt-2">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p
+            className={`font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
+          >
+            {price}
+          </p>
           <span
             className={`inline-flex rounded-full px-2 py-1 text-xs font-bold ${priorityClass(item.priority)}`}
           >
             {priorityLabel(item.priority)}
           </span>
-        </p>
+        </div>
         {reservedText ? (
           <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest">
             {item.reservedById || item.reservedByMe ? (

@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { NewListButton, useHeaderActions } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { ApiError, createList, deleteList, fetchLists, renameList } from "@/lib/client-api";
@@ -178,8 +180,11 @@ function ListCard({
           {list.itemCount === 1 ? "1 item" : `${list.itemCount} itens`}
         </span>
         {pending ? (
-          <span className="mt-2 block font-display text-xl text-forest">
-            Falta comprar {formatMoney(pending.amount, pending.currency)}
+          <span className="mt-3 block">
+            <span className="block text-sm text-muted">Falta comprar</span>
+            <span className="block font-display text-2xl whitespace-nowrap text-forest">
+              {formatMoney(pending.amount, pending.currency)}
+            </span>
           </span>
         ) : list.purchasedTotals.length > 0 ? (
           <span className="mt-2 block font-display text-xl text-forest">Nada pendente</span>
@@ -201,14 +206,20 @@ function ListCard({
               : ""}
         </span>
         {list.role === "owner" ? (
-          <span className="flex items-center">
-            <Button type="button" variant="ghost" size="sm" onClick={onRename}>
-              Renomear
-            </Button>
-            <Button type="button" variant="danger" size="sm" onClick={onDelete}>
-              Excluir
-            </Button>
-          </span>
+          <Menu>
+            <MenuTrigger
+              aria-label={`Ações de ${list.name}`}
+              className="ml-auto grid size-10 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <MoreVertical className="size-5" />
+            </MenuTrigger>
+            <MenuContent>
+              <MenuItem onSelect={onRename}>Renomear</MenuItem>
+              <MenuItem onSelect={onDelete} className="text-danger">
+                Excluir
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         ) : null}
       </div>
     </article>

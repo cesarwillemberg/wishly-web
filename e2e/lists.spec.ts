@@ -26,13 +26,15 @@ test("a person creates, renames and deletes a list", async ({ page }) => {
   const card = page.getByRole("listitem").filter({ hasText: name });
   await expect(card).toBeVisible();
 
-  await card.getByRole("button", { name: "Renomear" }).click();
+  await card.getByRole("button", { name: /^Ações de / }).click();
+  await page.getByRole("menuitem", { name: "Renomear" }).click();
   await page.getByLabel("Nome da lista").fill(renamed);
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   const renamedCard = page.getByRole("listitem").filter({ hasText: renamed });
   await expect(renamedCard).toBeVisible();
 
-  await renamedCard.getByRole("button", { name: "Excluir" }).click();
+  await renamedCard.getByRole("button", { name: /^Ações de / }).click();
+  await page.getByRole("menuitem", { name: "Excluir" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: renamed })).toHaveCount(0);
 });
