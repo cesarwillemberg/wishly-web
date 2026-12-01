@@ -16,6 +16,8 @@ export function ItemForm({
   item,
   categories,
   initialCategoryId,
+  initialName,
+  initialUrl,
   onSaved,
   onCategory,
   onClose,
@@ -24,13 +26,16 @@ export function ItemForm({
   item: WishItem | null;
   categories: WishCategory[];
   initialCategoryId?: string | null;
+  /** Prefill for a new item, used by the share page. */
+  initialName?: string;
+  initialUrl?: string;
   onSaved: (item: WishItem) => void;
   onCategory: (category: WishCategory) => void;
   onClose: () => void;
 }) {
   const editing = item != null;
-  const [name, setName] = useState(item?.name ?? "");
-  const [url, setUrl] = useState(item?.url ?? "");
+  const [name, setName] = useState(item?.name ?? initialName ?? "");
+  const [url, setUrl] = useState(item?.url ?? initialUrl ?? "");
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? initialCategoryId ?? "");
   const [priority, setPriority] = useState(item?.priority ?? "quero");
   const [note, setNote] = useState(item?.note ?? "");
