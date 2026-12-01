@@ -82,6 +82,25 @@ test("saving sends the item to the chosen list and opens it", async ({ page }) =
   expect(sent).toMatchObject({ url: "https://loja.example/fone", name: "Fone Novo" });
 });
 
+test("the bookmarklet, run on another page, opens the share page with that page's link", async ({
+  page,
+}) => {
+  const { owner } = await ownerWithList("marcador");
+  await loginQuick(page, owner);
+  await page.goto("/compartilhar");
+  await page.getByText("Atalho para o navegador").click();
+  const code = await page.getByLabel("Código do atalho").inputValue();
+  expect(code).toContain(`${new URL(page.url()).origin}/compartilhar?url=`);
+
+  // Any page that is not the share page stands in for a store page.
+  await page.goto("/configuracoes");
+  const product = page.url();
+  await page.evaluate(code.replace(/^javascript:/, ""));
+  await expect(page).toHaveURL(/\/compartilhar\?url=/);
+  await expect(page.getByLabel("Link do produto")).toHaveValue(product);
+  await expect(page.getByLabel("Nome (opcional)")).not.toHaveValue("");
+});
+
 test("without a link the page explains what to do", async ({ page }) => {
   const { owner } = await ownerWithList("vazio");
   await loginQuick(page, owner);

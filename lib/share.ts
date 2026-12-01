@@ -15,6 +15,27 @@ function findUrl(value: string): { url: string; raw: string } {
 }
 
 /**
+ * The bookmarklet a person keeps in the bookmarks bar. It runs on the store page, so the Wishly
+ * address has to be written into it (`location.origin` there would be the store's). Returns an
+ * empty string when `origin` is not a plain http(s) origin.
+ */
+export function shareBookmarklet(origin: string): string {
+  let base: string;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+    base = parsed.origin;
+  } catch {
+    return "";
+  }
+  return (
+    "javascript:(function(){var u=encodeURIComponent(location.href);" +
+    "var t=encodeURIComponent(document.title);" +
+    `location.href=${JSON.stringify(`${base}/compartilhar?url=`)}+u+'&title='+t;})();`
+  );
+}
+
+/**
  * Reads what the browser or the Android share sheet sent. Android often puts the link inside
  * `text` ("Veja isto https://loja.com/p/1"), so the first http(s) link of `url` or `text` wins.
  * The title falls back to the rest of `text` when the share sheet sent no `title`.
