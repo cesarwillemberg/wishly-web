@@ -80,7 +80,7 @@ export function ShareIn({ url, title }: { url: string; title: string }) {
             id="share-list"
             value={listId}
             onChange={(event) => setChosen(event.target.value)}
-            className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink outline-none focus-visible:border-accent"
+            className="h-12 w-full rounded-lg border border-control bg-surface px-4 text-base text-ink outline-none focus-visible:border-accent"
           >
             {editable.map((list) => (
               <option key={list.id} value={list.id}>
@@ -132,7 +132,7 @@ export function ShareIn({ url, title }: { url: string; title: string }) {
           rows={4}
           value={bookmarklet}
           aria-label="Código do atalho"
-          className="mt-2 w-full rounded-lg border border-line bg-surface p-3 text-xs text-ink"
+          className="mt-2 w-full rounded-lg border border-control bg-surface p-3 text-xs text-ink"
           onFocus={(event) => event.currentTarget.select()}
         />
         <p className="mt-2">

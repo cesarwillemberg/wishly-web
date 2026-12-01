@@ -386,7 +386,7 @@ function AlertsSection({ initial }: { initial: boolean }) {
           aria-labelledby="alerts-label"
           disabled={busy}
           onClick={() => void toggle()}
-          className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 ${enabled ? "bg-accent" : "bg-line"}`}
+          className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 ${enabled ? "bg-accent" : "bg-control"}`}
         >
           <span
             className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-5" : ""}`}

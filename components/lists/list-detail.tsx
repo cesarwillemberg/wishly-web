@@ -262,7 +262,7 @@ export function ListDetail({ listId }: { listId: string }) {
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     className="px-2.5 sm:px-3"
                     aria-label="Categorias"
@@ -285,7 +285,7 @@ export function ListDetail({ listId }: { listId: string }) {
               <Button
                 asChild
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 className="px-2.5 sm:px-3"
                 aria-label="Gerenciar acesso"
                 title="Gerenciar acesso"
@@ -299,7 +299,7 @@ export function ListDetail({ listId }: { listId: string }) {
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="ghost"
                   className="px-2.5 sm:px-3"
                   aria-label="Ajustes da lista"
                   title="Ajustes da lista"
@@ -465,39 +465,49 @@ function Totals({
 }) {
   const bought = totals.bought[0]?.amount ?? 0;
   return (
-    <div>
-      <p className="text-xs font-semibold tracking-[1.2px] text-muted">FALTA COMPRAR</p>
-      {totals.pending.length === 0 ? (
-        <p className="mt-1 text-lg font-semibold text-forest">
-          {totals.bought.length === 0 ? "Sem preços para somar" : "Nada pendente"}
-        </p>
-      ) : (
-        totals.pending.map((total) => (
-          <p key={total.currency || "plain"} className="font-display text-2xl text-forest">
-            {formatMoney(total.amount, total.currency)}
+    <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
+      <div>
+        <p className="text-sm font-semibold text-muted">Falta comprar</p>
+        {totals.pending.length === 0 ? (
+          <p className="mt-1 text-lg font-semibold text-forest">
+            {totals.bought.length === 0 ? "Sem preços para somar" : "Nada pendente"}
           </p>
-        ))
-      )}
+        ) : (
+          totals.pending.map((total) => (
+            <p
+              key={total.currency || "plain"}
+              className="font-display text-3xl leading-[1.15] text-forest"
+            >
+              {formatMoney(total.amount, total.currency)}
+            </p>
+          ))
+        )}
+      </div>
+      {totals.bought.length > 0 ? (
+        <div>
+          <p className="text-sm font-semibold text-muted">Já comprado</p>
+          {totals.bought.map((total) => (
+            <p
+              key={`bought-${total.currency}`}
+              className="font-display text-xl leading-[1.3] text-muted line-through"
+            >
+              {formatMoney(total.amount, total.currency)}
+            </p>
+          ))}
+        </div>
+      ) : null}
       {budget != null && budget > 0 ? (
-        <div className="mt-2 max-w-xs">
-          <p className="text-xs font-semibold tracking-[1.2px] text-muted">ORÇAMENTO</p>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
+        <div className="min-w-48 max-w-xs flex-1">
+          <p className="text-sm font-semibold text-muted">Orçamento</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
             <div
               className="h-full bg-forest"
               style={{ width: `${Math.min(100, (bought / budget) * 100)}%` }}
             />
           </div>
-          <p className="text-xs text-muted">Comprado de {formatMoney(budget, budgetCurrency)}</p>
-        </div>
-      ) : null}
-      {totals.bought.length > 0 ? (
-        <div className="mt-2">
-          <p className="text-xs font-semibold tracking-[1.2px] text-muted">JÁ COMPRADO</p>
-          {totals.bought.map((total) => (
-            <p key={`bought-${total.currency}`} className="text-muted line-through">
-              {formatMoney(total.amount, total.currency)}
-            </p>
-          ))}
+          <p className="mt-1 text-xs text-muted">
+            Comprado de {formatMoney(budget, budgetCurrency)}
+          </p>
         </div>
       ) : null}
     </div>
@@ -535,7 +545,7 @@ function Filters(props: {
           aria-label="Ordenação"
           value={props.sort}
           onChange={(event) => props.onSort(event.target.value as SortKey)}
-          className="h-12 rounded-lg border border-line bg-surface px-3 text-ink"
+          className="h-12 rounded-lg border border-control bg-surface px-3 text-ink"
         >
           {SORTS.map((entry) => (
             <option key={entry.value} value={entry.value}>
@@ -603,7 +613,7 @@ function FilterChip({
       className={
         selected
           ? "h-10 shrink-0 rounded-full bg-chip px-3 text-sm font-semibold text-ink"
-          : "h-10 shrink-0 rounded-full border border-line px-3 text-sm font-semibold text-ink"
+          : "h-10 shrink-0 rounded-full border border-control px-3 text-sm font-semibold text-ink"
       }
     >
       {children}

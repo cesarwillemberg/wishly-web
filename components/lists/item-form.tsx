@@ -215,7 +215,7 @@ export function ItemForm({
           rows={3}
           placeholder="Um recado para quem for comprar"
           onChange={(event) => setNote(event.target.value)}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus-visible:border-accent"
+          className="w-full rounded-lg border border-control bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus-visible:border-accent"
         />
         <p className={label}>Detalhes rápidos</p>
         <div className="grid gap-2">
@@ -332,7 +332,7 @@ function Select({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
-      className="h-12 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink outline-none focus-visible:border-accent"
+      className="h-12 w-full rounded-lg border border-control bg-surface px-3 text-base text-ink outline-none focus-visible:border-accent"
     >
       {children}
     </select>

@@ -65,7 +65,7 @@ export function NewListButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-10 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-white"
+      className="inline-flex h-10 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent"
     >
       <Plus className="size-4" />
       <span className="sm:hidden">Nova</span>
