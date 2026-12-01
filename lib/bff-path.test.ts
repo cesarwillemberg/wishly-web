@@ -10,3 +10,48 @@ test("allows list and item routes and blocks everything else", () => {
   assert.equal(allowedBackendPath(["auth", "login"]), null);
   assert.equal(allowedBackendPath(["lists", "..", "items"]), null);
 });
+
+test("allows only collaboration administration paths", () => {
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "email-invites"]),
+    "lists/list-id/email-invites",
+  );
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "email-invites", "invite-id", "resend"]),
+    "lists/list-id/email-invites/invite-id/resend",
+  );
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "email-invites", "invite-id"]),
+    "lists/list-id/email-invites/invite-id",
+  );
+  assert.equal(allowedBackendPath(["lists", "list-id", "members"]), "lists/list-id/members");
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "members", "member-id"]),
+    "lists/list-id/members/member-id",
+  );
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "invites", "editor", "regenerate"]),
+    "lists/list-id/invites/editor/regenerate",
+  );
+  assert.equal(allowedBackendPath(["lists", "list-id", "share"]), "lists/list-id/share");
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "share", "regenerate"]),
+    "lists/list-id/share/regenerate",
+  );
+  assert.equal(allowedBackendPath(["lists", "list-id", "leave"]), "lists/list-id/leave");
+  assert.equal(
+    allowedBackendPath(["invites", "secret-token", "accept"]),
+    "invites/secret-token/accept",
+  );
+});
+
+test("does not allow unrelated or malformed collaboration paths", () => {
+  assert.equal(
+    allowedBackendPath(["lists", "list-id", "email-invites", "invite-id", "delete"]),
+    null,
+  );
+  assert.equal(allowedBackendPath(["lists", "list-id", "members", "member-id", "role"]), null);
+  assert.equal(allowedBackendPath(["invites", "secret-token", "preview"]), null);
+  assert.equal(allowedBackendPath(["lists", "list-id", "admin"]), null);
+  assert.equal(allowedBackendPath(["lists", "%2e%2e", "items"]), null);
+});

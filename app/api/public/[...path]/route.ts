@@ -1,0 +1,128 @@
+import { NextResponse } from "next/server";
+
+import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
+import { allowedPublicBackendPath } from "@/lib/public-bff-path";
+import { compressImage } from "@/lib/image-compress";
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+function notFound() {
+  return NextResponse.json(
+    { message: "Não encontramos esse caminho." },
+    { status: 404, headers: { "cache-control": "private, no-store" } },
+  );
+}
+
+function methodAllowed(path: string, method: string): boolean {
+  if (method === "GET") {
+    return (
+      /^share\/[A-Za-z0-9_-]+$/.test(path) ||
+      /^invites\/[A-Za-z0-9_-]+\/preview$/.test(path) ||
+      /^share\/[A-Za-z0-9_-]+\/items\/[A-Za-z0-9_-]+\/image$/.test(path)
+    );
+  }
+  if (method === "POST" || method === "DELETE") {
+    return /^share\/[A-Za-z0-9_-]+\/items\/[A-Za-z0-9_-]+\/reservation$/.test(path);
+  }
+  return false;
+}
+
+async function proxy(request: Request, context: RouteContext, method: string) {
+  const backendPath = allowedPublicBackendPath((await context.params).path);
+  if (!backendPath || !methodAllowed(backendPath, method)) return notFound();
+
+  const headers = new Headers();
+  headers.set(
+    "accept",
+    backendPath.endsWith("/image") ? request.headers.get("accept") || "*/*" : "application/json",
+  );
+  const claims = request.headers.get("x-claims");
+  if (method === "GET" && /^share\/[A-Za-z0-9_-]+$/.test(backendPath) && claims) {
+    headers.set("x-claims", claims);
+  }
+  const claimToken = request.headers.get("x-claim-token");
+  if (method === "DELETE" && backendPath.endsWith("/reservation") && claimToken) {
+    headers.set("x-claim-token", claimToken);
+  }
+  const contentType = request.headers.get("content-type");
+  if (method === "POST" && contentType) headers.set("content-type", contentType);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  try {
+    const body = method === "POST" ? await request.arrayBuffer() : undefined;
+    const response = await fetch(`${apiBaseUrl()}/api/${backendPath}`, {
+      method,
+      headers,
+      body: body && body.byteLength > 0 ? body : undefined,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const payload = await response.arrayBuffer();
+    const outgoing = new Headers({ "cache-control": "private, no-store" });
+    const type = response.headers.get("content-type") ?? "";
+    if (response.status === 204) return new NextResponse(null, { status: 204, headers: outgoing });
+    if (response.ok && backendPath.endsWith("/image") && type.startsWith("image/")) {
+      try {
+        const compressed = await compressImage(payload, type, request.headers.get("accept") ?? "");
+        if (compressed) {
+          outgoing.set("content-type", compressed.type);
+          outgoing.set("vary", "accept");
+          return new NextResponse(new Uint8Array(compressed.body), {
+            status: response.status,
+            headers: outgoing,
+          });
+        }
+      } catch {
+        console.error("public image compression failed");
+      }
+    }
+    if (type) outgoing.set("content-type", type);
+    return new NextResponse(payload.byteLength > 0 ? payload : null, {
+      status: response.status,
+      headers: outgoing,
+    });
+  } catch (error) {
+    const timedOut =
+      error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
+    console.error("public BFF request failed");
+    return NextResponse.json(
+      {
+        message: timedOut
+          ? "O servidor demorou demais para responder. Tente de novo."
+          : "Não foi possível falar com o servidor.",
+      },
+      { status: timedOut ? 504 : 503, headers: { "cache-control": "private, no-store" } },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function GET(request: Request, context: RouteContext) {
+  return proxy(request, context, "GET");
+}
+
+export function POST(request: Request, context: RouteContext) {
+  return proxy(request, context, "POST");
+}
+
+export function DELETE(request: Request, context: RouteContext) {
+  return proxy(request, context, "DELETE");
+}
+
+export function HEAD() {
+  return notFound();
+}
+
+export function PUT() {
+  return notFound();
+}
+
+export function PATCH() {
+  return notFound();
+}
+
+export function OPTIONS() {
+  return notFound();
+}

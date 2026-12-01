@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { PublicSoon } from "@/components/placeholders";
+import { PublicList } from "@/components/lists/public-list";
 import { apiBaseUrl } from "@/lib/api/client";
 import { SITE_NAME } from "@/lib/seo";
 import {
@@ -23,7 +23,8 @@ export async function generateMetadata({
     try {
       const response = await fetch(`${apiBaseUrl()}/api/share/${encodeURIComponent(token)}`, {
         headers: { accept: "application/json" },
-        next: { revalidate: 60 },
+        // Revoked or regenerated links must stop previewing right away, so never reuse a cached copy.
+        cache: "no-store",
       });
       if (response.ok) preview = parseSharePreview(await response.json());
     } catch {
@@ -56,21 +57,29 @@ export async function generateMetadata({
   };
 }
 
-async function DynamicShare() {
-  await io();
-  return null;
+export default function SharedRoute({ params }: { params: Promise<{ token: string }> }) {
+  return (
+    <Suspense fallback={<SharedFallback />}>
+      <SharedContent params={params} />
+    </Suspense>
+  );
 }
 
-export default function SharedPlaceholder() {
+async function SharedContent({ params }: { params: Promise<{ token: string }> }) {
+  await io();
+  const { token } = await params;
+  return <PublicList key={token} shareToken={token} />;
+}
+
+function SharedFallback() {
   return (
-    <>
-      <Suspense fallback={null}>
-        <DynamicShare />
-      </Suspense>
-      <PublicSoon
-        title="Lista compartilhada"
-        body="A página pública da lista entra numa etapa seguinte. O link antigo já abre este endereço."
-      />
-    </>
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <header className="bg-brand pt-[env(safe-area-inset-top)]">
+        <div className="h-16" />
+      </header>
+      <p className="px-6 py-8 text-muted" role="status">
+        Carregando a lista…
+      </p>
+    </div>
   );
 }

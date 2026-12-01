@@ -4,7 +4,8 @@ export type SharePreview = {
 };
 
 export function shareTokenOk(token: string): boolean {
-  return token.length >= 8 && token.length <= 200 && !/[^A-Za-z0-9_-]/.test(token);
+  // Generated short codes have 7 characters; legacy/long share tokens go up to 200.
+  return token.length >= 7 && token.length <= 200 && !/[^A-Za-z0-9_-]/.test(token);
 }
 
 export function parseSharePreview(value: unknown): SharePreview | null {

@@ -53,8 +53,8 @@ async function proxy(request: Request, context: RouteContext, method: string) {
             headers: outgoing,
           });
         }
-      } catch (error) {
-        console.error("image compress failed", error);
+      } catch {
+        console.error("image compression failed");
       }
     }
     if (type) outgoing.set("content-type", type);
@@ -63,7 +63,7 @@ async function proxy(request: Request, context: RouteContext, method: string) {
       headers: outgoing,
     });
   } catch (error) {
-    console.error("bff proxy failed", error);
+    console.error("BFF request failed");
     const timedOut =
       error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
     return NextResponse.json(
