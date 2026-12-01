@@ -238,7 +238,7 @@ export function ListDetail({ listId }: { listId: string }) {
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <header className={`${pageFrame} bg-paper pt-[env(safe-area-inset-top)]`}>
-          <div className="flex min-h-16 items-center gap-2">
+          <div className="flex min-h-16 flex-wrap items-center gap-2 sm:flex-nowrap">
             <button
               type="button"
               aria-label="Listas"
@@ -257,58 +257,62 @@ export function ListDetail({ listId }: { listId: string }) {
                 </p>
               ) : null}
             </div>
-            {canEdit ? (
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="px-2.5 sm:px-3"
-                  aria-label="Categorias"
-                  title="Categorias"
-                  onClick={() => setCategoriesOpen(true)}
-                >
-                  <Tags />
-                  <span className="hidden sm:inline">Categorias</span>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setEditor({ item: null, categoryId: null })}
-                >
-                  <Plus />
-                  Novo item
-                </Button>
-              </div>
-            ) : null}
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              className="px-2.5 sm:px-3"
-              aria-label="Gerenciar acesso"
-              title="Gerenciar acesso"
-            >
-              <Link href={`/list/${listId}/acesso`}>
-                <Users />
-                <span className="hidden sm:inline">Acesso</span>
-              </Link>
-            </Button>
-            {list && isOwnerRole(list.role) ? (
+            <div className="flex shrink-0 items-center gap-2 max-sm:order-3 max-sm:basis-full max-sm:pb-2">
+              {canEdit ? (
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="px-2.5 sm:px-3"
+                    aria-label="Categorias"
+                    title="Categorias"
+                    onClick={() => setCategoriesOpen(true)}
+                  >
+                    <Tags />
+                    <span className="hidden sm:inline">Categorias</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setEditor({ item: null, categoryId: null })}
+                  >
+                    <Plus />
+                    Novo item
+                  </Button>
+                </div>
+              ) : null}
               <Button
-                type="button"
+                asChild
                 size="sm"
                 variant="outline"
                 className="px-2.5 sm:px-3"
-                aria-label="Ajustes da lista"
-                title="Ajustes da lista"
-                onClick={() => setSettingsOpen(true)}
+                aria-label="Gerenciar acesso"
+                title="Gerenciar acesso"
               >
-                <Settings2 />
-                <span className="hidden sm:inline">Ajustes</span>
+                <Link href={`/list/${listId}/acesso`}>
+                  <Users />
+                  <span className="hidden sm:inline">Acesso</span>
+                </Link>
               </Button>
-            ) : null}
-            <NotificationsBell tone="paper" />
+              {list && isOwnerRole(list.role) ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="px-2.5 sm:px-3"
+                  aria-label="Ajustes da lista"
+                  title="Ajustes da lista"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <Settings2 />
+                  <span className="hidden sm:inline">Ajustes</span>
+                </Button>
+              ) : null}
+            </div>
+            <div className="shrink-0 max-sm:order-2">
+              <NotificationsBell tone="paper" />
+            </div>
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>

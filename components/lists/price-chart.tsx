@@ -24,11 +24,17 @@ export default function PriceChart({
   return (
     <div className="h-56 w-full" role="img" aria-label="Gráfico do histórico de preço">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={points} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" />
-          <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="var(--color-muted)" />
+          <XAxis
+            dataKey="label"
+            tick={{ fontSize: 12 }}
+            tickMargin={8}
+            padding={{ left: 16, right: 16 }}
+            stroke="var(--color-muted)"
+          />
           <YAxis
-            width={56}
+            width={84}
             tick={{ fontSize: 12 }}
             stroke="var(--color-muted)"
             domain={["auto", "auto"]}
