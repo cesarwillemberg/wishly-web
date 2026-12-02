@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { useSessionUser } from "@/components/app-shell";
+import { preloadPriceHistory } from "@/components/lists/lazy-dialogs";
 import { ItemTitle } from "@/components/lists/item-title";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { productHref, type WishItem } from "@/lib/domain";
@@ -230,6 +231,8 @@ export function ItemCard({
             <button
               type="button"
               onClick={onHistory}
+              onPointerEnter={preloadPriceHistory}
+              onFocus={preloadPriceHistory}
               aria-label={`Histórico de preço de ${item.name}`}
               title="Histórico de preço"
               className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink"

@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
-import { AvatarCropper } from "@/components/settings/avatar-cropper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { avatarSrc, cleanDisplayName, emailChangeError, passwordChangeError } from "@/lib/account";
@@ -18,6 +18,11 @@ import {
   uploadAvatar,
 } from "@/lib/client-api";
 import { PHOTO_PICK_MAX_BYTES, PHOTO_TYPES } from "@/lib/crop-image";
+
+// The cropper (and react-easy-crop) is only needed once a photo has been picked.
+const AvatarCropper = dynamic(() =>
+  import("@/components/settings/avatar-cropper").then((module) => module.AvatarCropper),
+);
 
 type Status = { kind: "ok" | "error"; text: string } | null;
 
