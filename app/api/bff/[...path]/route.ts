@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
 import { SESSION_COOKIE } from "@/lib/auth/cookie";
 import { allowedBackendPath } from "@/lib/bff-path";
+import { clientIpHeaders } from "@/lib/client-ip";
 import { compressImage } from "@/lib/image-compress";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -22,6 +23,7 @@ async function proxy(request: Request, context: RouteContext, method: string) {
   const headers = new Headers();
   headers.set("accept", request.headers.get("accept") || "*/*");
   headers.set("authorization", `Bearer ${token}`);
+  for (const [name, value] of Object.entries(clientIpHeaders(request))) headers.set(name, value);
   const contentType = request.headers.get("content-type");
   if (contentType && method !== "GET" && method !== "HEAD")
     headers.set("content-type", contentType);

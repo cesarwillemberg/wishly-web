@@ -17,9 +17,10 @@ async function postAuth(
   path: "/api/auth/login" | "/api/auth/register",
   email: string,
   password: string,
+  extra: Record<string, string>,
 ): Promise<AuthResult> {
   try {
-    const client = createWishlyClient();
+    const client = createWishlyClient(undefined, extra);
     const result =
       path === "/api/auth/login"
         ? await client.POST("/api/auth/login", { body: { email, password } })
@@ -43,12 +44,16 @@ async function postAuth(
   }
 }
 
-export function loginAccount(email: string, password: string) {
-  return postAuth("/api/auth/login", email, password);
+export function loginAccount(email: string, password: string, extra: Record<string, string> = {}) {
+  return postAuth("/api/auth/login", email, password, extra);
 }
 
-export function registerAccount(email: string, password: string) {
-  return postAuth("/api/auth/register", email, password);
+export function registerAccount(
+  email: string,
+  password: string,
+  extra: Record<string, string> = {},
+) {
+  return postAuth("/api/auth/register", email, password, extra);
 }
 
 export type CurrentUserResult =

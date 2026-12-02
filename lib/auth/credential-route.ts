@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { passwordChangeError } from "@/lib/account";
 import { changeCredential } from "@/lib/api/account";
 import { cleanEmail } from "@/lib/api/parse";
+import { clientIpHeaders } from "@/lib/client-ip";
 import { SESSION_COOKIE, sessionCookieOptions } from "./cookie";
 
 const WRONG_PASSWORD = "Senha atual incorreta.";
@@ -33,16 +34,26 @@ export async function handleCredentialChange(request: Request, kind: "email" | "
     if (!email) return message("Informe um e-mail válido.", 400);
     const password = text("password");
     if (!password) return message("Informe a senha atual.", 400);
-    result = await changeCredential(token, "/api/me/email", { email, password });
+    result = await changeCredential(
+      token,
+      "/api/me/email",
+      { email, password },
+      clientIpHeaders(request),
+    );
   } else {
     const current = text("currentPassword");
     const next = text("newPassword");
     const invalid = passwordChangeError(current, next);
     if (invalid) return message(invalid, 400);
-    result = await changeCredential(token, "/api/me/password", {
-      current_password: current,
-      new_password: next,
-    });
+    result = await changeCredential(
+      token,
+      "/api/me/password",
+      {
+        current_password: current,
+        new_password: next,
+      },
+      clientIpHeaders(request),
+    );
   }
 
   if (!result.ok) {

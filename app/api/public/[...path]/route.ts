@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
 import { allowedPublicBackendPath } from "@/lib/public-bff-path";
+import { clientIpHeaders } from "@/lib/client-ip";
 import { compressImage } from "@/lib/image-compress";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -36,6 +37,7 @@ async function proxy(request: Request, context: RouteContext, method: string) {
     "accept",
     backendPath.endsWith("/image") ? request.headers.get("accept") || "*/*" : "application/json",
   );
+  for (const [name, value] of Object.entries(clientIpHeaders(request))) headers.set(name, value);
   const claims = request.headers.get("x-claims");
   if (method === "GET" && /^share\/[A-Za-z0-9_-]+$/.test(backendPath) && claims) {
     headers.set("x-claims", claims);
