@@ -8,6 +8,7 @@ import { ServiceWorkerManager } from "@/components/service-worker";
 import { THEME_BOOT_SCRIPT, ThemeProvider } from "@/components/theme-provider";
 import { VercelInsights } from "@/components/vercel-insights";
 import { HASH_REDIRECT_SCRIPT } from "@/lib/navigation";
+import { SIDEBAR_BOOT_SCRIPT } from "@/lib/sidebar";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/seo";
 
 import "./globals.css";
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh bg-paper text-ink">
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: HASH_REDIRECT_SCRIPT }} />
         <ThemeProvider>
           <QueryProvider>
