@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { hasAnalytics, readAnalyticsIds } from "./analytics.ts";
-import { organizationJsonLd, siteUrl, websiteJsonLd } from "./seo.ts";
+import { jsonLdScript, organizationJsonLd, siteUrl, websiteJsonLd } from "./seo.ts";
 import { parseSharePreview, shareDescription, shareTokenOk } from "./share-preview.ts";
 
 test("share identifiers accept 7-character short codes and long tokens only", () => {
@@ -83,4 +83,14 @@ test("a public share preview uses the list name and the item count", () => {
   assert.deepEqual(preview, { name: "Casa", itemCount: 2 });
   assert.equal(shareDescription(preview!), "Casa · 2 itens no Wishly.");
   assert.equal(parseSharePreview({ items: [] }), null);
+});
+
+test("json-ld cannot close the script tag", () => {
+  const out = jsonLdScript({ name: "</script><script>alert(1)</script>", line: "a\u2028b" });
+  assert.equal(out.includes("<"), false);
+  assert.equal(out.includes("\u2028"), false);
+  assert.deepEqual(JSON.parse(out), {
+    name: "</script><script>alert(1)</script>",
+    line: "a\u2028b",
+  });
 });

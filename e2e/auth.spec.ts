@@ -66,3 +66,22 @@ test("the sign-in form and the session survive a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
 });
+
+test("a link to /api/auth/clear does not sign out a valid session", async ({ page }) => {
+  const user = await registerUser("clear-ok");
+  await loginThroughForm(page, user);
+  await page.goto("/api/auth/clear");
+  await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
+  const names = (await page.context().cookies()).map((cookie) => cookie.name);
+  expect(names).toContain("wishly_session");
+});
+
+test("/api/auth/clear removes a session the API rejects", async ({ page, baseURL }) => {
+  await page
+    .context()
+    .addCookies([{ name: "wishly_session", value: "token-invalido", url: baseURL! }]);
+  await page.goto("/api/auth/clear");
+  await expect(page).toHaveURL(/\/entrar/);
+  const names = (await page.context().cookies()).map((cookie) => cookie.name);
+  expect(names).not.toContain("wishly_session");
+});
