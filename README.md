@@ -6,7 +6,7 @@ Esta versão cobre a base (tema, entrar, criar conta, sessão) e as listas: cria
 
 ## Requisitos
 
-- Node.js 20.9 ou mais novo
+- Node.js 26 (`engines` fixa `26.x`, a mesma versão usada no build da Vercel)
 - npm
 
 ## Rodar localmente
