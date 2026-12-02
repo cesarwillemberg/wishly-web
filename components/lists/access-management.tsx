@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { AccessPageSkeleton, MemberRowsSkeleton } from "@/components/lists/skeletons";
 import { avatarSrc } from "@/lib/account";
 import {
   ApiError,
@@ -348,7 +349,7 @@ export function AccessManagement({ listId }: { listId: string }) {
   const activeShareUrl = list ? publicShareUrl(list) : null;
 
   if (lists.isPending) {
-    return <p className="mt-4 rounded-3xl bg-cream p-5 text-muted">Carregando acesso à lista…</p>;
+    return <AccessPageSkeleton />;
   }
 
   if (lists.isError || !list) {
@@ -411,7 +412,7 @@ export function AccessManagement({ listId }: { listId: string }) {
             </div>
           </div>
           {members.isPending ? (
-            <p className="mt-4 text-sm text-muted">Carregando participantes…</p>
+            <MemberRowsSkeleton count={2} label="Carregando participantes" />
           ) : members.isError ? (
             <div className="mt-4" role="alert">
               <p className="text-sm text-danger">
@@ -564,7 +565,7 @@ export function AccessManagement({ listId }: { listId: string }) {
             <div className="mt-6 border-t border-line pt-4">
               <h3 className="font-semibold">Convites individuais</h3>
               {emailInvites.isPending ? (
-                <p className="mt-3 text-sm text-muted">Carregando convites…</p>
+                <MemberRowsSkeleton count={1} label="Carregando convites" />
               ) : emailInvites.isError ? (
                 <div className="mt-3" role="alert">
                   <p className="text-sm text-danger">

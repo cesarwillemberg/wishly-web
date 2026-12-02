@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ItemTitle } from "@/components/lists/item-title";
+import { PublicListSkeleton } from "@/components/lists/skeletons";
 import { Button } from "@/components/ui/button";
 import { buildGroups } from "@/lib/arrange";
 import type { PublicShareItem, PublicShareSnapshot } from "@/lib/domain";
@@ -246,9 +247,7 @@ export function PublicList({ shareToken }: { shareToken: string }) {
       <main className="flex-1 px-6 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-5xl">
           {claims === null || list.isPending ? (
-            <p className="rounded-3xl bg-cream p-5 text-muted" role="status">
-              Carregando a lista…
-            </p>
+            <PublicListSkeleton />
           ) : list.isError ? (
             <section className="rounded-3xl bg-cream p-5" aria-labelledby="public-error-title">
               <h1 id="public-error-title" className="font-display text-2xl font-semibold">

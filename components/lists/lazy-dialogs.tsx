@@ -2,6 +2,9 @@
 
 import dynamic from "next/dynamic";
 
+import { FormFieldsSkeleton } from "@/components/lists/skeletons";
+import { DialogSkeleton } from "@/components/ui/dialog-skeleton";
+
 /*
  * Dialogs that open only after a click. Each one lives in its own chunk, so the list page does not
  * download them up front. The preload* functions start the same import early (pointer over or focus
@@ -22,11 +25,19 @@ export const preloadCategoryManager = () => void loadCategoryManager();
 export const preloadListSettings = () => void loadListSettings();
 export const preloadPriceHistory = () => void loadPriceHistory();
 
-function DialogPlaceholder() {
-  return <div aria-hidden className="h-64 w-full" />;
-}
-
-export const ItemForm = dynamic(loadItemForm, { loading: DialogPlaceholder });
-export const CategoryManager = dynamic(loadCategoryManager);
-export const ListSettingsDialog = dynamic(loadListSettings);
-export const PriceHistoryDialog = dynamic(loadPriceHistory);
+/*
+ * While a chunk is still on its way the dialog shows its own shape: the item form opens inside a
+ * sheet that is already there, the others bring their whole frame (see components/ui/dialog-skeleton).
+ */
+export const ItemForm = dynamic(loadItemForm, {
+  loading: () => <FormFieldsSkeleton label="Carregando o formulário" />,
+});
+export const CategoryManager = dynamic(loadCategoryManager, {
+  loading: () => <DialogSkeleton title="Carregando categorias" rows={2} />,
+});
+export const ListSettingsDialog = dynamic(loadListSettings, {
+  loading: () => <DialogSkeleton title="Carregando ajustes da lista" rows={3} />,
+});
+export const PriceHistoryDialog = dynamic(loadPriceHistory, {
+  loading: () => <DialogSkeleton title="Carregando histórico de preço" rows={2} />,
+});

@@ -13,5 +13,10 @@ export function PrivateChrome({ user, children }: { user: SessionUser; children:
   ) : (
     <AppShell user={user}>{children}</AppShell>
   );
-  return <UserContext value={user}>{frame}</UserContext>;
+  // Opacity only (no transform), so the fixed dialogs inside keep pinning to the window.
+  return (
+    <UserContext value={user}>
+      <div className="page-in">{frame}</div>
+    </UserContext>
+  );
 }

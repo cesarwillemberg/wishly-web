@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { RetryButton } from "@/components/retry-button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function Soon({ title, body }: { title: string; body: string }) {
   return (
@@ -36,19 +37,26 @@ export function PublicSoon({ title, body }: { title: string; body: string }) {
   );
 }
 
-export function PrivateFallback() {
+/**
+ * First screen of every signed-in page, shown while the session is read on the server. It is the
+ * paper color of the app (also the browser's theme color), so the hand-over to the real page is a
+ * fade and not a flash. The mark appears after a short delay: when the session answers quickly,
+ * only the plain background is ever seen. Pure CSS, so it works before any script has loaded.
+ */
+export function AppSplash() {
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
-      <header className="bg-brand pt-[env(safe-area-inset-top)]">
-        <div className="h-16" />
-      </header>
-      <div className="w-full px-5 py-6">
-        <div className="h-9 w-48 rounded-lg bg-cream" />
-        <p className="mt-4 min-h-12 max-w-md leading-[1.4] text-muted">
-          Abrindo o Wishly… Se o servidor estiver acordando, a primeira resposta pode levar cerca de
-          um minuto.
-        </p>
-        <div className="mt-5 h-[220px] max-w-sm rounded-3xl bg-cream" />
+    <div
+      data-app-splash
+      role="status"
+      aria-busy="true"
+      className="grid min-h-dvh place-items-center bg-paper px-6 text-ink"
+    >
+      <span className="sr-only">Carregando o Wishly</span>
+      <div aria-hidden className="loading-in flex flex-col items-center gap-5">
+        <span className="font-display text-[56px] leading-none font-semibold text-ink italic">
+          Wishly
+        </span>
+        <Skeleton className="h-1 w-24 rounded-full" />
       </div>
     </div>
   );

@@ -5,21 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { InviteBodySkeleton } from "@/components/lists/skeletons";
 import { Button } from "@/components/ui/button";
 import { PublicApiError } from "@/lib/public-client-api";
 import { acceptInvite, ApiError, fetchInvitePreview } from "@/lib/client-api";
 import { roleLabel, type InvitePreview } from "@/lib/domain";
-import {
-  acceptInviteAndNavigate,
-  inviteErrorMessage,
-  inviteLoginHref,
-} from "@/lib/invite-flow";
+import { acceptInviteAndNavigate, inviteErrorMessage, inviteLoginHref } from "@/lib/invite-flow";
 
 type SessionStatus = "anonymous" | "ok" | "unreachable";
 
 function inviteError(error: unknown): string {
   const status = error instanceof ApiError || error instanceof PublicApiError ? error.status : null;
   return inviteErrorMessage(status);
+}
+
+/** A reply that says the invite is wrong cannot improve by asking again; a failure or a limit can. */
+function canRetryPreview(error: unknown): boolean {
+  const status = error instanceof ApiError || error instanceof PublicApiError ? error.status : null;
+  return status === null || status === 0 || status === 429 || status >= 500;
 }
 
 function formatExpiry(value: string): string | null {
@@ -43,6 +46,8 @@ export function InvitePage({
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);
+  const [previewRetry, setPreviewRetry] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
 
@@ -53,7 +58,9 @@ export function InvitePage({
         if (active) setPreview(result);
       })
       .catch((error: unknown) => {
-        if (active) setPreviewError(inviteError(error));
+        if (!active) return;
+        setPreviewError(inviteError(error));
+        setPreviewRetry(canRetryPreview(error));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,7 +68,13 @@ export function InvitePage({
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  function retryPreview() {
+    setPreviewError(null);
+    setLoading(true);
+    setAttempt((value) => value + 1);
+  }
 
   async function onAccept() {
     setAccepting(true);
@@ -90,12 +103,15 @@ export function InvitePage({
         <h1 className="mt-3 font-display text-3xl text-ink">Convite para uma lista</h1>
 
         {loading ? (
-          <p className="mt-6 text-base text-muted" role="status">
-            Carregando convite…
-          </p>
+          <InviteBodySkeleton />
         ) : previewError ? (
           <div className="mt-6" role="alert">
             <p className="text-base leading-relaxed text-danger">{previewError}</p>
+            {previewRetry ? (
+              <Button className="mt-4" variant="outline" onClick={retryPreview}>
+                Tentar de novo
+              </Button>
+            ) : null}
           </div>
         ) : preview ? (
           <>

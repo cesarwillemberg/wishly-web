@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AuthForm } from "@/components/auth-form";
 import { SiteJsonLd } from "@/components/site-json-ld";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { SITE_NAME } from "@/lib/seo";
 
 const description = "Entre no Wishly para ver suas listas de desejos.";
@@ -100,14 +101,13 @@ function SamplePreview() {
 
 function AuthFallback() {
   return (
-    <div className="flex w-full max-w-[420px] flex-col" aria-hidden>
-      <div className="h-4 w-16 rounded bg-cream" />
-      <div className="mt-4 h-12 rounded-lg bg-cream" />
-      <div className="mt-3 h-12 rounded-lg bg-cream" />
-      <div className="mt-3 min-h-6" />
-      <div className="mt-4 h-12 rounded-lg bg-cream" />
-      <div className="mt-2 h-12 rounded-lg bg-cream" />
-      <div className="mt-2 h-10" />
-    </div>
+    <LoadingRegion label="Carregando o formulário" className="flex w-full max-w-[420px] flex-col">
+      <Skeleton className="h-4 w-16 rounded" />
+      <Skeleton className="mt-4 h-12" />
+      <Skeleton className="mt-3 h-12" />
+      <div aria-hidden className="mt-3 min-h-6" />
+      <Skeleton className="mt-4 h-12" />
+      <Skeleton className="mt-2 h-12" />
+    </LoadingRegion>
   );
 }

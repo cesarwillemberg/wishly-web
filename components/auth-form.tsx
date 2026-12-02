@@ -101,9 +101,6 @@ export function AuthForm() {
       >
         {creating ? "Já tem conta? Entrar" : "Não tem conta? Criar conta"}
       </Button>
-      <p className="mt-2 min-h-10 text-center text-sm leading-[1.4] text-muted">
-        Na primeira vez o servidor pode levar cerca de um minuto para acordar.
-      </p>
     </form>
   );
 }

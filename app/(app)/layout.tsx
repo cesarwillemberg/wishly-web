@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { PrivateChrome } from "@/components/private-chrome";
-import { PrivateFallback, Unreachable } from "@/components/placeholders";
+import { AppSplash, Unreachable } from "@/components/placeholders";
 import { loadSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function PrivateLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<PrivateFallback />}>
+    <Suspense fallback={<AppSplash />}>
       <PrivateFrame>{children}</PrivateFrame>
     </Suspense>
   );

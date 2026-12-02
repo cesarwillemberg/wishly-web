@@ -7,6 +7,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
+import { DialogSkeleton } from "@/components/ui/dialog-skeleton";
 import { Input } from "@/components/ui/input";
 import { avatarSrc, cleanDisplayName, emailChangeError, passwordChangeError } from "@/lib/account";
 import {
@@ -20,8 +21,9 @@ import {
 import { PHOTO_PICK_MAX_BYTES, PHOTO_TYPES } from "@/lib/crop-image";
 
 // The cropper (and react-easy-crop) is only needed once a photo has been picked.
-const AvatarCropper = dynamic(() =>
-  import("@/components/settings/avatar-cropper").then((module) => module.AvatarCropper),
+const AvatarCropper = dynamic(
+  () => import("@/components/settings/avatar-cropper").then((module) => module.AvatarCropper),
+  { loading: () => <DialogSkeleton title="Carregando o recorte da foto" rows={1} /> },
 );
 
 type Status = { kind: "ok" | "error"; text: string } | null;
