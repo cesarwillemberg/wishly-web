@@ -11,8 +11,9 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { useSessionUser } from "@/components/app-shell";
+import { ItemTitle } from "@/components/lists/item-title";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
-import type { WishItem } from "@/lib/domain";
+import { productHref, type WishItem } from "@/lib/domain";
 import { avatarSrc } from "@/lib/account";
 import { formatMoney } from "@/lib/money";
 import { reservationActions, reservationText } from "@/lib/reservation";
@@ -122,7 +123,7 @@ export function ItemCard({
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <h3 className="h-[2.5em] overflow-hidden font-display text-xl leading-[1.25] font-semibold">
-          <span className="line-clamp-2">{item.name}</span>
+          <ItemTitle name={item.name} href={productHref(item.url)} />
         </h3>
         {item.store ? (
           <p className="mt-1 truncate text-sm text-muted">{item.store}</p>

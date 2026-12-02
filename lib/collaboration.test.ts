@@ -153,6 +153,7 @@ test("parses a public share snapshot into the normalized item contract", () => {
         {
           id: "item-1",
           name: "Mala",
+          url: "https://loja.example.com/mala",
           image_url: "https://example.com/mala.jpg",
           price: 99,
           currency: "BRL",
@@ -174,6 +175,7 @@ test("parses a public share snapshot into the normalized item contract", () => {
         {
           id: "item-1",
           name: "Mala",
+          url: "https://loja.example.com/mala",
           imageUrl: "https://example.com/mala.jpg",
           price: 99,
           currency: "BRL",

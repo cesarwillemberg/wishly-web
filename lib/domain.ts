@@ -2,6 +2,23 @@ import { sumPrices, type MoneyTotal } from "./money.ts";
 
 export type ListRole = "owner" | "editor" | "viewer";
 
+/**
+ * The store link an item card may open, or null. Only absolute http(s) links pass, so a stored
+ * `javascript:` or relative value never becomes a clickable href; `.invalid` is the placeholder
+ * host the API writes when an old item had no link.
+ */
+export function productHref(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (parsed.hostname === "invalid" || parsed.hostname.endsWith(".invalid")) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
 export type ListMember = {
   userId: string;
   email: string;
@@ -64,6 +81,7 @@ export type WishCategory = {
 export type PublicShareItem = {
   id: string;
   name: string;
+  url: string | null;
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
@@ -305,6 +323,7 @@ export function parsePublicShareSnapshot(value: unknown): PublicShareSnapshot | 
           {
             id: item.id,
             name: item.name,
+            url: productHref(asString(item.url)),
             imageUrl: asString(item.image_url),
             price: asNumber(item.price),
             currency: asString(item.currency),
