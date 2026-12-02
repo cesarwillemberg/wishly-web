@@ -816,11 +816,28 @@ export interface components {
         CategoryBody: {
             /** Name */
             name: string;
+            /** Parent Id */
+            parent_id?: string | null;
         };
-        /** CategoryOrder */
+        /**
+         * CategoryOrder
+         * @description Every category of the list, or, with `parent_id` (null for the root), exactly one level.
+         */
         CategoryOrder: {
             /** Ids */
             ids: string[];
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * CategoryUpdate
+         * @description Rename and/or move. Sending `parent_id: null` moves the category to the root.
+         */
+        CategoryUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
         };
         /** EmailChange */
         EmailChange: {
@@ -2636,7 +2653,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CategoryBody"];
+                "application/json": components["schemas"]["CategoryUpdate"];
             };
         };
         responses: {

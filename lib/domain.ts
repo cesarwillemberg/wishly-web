@@ -57,6 +57,8 @@ export type WishCategory = {
   id: string;
   name: string;
   position: number;
+  /** Parent category on the same list, or null at the root. */
+  parentId: string | null;
 };
 
 export type PublicShareItem = {
@@ -332,7 +334,12 @@ export function parseCategory(value: unknown): WishCategory | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   if (typeof record.id !== "string" || typeof record.name !== "string") return null;
-  return { id: record.id, name: record.name, position: asNumber(record.position) ?? 0 };
+  return {
+    id: record.id,
+    name: record.name,
+    position: asNumber(record.position) ?? 0,
+    parentId: asString(record.parent_id),
+  };
 }
 
 export function parseItem(value: unknown): WishItem | null {

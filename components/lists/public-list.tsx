@@ -3,9 +3,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { Button } from "@/components/ui/button";
+import { buildGroups } from "@/lib/arrange";
 import type { PublicShareItem, PublicShareSnapshot } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
 import { claimsToDrop, readClaims, removeClaim, writeClaim } from "@/lib/public-claims";
@@ -35,25 +36,18 @@ function clearErrorMessage(error: unknown): string {
   return "Não foi possível desfazer agora. Tente novamente.";
 }
 
+/** Categories in tree order, skipping the ones with no item in them or in their subcategories. */
 function groupItems(snapshot: PublicShareSnapshot) {
-  const known = new Set(snapshot.categories.map((category) => category.id));
-  const sections = [...snapshot.categories]
-    .sort((a, b) => a.position - b.position)
-    .map((category) => ({
-      id: category.id,
-      name: category.name,
-      items: snapshot.items.filter((item) => item.categoryId === category.id),
-    }))
-    .filter((section) => section.items.length > 0);
-  const loose = snapshot.items.filter((item) => !item.categoryId || !known.has(item.categoryId));
-  if (loose.length > 0) {
-    sections.push({
-      id: "sem-categoria",
-      name: sections.length > 0 ? "Outros" : "",
-      items: loose,
-    });
-  }
-  return sections;
+  const groups = buildGroups(snapshot.categories, snapshot.items).filter(
+    (group) => group.allItems.length > 0,
+  );
+  const hasCategories = groups.some((group) => group.id != null);
+  return groups.map((group) => ({
+    id: group.id ?? "sem-categoria",
+    name: group.id == null ? (hasCategories ? "Outros" : "") : group.name,
+    depth: group.depth,
+    items: group.items,
+  }));
 }
 
 function PublicItemCard({
@@ -230,6 +224,7 @@ export function PublicList({ shareToken }: { shareToken: string }) {
   }
 
   const sections = list.data ? groupItems(list.data) : [];
+  const firstFilled = sections.findIndex((section) => section.items.length > 0);
   const unavailable = list.error instanceof PublicApiError && list.error.status === 404;
 
   return (
@@ -292,24 +287,44 @@ export function PublicList({ shareToken }: { shareToken: string }) {
                 </p>
               ) : (
                 sections.map((section, sectionIndex) => (
-                  <section key={section.id} className="mt-6" aria-label={section.name || "Itens"}>
+                  <section
+                    key={section.id}
+                    data-depth={section.depth}
+                    style={{ "--depth": section.depth } as CSSProperties}
+                    className={
+                      section.depth > 0
+                        ? "mt-5 ml-[calc(var(--depth)*0.75rem)] border-l-2 border-line pl-3 sm:ml-[calc(var(--depth)*1.5rem)] sm:pl-4"
+                        : "mt-6"
+                    }
+                    aria-label={section.name || "Itens"}
+                  >
                     {section.name ? (
-                      <h2 className="mb-3 font-display text-xl font-semibold">{section.name}</h2>
+                      <h2
+                        className={
+                          section.depth > 0
+                            ? "mb-3 font-display text-lg font-semibold"
+                            : "mb-3 font-display text-xl font-semibold"
+                        }
+                      >
+                        {section.name}
+                      </h2>
                     ) : null}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {section.items.map((item, index) => (
-                        <PublicItemCard
-                          key={item.id}
-                          shareToken={shareToken}
-                          item={item}
-                          busy={busyItem === item.id}
-                          canClear={Boolean(claims[item.id])}
-                          priority={sectionIndex === 0 && index < 2}
-                          onReserve={() => void reserve(item)}
-                          onClear={() => void clear(item)}
-                        />
-                      ))}
-                    </div>
+                    {section.items.length === 0 ? null : (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {section.items.map((item, index) => (
+                          <PublicItemCard
+                            key={item.id}
+                            shareToken={shareToken}
+                            item={item}
+                            busy={busyItem === item.id}
+                            canClear={Boolean(claims[item.id])}
+                            priority={sectionIndex === firstFilled && index < 2}
+                            onReserve={() => void reserve(item)}
+                            onClear={() => void clear(item)}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </section>
                 ))
               )}

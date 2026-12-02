@@ -145,7 +145,10 @@ test("parses a public share snapshot into the normalized item contract", () => {
   assert.deepEqual(
     parsePublicShareSnapshot({
       list: { name: "Viagem" },
-      categories: [{ id: "category-1", name: "Roupas", position: 0 }],
+      categories: [
+        { id: "category-1", name: "Roupas", position: 0 },
+        { id: "category-2", name: "Casacos", position: 1, parent_id: "category-1" },
+      ],
       items: [
         {
           id: "item-1",
@@ -163,7 +166,10 @@ test("parses a public share snapshot into the normalized item contract", () => {
     }),
     {
       listName: "Viagem",
-      categories: [{ id: "category-1", name: "Roupas", position: 0 }],
+      categories: [
+        { id: "category-1", name: "Roupas", position: 0, parentId: null },
+        { id: "category-2", name: "Casacos", position: 1, parentId: "category-1" },
+      ],
       items: [
         {
           id: "item-1",

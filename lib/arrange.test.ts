@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrangeItems, canReorder, idsAfterMove } from "./arrange.ts";
+import { arrangeItems, buildGroups, canReorder, idsAfterMove } from "./arrange.ts";
 
 function item(partial: { id: string; name: string } & Record<string, unknown>) {
   return {
@@ -77,4 +77,78 @@ test("moves a card inside its category and keeps the other category first", () =
     "c1",
     "loose",
   ]);
+});
+
+const pcCategories = [
+  { id: "perifericos", name: "Periféricos", position: 0, parentId: null },
+  { id: "mouse", name: "Mouse", position: 1, parentId: "perifericos" },
+  { id: "teclado", name: "Teclado", position: 2, parentId: "perifericos" },
+  { id: "gamer", name: "Gamer", position: 3, parentId: "mouse" },
+  { id: "casa", name: "Casa", position: 4, parentId: null },
+];
+
+const pcItems = [
+  item({ id: "kit", name: "Kit", categoryId: "perifericos", price: 100, currency: "BRL" }),
+  item({ id: "m1", name: "Mouse", categoryId: "mouse", price: 50, currency: "BRL" }),
+  item({ id: "g1", name: "G Pro", categoryId: "gamer", price: 300, currency: "BRL" }),
+  item({ id: "t1", name: "Teclado", categoryId: "teclado", price: 200, currency: "BRL" }),
+  item({ id: "loose", name: "Solto" }),
+  item({ id: "lost", name: "Perdido", categoryId: "apagada" }),
+];
+
+test("groups follow the tree and parents count every subcategory", () => {
+  const groups = buildGroups(pcCategories, pcItems);
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.depth, group.items.map((entry) => entry.id)]),
+    [
+      ["perifericos", 0, ["kit"]],
+      ["mouse", 1, ["m1"]],
+      ["gamer", 2, ["g1"]],
+      ["teclado", 1, ["t1"]],
+      ["casa", 0, []],
+      [null, 0, ["loose", "lost"]],
+    ],
+  );
+  const parent = groups[0];
+  assert.deepEqual(
+    parent.allItems.map((entry) => entry.id),
+    ["kit", "m1", "g1", "t1"],
+  );
+  assert.equal(parent.hasChildren, true);
+  assert.deepEqual(groups[2].ancestorIds, ["perifericos", "mouse"]);
+  assert.equal(groups[4].hasChildren, false);
+});
+
+test("filtering by a category keeps its subcategories and starts their depth at zero", () => {
+  const groups = buildGroups(pcCategories, pcItems, "mouse");
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.depth, group.ancestorIds]),
+    [
+      ["mouse", 0, []],
+      ["gamer", 1, ["mouse"]],
+    ],
+  );
+  assert.deepEqual(
+    buildGroups(pcCategories, pcItems, "").map((group) => group.id),
+    [null],
+  );
+  assert.deepEqual(buildGroups(pcCategories, pcItems, "apagada"), []);
+});
+
+test("hides the uncategorized group only when it is empty and nothing is filtered", () => {
+  const groups = buildGroups(pcCategories, pcItems.slice(0, 4));
+  assert.equal(
+    groups.some((group) => group.id == null),
+    false,
+  );
+});
+
+test("moves a card inside a subcategory and keeps the tree order for the rest", () => {
+  const items = [
+    item({ id: "g1", name: "G1", categoryId: "gamer", position: 0 }),
+    item({ id: "g2", name: "G2", categoryId: "gamer", position: 1 }),
+    item({ id: "p1", name: "P1", categoryId: "perifericos", position: 2 }),
+    item({ id: "c1", name: "C1", categoryId: "casa", position: 3 }),
+  ];
+  assert.deepEqual(idsAfterMove(items, pcCategories, "gamer", 1, 0), ["p1", "g2", "g1", "c1"]);
 });
