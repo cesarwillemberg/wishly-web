@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Menu, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { CategoryFilter } from "@/components/lists/category-filter";
 import { ItemForm } from "@/components/lists/item-form";
@@ -552,43 +552,74 @@ function Filters(props: {
   ];
   return (
     <div className="mt-4">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {/* The selects and the switch wrap together below the search when the row gets narrow. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Input
           value={props.query}
           placeholder="Buscar nome, loja ou nota"
           onChange={(event) => props.onQuery(event.target.value)}
+          className="sm:w-auto sm:min-w-64 sm:flex-1"
         />
-        <FilterSelect
-          label="Prioridade"
-          value={props.priority}
-          options={priorities}
-          onChange={props.onPriority}
-        />
-        <FilterSelect
-          label="Ordenação"
-          value={props.sort}
-          options={SORTS}
-          onChange={(value) => props.onSort(value as SortKey)}
-        />
+        <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
+          <FilterSelect
+            label="Prioridade"
+            value={props.priority}
+            options={priorities}
+            onChange={props.onPriority}
+          />
+          <FilterSelect
+            label="Ordenação"
+            value={props.sort}
+            options={SORTS}
+            onChange={(value) => props.onSort(value as SortKey)}
+          />
+          <HideSwitch checked={props.hidePurchased} onChange={props.onHide} />
+        </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {props.categories.length > 0 ? (
+      {props.categories.length > 0 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <CategoryFilter
             categories={props.categories}
             selected={props.categoryFilter}
             onChange={props.onCategory}
           />
-        ) : null}
-        <label className="ml-auto flex h-10 shrink-0 cursor-pointer items-center gap-2 px-1 text-sm font-semibold text-ink">
-          <input
-            type="checkbox"
-            checked={props.hidePurchased}
-            onChange={(event) => props.onHide(event.target.checked)}
-            className="size-5 accent-accent"
-          />
-          Ocultar comprados
-        </label>
-      </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Same look as the switches in the list and account settings. */
+function HideSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex h-10 shrink-0 items-center justify-between gap-3 sm:h-12 sm:pl-1">
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className="cursor-pointer text-sm font-semibold whitespace-nowrap text-ink"
+      >
+        Ocultar comprados
+      </label>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${id}-label`}
+        onClick={() => onChange(!checked)}
+        className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none ${checked ? "bg-accent" : "bg-control"}`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`}
+        />
+      </button>
     </div>
   );
 }
