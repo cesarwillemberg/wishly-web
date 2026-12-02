@@ -88,7 +88,7 @@ test("search, priority, sorting and hiding bought items narrow the grid", async 
   await priority.selectOption({ label: "Quero muito" });
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Cafeteira Nespresso");
-  await priority.selectOption({ label: "Todas as prioridades" });
+  await priority.selectOption({ label: "Todas" });
   await expect(cards).toHaveCount(3);
 
   const hideBought = page.getByRole("switch", { name: "Ocultar comprados" });
