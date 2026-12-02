@@ -4,10 +4,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Menu, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { CategoryFilter } from "@/components/lists/category-filter";
-import { ItemGroups } from "@/components/lists/item-groups";
+import { ItemGroups, preloadSortableGrid } from "@/components/lists/item-groups";
 import {
   CategoryManager,
   ItemForm,
@@ -48,6 +57,7 @@ import {
   canEditRole,
   isOwnerRole,
   snapshotTotals,
+  type ListSnapshot,
   type WishCategory,
   type WishItem,
 } from "@/lib/domain";
@@ -111,11 +121,17 @@ export function ListDetail({ listId }: { listId: string }) {
 
   const list = snapshot.data?.list ?? lists.data?.find((entry) => entry.id === listId) ?? null;
   const canEdit = canEditRole(list?.role ?? "viewer");
+  // Start downloading drag and drop while the items load; viewers never need it.
+  useEffect(() => {
+    if (canEdit) preloadSortableGrid();
+  }, [canEdit]);
   const items = useMemo(() => snapshot.data?.items ?? [], [snapshot.data]);
   const categories = useMemo(() => snapshot.data?.categories ?? [], [snapshot.data]);
+  // The field follows every key press; the filtering of a long list may lag a frame behind it.
+  const deferredQuery = useDeferredValue(query);
   const arranged = useMemo(
-    () => arrangeItems(items, { query, priority, sort, hidePurchased }),
-    [items, query, priority, sort, hidePurchased],
+    () => arrangeItems(items, { query: deferredQuery, priority, sort, hidePurchased }),
+    [items, deferredQuery, priority, sort, hidePurchased],
   );
   // A ticked category that was deleted meanwhile no longer narrows the list.
   const categoryFilter = useMemo(
@@ -133,12 +149,12 @@ export function ListDetail({ listId }: { listId: string }) {
     setSort(value);
   }
 
-  async function refreshBoard() {
+  const refreshBoard = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["list", listId] }),
       queryClient.invalidateQueries({ queryKey: ["lists"] }),
     ]);
-  }
+  }, [queryClient, listId]);
 
   const removeItem = useMutation({
     mutationFn: (id: string) => deleteItem(id),
@@ -150,75 +166,115 @@ export function ListDetail({ listId }: { listId: string }) {
       setError(reason instanceof ApiError ? reason.message : "Não foi possível excluir."),
   });
 
-  async function togglePurchased(item: WishItem) {
-    setBusyId(item.id);
-    setError(null);
-    try {
-      await updateItem(item.id, { purchased: !item.purchased });
-      await refreshBoard();
-    } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  // These go to every card through ItemGroups, so they must keep the same identity between renders.
+  const togglePurchased = useCallback(
+    async (item: WishItem) => {
+      setBusyId(item.id);
+      setError(null);
+      try {
+        await updateItem(item.id, { purchased: !item.purchased });
+        await refreshBoard();
+      } catch (reason) {
+        setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [refreshBoard],
+  );
 
-  async function retry(item: WishItem) {
-    setBusyId(item.id);
-    setError(null);
-    try {
-      await refreshItem(item.id);
-      await refreshBoard();
-    } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const retry = useCallback(
+    async (item: WishItem) => {
+      setBusyId(item.id);
+      setError(null);
+      try {
+        await refreshItem(item.id);
+        await refreshBoard();
+      } catch (reason) {
+        setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [refreshBoard],
+  );
 
-  async function changeReservation(item: WishItem, reserve: boolean) {
-    setBusyId(item.id);
-    setError(null);
-    try {
-      if (reserve) await reserveItem(item.id);
-      else await releaseItemReservation(item.id);
-      await refreshBoard();
-    } catch (reason) {
-      setError(
-        reason instanceof ApiError
-          ? reason.message
-          : reserve
-            ? "Não foi possível reservar."
-            : "Não foi possível desmarcar.",
+  const changeReservation = useCallback(
+    async (item: WishItem, reserve: boolean) => {
+      setBusyId(item.id);
+      setError(null);
+      try {
+        if (reserve) await reserveItem(item.id);
+        else await releaseItemReservation(item.id);
+        await refreshBoard();
+      } catch (reason) {
+        setError(
+          reason instanceof ApiError
+            ? reason.message
+            : reserve
+              ? "Não foi possível reservar."
+              : "Não foi possível desmarcar.",
+        );
+        await refreshBoard();
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [refreshBoard],
+  );
+
+  const editItem = useCallback(
+    (item: WishItem) => setEditor({ item, categoryId: item.categoryId }),
+    [],
+  );
+  const onRefreshItem = useCallback((item: WishItem) => void retry(item), [retry]);
+  const onTogglePurchased = useCallback(
+    (item: WishItem) => void togglePurchased(item),
+    [togglePurchased],
+  );
+  const onReserveItem = useCallback(
+    (item: WishItem) => void changeReservation(item, true),
+    [changeReservation],
+  );
+  const onUnreserveItem = useCallback(
+    (item: WishItem) => void changeReservation(item, false),
+    [changeReservation],
+  );
+
+  const move = useCallback(
+    async (categoryId: string | null, oldIndex: number, newIndex: number) => {
+      const ids = idsAfterMove(items, categories, categoryId, oldIndex, newIndex);
+      if (!ids) return;
+      const rank = new Map(ids.map((id, index) => [id, index]));
+      queryClient.setQueryData(["list", listId], (current: ListSnapshot | undefined) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) => ({
+                ...item,
+                position: rank.get(item.id) ?? item.position,
+              })),
+            }
+          : current,
       );
-      await refreshBoard();
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function move(categoryId: string | null, oldIndex: number, newIndex: number) {
-    const ids = idsAfterMove(items, categories, categoryId, oldIndex, newIndex);
-    if (!ids) return;
-    const rank = new Map(ids.map((id, index) => [id, index]));
-    queryClient.setQueryData(["list", listId], (current: typeof snapshot.data) =>
-      current
-        ? {
-            ...current,
-            items: current.items.map((item) => ({
-              ...item,
-              position: rank.get(item.id) ?? item.position,
-            })),
-          }
-        : current,
-    );
-    try {
-      await reorderItems(listId, ids);
-    } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar.");
-      await refreshBoard();
-    }
-  }
+      try {
+        await reorderItems(listId, ids);
+      } catch (reason) {
+        setError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar.");
+        await refreshBoard();
+      }
+    },
+    [items, categories, queryClient, listId, refreshBoard],
+  );
+  const onReorder = useCallback(
+    (categoryId: string | null, oldIndex: number, newIndex: number) =>
+      void move(categoryId, oldIndex, newIndex),
+    [move],
+  );
+  const onAddInCategory = useCallback(
+    (categoryId: string | null) => setEditor({ item: null, categoryId }),
+    [],
+  );
 
   const sidebar = (
     <ListSidebar
@@ -389,19 +445,15 @@ export function ListDetail({ listId }: { listId: string }) {
                   : "A ordenação manual está desligada. Escolha Manual para arrastar os cards."
               }
               busyId={busyId}
-              onAddInCategory={
-                canEdit ? (categoryId) => setEditor({ item: null, categoryId }) : null
-              }
-              onEdit={(item) => setEditor({ item, categoryId: item.categoryId })}
+              onAddInCategory={canEdit ? onAddInCategory : null}
+              onEdit={editItem}
               onDelete={setPendingDelete}
-              onRefresh={(item) => void retry(item)}
-              onTogglePurchased={(item) => void togglePurchased(item)}
-              onReserve={(item) => void changeReservation(item, true)}
-              onUnreserve={(item) => void changeReservation(item, false)}
+              onRefresh={onRefreshItem}
+              onTogglePurchased={onTogglePurchased}
+              onReserve={onReserveItem}
+              onUnreserve={onUnreserveItem}
               onHistory={setHistoryItem}
-              onReorder={(categoryId, oldIndex, newIndex) =>
-                void move(categoryId, oldIndex, newIndex)
-              }
+              onReorder={onReorder}
             />
           ) : null}
         </main>
