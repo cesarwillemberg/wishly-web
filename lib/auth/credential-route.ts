@@ -8,6 +8,7 @@ import { changeCredential } from "@/lib/api/account";
 import { cleanEmail } from "@/lib/api/parse";
 import { clientIpHeaders } from "@/lib/client-ip";
 import { SESSION_COOKIE, sessionCookieOptions } from "./cookie";
+import { rejectsCrossSiteJson } from "./cross-site";
 
 const WRONG_PASSWORD = "Senha atual incorreta.";
 
@@ -17,6 +18,7 @@ function message(text: string, status: number) {
 
 export async function handleCredentialChange(request: Request, kind: "email" | "password") {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (rejectsCrossSiteJson(request)) return message("Pedido recusado.", 403);
   if (!token) return message("Faça login para continuar.", 401);
 
   let payload: unknown;

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { loginAccount } from "@/lib/api/auth";
 import { cleanEmail, passwordError } from "@/lib/api/parse";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/cookie";
+import { rejectsCrossSiteJson } from "@/lib/auth/cross-site";
 import { clientIpHeaders } from "@/lib/client-ip";
 
 export async function POST(request: Request) {
@@ -17,6 +18,9 @@ async function authenticate(
     extra: Record<string, string>,
   ) => ReturnType<typeof loginAccount>,
 ) {
+  if (rejectsCrossSiteJson(request)) {
+    return NextResponse.json({ message: "Pedido recusado." }, { status: 403 });
+  }
   let payload: unknown;
   try {
     payload = await request.json();
