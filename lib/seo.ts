@@ -7,6 +7,13 @@ export function siteUrl(env: NodeJS.ProcessEnv = process.env): string {
   return raw.replace(/\/+$/, "");
 }
 
+/** Serializes JSON-LD for an inline script: `<` is escaped so no value can close the tag. */
+export function jsonLdScript(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
 export function organizationJsonLd(url: string) {
   return {
     "@context": "https://schema.org",
