@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronUp, List, LogOut, Plus, Settings } from "lucide-react";
+import { ChevronUp, List, LogOut, PanelLeftClose, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
@@ -19,6 +19,7 @@ export function ListSidebar({
   loading = false,
   currentId,
   onClose,
+  onCollapse,
   onCreated,
 }: {
   lists: WishList[];
@@ -26,6 +27,8 @@ export function ListSidebar({
   loading?: boolean;
   currentId: string;
   onClose: () => void;
+  /** Hides the sidebar on wide screens; omitted where it cannot be hidden. */
+  onCollapse?: () => void;
   onCreated: (list: WishList) => void;
 }) {
   const user = useSessionUser();
@@ -57,7 +60,7 @@ export function ListSidebar({
 
   return (
     <aside className="flex h-full flex-col border-r border-line bg-cream pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] text-ink">
-      <div className="flex h-16 items-center px-4">
+      <div className="flex h-16 items-center justify-between px-4">
         <Link
           href="/"
           onClick={onClose}
@@ -65,6 +68,17 @@ export function ListSidebar({
         >
           Wishly
         </Link>
+        {onCollapse ? (
+          <button
+            type="button"
+            aria-label="Recolher barra lateral"
+            title="Recolher barra lateral"
+            onClick={onCollapse}
+            className="hidden size-10 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none lg:grid"
+          >
+            <PanelLeftClose className="size-5" />
+          </button>
+        ) : null}
       </div>
       <p className="px-4 pb-2 text-xs font-bold tracking-[0.14em] text-muted uppercase">
         Suas listas

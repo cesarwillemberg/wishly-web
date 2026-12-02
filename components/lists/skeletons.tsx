@@ -11,13 +11,16 @@ import { cn } from "@/lib/utils";
 /** Same columns as `CARD_GRID` in item-card.tsx, kept here so public pages need not import it. */
 const CARD_COLUMNS = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4";
 
+/** Same columns as the list cards in lists-home.tsx. */
+const LIST_COLUMNS = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-4";
+
 /** Which cards a narrow screen skips, so a phone does not render a screenful of hidden work. */
 const REVEAL = ["", "hidden sm:block", "hidden lg:block", "hidden lg:block"] as const;
 
 function ListCardSkeleton({ className }: { className?: string }) {
   return (
     <div className={className}>
-      <div className="flex h-full min-h-[220px] flex-col rounded-3xl bg-cream p-5">
+      <div className="flex h-full min-h-[190px] flex-col rounded-3xl bg-cream p-5">
         <Skeleton className="h-8 w-3/5" />
         <Skeleton className="mt-3 h-5 w-20" />
         <Skeleton className="mt-5 h-4 w-24" />
@@ -34,7 +37,7 @@ function ListCardSkeleton({ className }: { className?: string }) {
 /** The cards of "Suas listas" while the lists load. */
 export function ListGridSkeleton() {
   return (
-    <LoadingRegion label="Carregando suas listas" className={cn("mt-5", CARD_COLUMNS)}>
+    <LoadingRegion label="Carregando suas listas" className={cn("mt-5", LIST_COLUMNS)}>
       {REVEAL.map((reveal, index) => (
         <ListCardSkeleton key={index} className={reveal} />
       ))}
