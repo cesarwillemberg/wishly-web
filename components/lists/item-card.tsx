@@ -1,13 +1,8 @@
 "use client";
 
-/* dnd-kit's sortable helpers are meant to be read while rendering the card. */
-/* eslint-disable react-hooks/refs */
-
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { Gift, LineChart, MoreVertical } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { memo, useState, type CSSProperties, type HTMLAttributes, type Ref } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { useSessionUser } from "@/components/app-shell";
@@ -33,40 +28,67 @@ function priorityClass(priority: string) {
   return "bg-forest/15 text-forest";
 }
 
-export function ItemCard({
-  item,
-  canEdit,
-  draggingEnabled,
-  busy,
-  priority = false,
-  onEdit,
-  onDelete,
-  onRefresh,
-  onTogglePurchased,
-  onReserve,
-  onUnreserve,
-  onHistory,
-}: {
+/** What dnd-kit hands a sortable card. Cards that cannot be dragged get none of it. */
+export const CARD_GRID =
+  "grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] items-stretch gap-4";
+
+export type CardFrame = {
+  ref: Ref<HTMLElement>;
+  style: CSSProperties;
+  dragging: boolean;
+  /** Spread on the image area: the drag starts there, so the title link keeps working. */
+  handle: HTMLAttributes<HTMLElement>;
+};
+
+export type ItemCardProps = {
   item: WishItem;
   canEdit: boolean;
   draggingEnabled: boolean;
   busy: boolean;
   priority?: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-  onRefresh: () => void;
-  onTogglePurchased: () => void;
-  onReserve: () => void;
-  onUnreserve: () => void;
-  onHistory: () => void;
-}) {
-  const sortable = useSortable({ id: item.id, disabled: !draggingEnabled });
+  onEdit: (item: WishItem) => void;
+  onDelete: (item: WishItem) => void;
+  onRefresh: (item: WishItem) => void;
+  onTogglePurchased: (item: WishItem) => void;
+  onReserve: (item: WishItem) => void;
+  onUnreserve: (item: WishItem) => void;
+  onHistory: (item: WishItem) => void;
+};
+
+/**
+ * The handlers receive the item, so the parent can pass the same function to every card. With
+ * `memo`, typing in the search box or marking one item busy re-renders only the cards that changed.
+ * This one is for cards that are not draggable; the sortable wrapper lives in its own file so the
+ * drag-and-drop code is only downloaded by people who can reorder.
+ */
+export const ItemCard = memo(function ItemCard(props: ItemCardProps) {
+  return <ItemCardView {...props} />;
+});
+
+export function ItemCardView({
+  frame,
+  item,
+  canEdit,
+  draggingEnabled,
+  busy,
+  priority = false,
+  onEdit: editItem,
+  onDelete: deleteItem,
+  onRefresh: refreshItem,
+  onTogglePurchased: togglePurchased,
+  onReserve: reserveItem,
+  onUnreserve: unreserveItem,
+  onHistory: showHistory,
+}: ItemCardProps & { frame?: CardFrame }) {
+  const onEdit = () => editItem(item);
+  const onDelete = () => deleteItem(item);
+  const onRefresh = () => refreshItem(item);
+  const onTogglePurchased = () => togglePurchased(item);
+  const onReserve = () => reserveItem(item);
+  const onUnreserve = () => unreserveItem(item);
+  const onHistory = () => showHistory(item);
   const me = useSessionUser();
   const [imageFailed, setImageFailed] = useState(false);
-  const style = {
-    transform: CSS.Transform.toString(sortable.transform),
-    transition: sortable.transition,
-  };
   const price =
     item.status === "pending" && item.price == null
       ? "Lendo o preço…"
@@ -92,13 +114,13 @@ export function ItemCard({
 
   return (
     <article
-      ref={sortable.setNodeRef}
-      style={style}
-      className={`flex h-full min-h-min flex-col rounded-3xl bg-cream ${sortable.isDragging ? "opacity-70" : ""} ${item.purchased ? "opacity-80" : ""}`}
+      ref={frame?.ref}
+      style={frame?.style}
+      className={`flex h-full min-h-min flex-col rounded-3xl bg-cream ${frame?.dragging ? "opacity-70" : ""} ${item.purchased ? "opacity-80" : ""}`}
     >
       <div
         className={`relative shrink-0 overflow-hidden rounded-t-3xl bg-surface ${showImage ? "aspect-[155/100]" : "h-24"}`}
-        {...(draggingEnabled ? { ...sortable.attributes, ...sortable.listeners } : {})}
+        {...(draggingEnabled ? frame?.handle : {})}
       >
         {showImage ? (
           <Image
