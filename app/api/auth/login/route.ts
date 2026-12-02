@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { loginAccount } from "@/lib/api/auth";
 import { cleanEmail, passwordError } from "@/lib/api/parse";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/cookie";
+import { clientIpHeaders } from "@/lib/client-ip";
 
 export async function POST(request: Request) {
   return authenticate(request, loginAccount);
@@ -10,7 +11,11 @@ export async function POST(request: Request) {
 
 async function authenticate(
   request: Request,
-  call: (email: string, password: string) => ReturnType<typeof loginAccount>,
+  call: (
+    email: string,
+    password: string,
+    extra: Record<string, string>,
+  ) => ReturnType<typeof loginAccount>,
 ) {
   let payload: unknown;
   try {
@@ -25,7 +30,7 @@ async function authenticate(
   const invalidPassword = passwordError(password);
   if (invalidPassword) return NextResponse.json({ message: invalidPassword }, { status: 400 });
 
-  const result = await call(email, password);
+  const result = await call(email, password, clientIpHeaders(request));
   if (!result.ok) return NextResponse.json({ message: result.message }, { status: result.status });
 
   const response = NextResponse.json({ user: result.user });

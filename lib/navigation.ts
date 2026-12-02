@@ -16,6 +16,8 @@ export function pathFromLegacyHash(hash: string): string | null {
 /** Keeps post-login redirects inside this site. */
 export function safeNextPath(value: string | null | undefined): string {
   if (!value) return "/";
+  // Browsers drop tab and line breaks inside URLs, so "/<TAB>/host" would become "//host".
+  if (/[\u0000-\u0020\u007f-\u009f]/.test(value)) return "/";
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
   const path = value.split("?")[0] ?? "";
   if (path.includes("..")) return "/";

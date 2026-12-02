@@ -21,6 +21,7 @@ export async function changeCredential(
   token: string,
   path: "/api/me/email" | "/api/me/password",
   body: Record<string, string>,
+  extra: Record<string, string> = {},
 ): Promise<CredentialResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -29,6 +30,7 @@ export async function changeCredential(
       method: "POST",
       headers: {
         accept: "application/json",
+        ...extra,
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
       },

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { registerAccount } from "@/lib/api/auth";
 import { cleanEmail, passwordError } from "@/lib/api/parse";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/cookie";
+import { clientIpHeaders } from "@/lib/client-ip";
 
 export async function POST(request: Request) {
   let payload: unknown;
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const invalidPassword = passwordError(password);
   if (invalidPassword) return NextResponse.json({ message: invalidPassword }, { status: 400 });
 
-  const result = await registerAccount(email, password);
+  const result = await registerAccount(email, password, clientIpHeaders(request));
   if (!result.ok) return NextResponse.json({ message: result.message }, { status: result.status });
 
   const response = NextResponse.json({ user: result.user }, { status: 201 });

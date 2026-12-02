@@ -20,11 +20,12 @@ function fetchWithTimeout(input: Request): Promise<Response> {
   return fetch(input, { signal, cache: "no-store" }).finally(() => clearTimeout(timer));
 }
 
-export function createWishlyClient(token?: string) {
+export function createWishlyClient(token?: string, extra: Record<string, string> = {}) {
   return createClient<paths>({
     baseUrl: apiBaseUrl(),
     headers: {
       accept: "application/json",
+      ...extra,
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     fetch: fetchWithTimeout,
