@@ -5,7 +5,7 @@ import { fitsHorizontally, loginQuick, noHorizontalOverflow } from "./support/ui
 
 const THEMES = [
   { name: "light", dark: false, background: "rgb(243, 238, 230)" },
-  { name: "dark", dark: true, background: "rgb(26, 20, 16)" },
+  { name: "dark", dark: true, background: "rgb(20, 20, 20)" },
 ] as const;
 
 for (const theme of THEMES) {
