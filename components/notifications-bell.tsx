@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { Modal } from "@/components/ui/modal";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { fetchNotifications, markNotificationsRead } from "@/lib/client-api";
 import { badgeText, markAllRead, type NotificationsState } from "@/lib/notifications";
 
@@ -67,10 +69,24 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
       </button>
       <Modal open={open} title="Avisos" onClose={close}>
         <h2 className="font-display text-2xl font-semibold">Avisos</h2>
-        {notifications.isError ? (
-          <p className="mt-4 text-danger" role="alert">
-            Não foi possível carregar os avisos agora.
-          </p>
+        {notifications.isPending ? (
+          <LoadingRegion label="Carregando os avisos" className="mt-4 divide-y divide-line">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="py-3">
+                <Skeleton className="h-5 w-3/4 rounded" />
+                <Skeleton className="mt-2 h-4 w-full rounded" />
+                <Skeleton className="mt-2 h-3 w-1/3 rounded" />
+              </div>
+            ))}
+          </LoadingRegion>
+        ) : notifications.isError ? (
+          <LoadError
+            className="mt-4"
+            message="Não foi possível carregar os avisos agora."
+            onRetry={() => void notifications.refetch()}
+            variant="outline"
+            size="sm"
+          />
         ) : !state || state.items.length === 0 ? (
           <p className="mt-4 text-muted">Nenhuma queda de preço por aqui.</p>
         ) : (

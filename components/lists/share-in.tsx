@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { ItemForm } from "@/components/lists/item-form";
+import { FormFieldsSkeleton, ShareCardSkeleton } from "@/components/lists/skeletons";
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { fetchLists, fetchSnapshot } from "@/lib/client-api";
 import { canEditRole } from "@/lib/domain";
 import { shareBookmarklet } from "@/lib/share";
@@ -46,7 +48,7 @@ export function ShareIn({ url, title }: { url: string; title: string }) {
       </div>
     );
   } else if (lists.isPending) {
-    body = <p className="text-muted">Carregando suas listas…</p>;
+    body = <ShareCardSkeleton />;
   } else if (lists.isError) {
     body = (
       <div className="rounded-3xl bg-cream p-5 text-muted">
@@ -90,12 +92,16 @@ export function ShareIn({ url, title }: { url: string; title: string }) {
           </select>
         </div>
         {snapshot.isError ? (
-          <p role="alert" className="px-5 pt-4 text-danger">
-            Não foi possível carregar as categorias desta lista.
-          </p>
+          <LoadError
+            className="px-5 pt-4"
+            message="Não foi possível carregar as categorias desta lista."
+            onRetry={() => void snapshot.refetch()}
+            variant="outline"
+            size="sm"
+          />
         ) : null}
         {snapshot.isPending ? (
-          <p className="px-5 py-4 text-muted">Carregando a lista…</p>
+          <FormFieldsSkeleton label="Carregando a lista" />
         ) : (
           <ItemForm
             key={listId}

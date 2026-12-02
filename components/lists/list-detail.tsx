@@ -31,7 +31,10 @@ import { ListSidebar } from "@/components/lists/sidebar";
 import { pageFrame } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LoadError } from "@/components/ui/load-error";
 import { Modal } from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ItemGridSkeleton } from "@/components/lists/skeletons";
 import {
   arrangeItems,
   buildGroups,
@@ -120,6 +123,9 @@ export function ListDetail({ listId }: { listId: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const list = snapshot.data?.list ?? lists.data?.find((entry) => entry.id === listId) ?? null;
+  // Until one of the two answers, the role is unknown: placeholders hold the places of the buttons
+  // that depend on it, so they do not pop in later.
+  const roleUnknown = !list && (snapshot.isPending || lists.isPending);
   const canEdit = canEditRole(list?.role ?? "viewer");
   // Start downloading drag and drop while the items load; viewers never need it.
   useEffect(() => {
@@ -279,6 +285,7 @@ export function ListDetail({ listId }: { listId: string }) {
   const sidebar = (
     <ListSidebar
       lists={lists.data ?? []}
+      loading={lists.isPending}
       currentId={listId}
       onClose={() => setDrawer(false)}
       onCreated={async (created) => {
@@ -315,7 +322,8 @@ export function ListDetail({ listId }: { listId: string }) {
             </button>
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-2xl leading-none font-semibold">
-                {list?.name ?? "Lista"}
+                {list?.name ??
+                  (roleUnknown ? <Skeleton className="h-6 w-48 max-w-full" /> : "Lista")}
               </h1>
               {list && list.role !== "owner" ? (
                 <p className="mt-1 truncate text-xs font-bold text-muted">
@@ -324,7 +332,12 @@ export function ListDetail({ listId }: { listId: string }) {
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2 max-sm:order-3 max-sm:basis-full max-sm:pb-2">
-              {canEdit ? (
+              {roleUnknown ? (
+                <div aria-hidden className="loading-in flex shrink-0 items-center gap-2">
+                  <Skeleton className="h-10 w-10 sm:w-32" />
+                  <Skeleton className="h-10 w-32" />
+                </div>
+              ) : canEdit ? (
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
                     type="button"
@@ -365,7 +378,9 @@ export function ListDetail({ listId }: { listId: string }) {
                   <span className="hidden sm:inline">Acesso</span>
                 </Link>
               </Button>
-              {list && isOwnerRole(list.role) ? (
+              {roleUnknown ? (
+                <Skeleton className="loading-in h-10 w-10 sm:w-28" />
+              ) : list && isOwnerRole(list.role) ? (
                 <Button
                   type="button"
                   size="sm"
@@ -388,11 +403,18 @@ export function ListDetail({ listId }: { listId: string }) {
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
-          <Totals
-            totals={totals}
-            budget={list?.budget ?? null}
-            budgetCurrency={list?.budgetCurrency ?? null}
-          />
+          {snapshot.isPending ? (
+            <div aria-hidden className="loading-in">
+              <Skeleton className="h-5 w-24 rounded" />
+              <Skeleton className="mt-1 h-9 w-40" />
+            </div>
+          ) : (
+            <Totals
+              totals={totals}
+              budget={list?.budget ?? null}
+              budgetCurrency={list?.budgetCurrency ?? null}
+            />
+          )}
           <Filters
             query={query}
             sort={sort}
@@ -407,27 +429,16 @@ export function ListDetail({ listId }: { listId: string }) {
             onCategory={setPickedCategories}
           />
           {error ? <p className="mb-3 text-danger">{error}</p> : null}
-          {snapshot.isPending ? (
-            <p className="text-muted">
-              Abrindo a lista… Se o servidor estiver acordando, pode levar cerca de um minuto.
-            </p>
-          ) : null}
+          {snapshot.isPending ? <ItemGridSkeleton /> : null}
           {snapshot.isError ? (
-            <div>
-              <p className="text-danger">
-                {snapshot.error instanceof ApiError
+            <LoadError
+              message={
+                snapshot.error instanceof ApiError
                   ? snapshot.error.message
-                  : "Não foi possível carregar os itens."}
-              </p>
-              <Button
-                type="button"
-                className="mt-3"
-                variant="ghost"
-                onClick={() => snapshot.refetch()}
-              >
-                Tentar de novo
-              </Button>
-            </div>
+                  : "Não foi possível carregar os itens."
+              }
+              onRetry={() => snapshot.refetch()}
+            />
           ) : null}
           {snapshot.data && items.length === 0 ? (
             <p className="rounded-3xl bg-cream p-5 text-muted">

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { InvitePage } from "@/components/lists/invite-page";
+import { InviteBodySkeleton } from "@/components/lists/skeletons";
 import { loadSession } from "@/lib/auth/session";
 
 export async function generateMetadata({
@@ -55,9 +56,11 @@ async function InviteContent({ params }: { params: Promise<{ code: string }> }) 
 function InviteFallback() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-12">
-      <p className="text-base text-muted" role="status">
-        Carregando convite…
-      </p>
+      <section className="w-full max-w-lg rounded-2xl border border-line bg-cream p-6 shadow-sm sm:p-9">
+        <p className="text-xs font-bold tracking-[1.2px] text-muted uppercase">Wishly</p>
+        <h1 className="mt-3 font-display text-3xl text-ink">Convite para uma lista</h1>
+        <InviteBodySkeleton />
+      </section>
     </main>
   );
 }

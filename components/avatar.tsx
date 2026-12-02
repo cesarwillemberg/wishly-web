@@ -24,7 +24,7 @@ export function Avatar({
         width={size}
         height={size}
         unoptimized
-        className="shrink-0 rounded-full object-cover"
+        className="shrink-0 rounded-full bg-line object-cover"
         style={{ width: size, height: size }}
         onError={() => setFailedSrc(src)}
       />

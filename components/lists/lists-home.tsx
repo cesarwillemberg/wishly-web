@@ -9,7 +9,9 @@ import { NewListButton, useHeaderActions } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { LoadError } from "@/components/ui/load-error";
 import { Modal } from "@/components/ui/modal";
+import { ListGridSkeleton } from "@/components/lists/skeletons";
 import { ApiError, createList, deleteList, fetchLists, renameList } from "@/lib/client-api";
 import { roleLabel, type WishList } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
@@ -61,29 +63,17 @@ export function ListsHome() {
   return (
     <section>
       <h1 className="font-display text-[32px] leading-[1.05] font-semibold">Suas listas</h1>
-      {lists.isPending ? (
-        <div className="mt-6">
-          <p className="min-h-12 leading-[1.4] text-muted">
-            Abrindo suas listas… Se o servidor estiver acordando, a primeira resposta pode levar
-            cerca de um minuto.
-          </p>
-          <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4">
-            <li className="h-[220px] rounded-3xl bg-cream" />
-            <li className="hidden h-[220px] rounded-3xl bg-cream sm:block" />
-          </ul>
-        </div>
-      ) : null}
+      {lists.isPending ? <ListGridSkeleton /> : null}
       {lists.isError ? (
-        <div className="mt-6">
-          <p className="text-danger">
-            {lists.error instanceof ApiError
+        <LoadError
+          className="mt-6"
+          message={
+            lists.error instanceof ApiError
               ? lists.error.message
-              : "Não foi possível carregar as listas."}
-          </p>
-          <Button type="button" className="mt-3" variant="ghost" onClick={() => lists.refetch()}>
-            Tentar de novo
-          </Button>
-        </div>
+              : "Não foi possível carregar as listas."
+          }
+          onRetry={() => lists.refetch()}
+        />
       ) : null}
       {lists.data && lists.data.length === 0 ? (
         <div className="mt-6 rounded-3xl bg-cream p-5 leading-[1.4] text-muted">

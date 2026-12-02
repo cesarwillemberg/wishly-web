@@ -10,16 +10,20 @@ import { avatarSrc } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { SidebarEntriesSkeleton } from "@/components/lists/skeletons";
 import { ApiError, createList } from "@/lib/client-api";
 import { roleLabel, type WishList } from "@/lib/domain";
 
 export function ListSidebar({
   lists,
+  loading = false,
   currentId,
   onClose,
   onCreated,
 }: {
   lists: WishList[];
+  /** True while the lists have not arrived: placeholders take the place of the entries. */
+  loading?: boolean;
   currentId: string;
   onClose: () => void;
   onCreated: (list: WishList) => void;
@@ -66,6 +70,7 @@ export function ListSidebar({
         Suas listas
       </p>
       <nav data-scroll-lock className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+        {loading ? <SidebarEntriesSkeleton /> : null}
         {lists.map((list) => {
           const current = list.id === currentId;
           return (
