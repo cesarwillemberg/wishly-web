@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,14 +18,20 @@ export function Modal({
   /** When false, the child lays out the sticky header, scrolling body, and footer. */
   framed?: boolean;
 }) {
+  // Callers pass a new onClose on every render; a ref keeps one listener for as long as it is open.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,23 +74,21 @@ export function ModalScroll({ children, className }: { children: ReactNode; clas
   );
 }
 
-/** Stops the page, and any panel behind the dialog, from scrolling. */
+/**
+ * Stops the page, and any panel behind the dialog, from scrolling. The panels are the elements
+ * marked `data-scroll-lock` (see globals.css); mark any new scrolling container the same way.
+ * A counter keeps stacked dialogs from unlocking the page while one is still open.
+ */
+let lockCount = 0;
+
 export function lockPageScroll() {
   const root = document.documentElement;
-  const previousOverflow = root.style.overflow;
+  lockCount += 1;
   root.dataset.modalOpen = "true";
-  root.style.overflow = "hidden";
-  const locked: { element: HTMLElement; overflow: string }[] = [];
-  document.querySelectorAll<HTMLElement>("body *").forEach((element) => {
-    if (element.closest("[data-modal-root]")) return;
-    const overflow = getComputedStyle(element).overflowY;
-    if (overflow !== "auto" && overflow !== "scroll") return;
-    locked.push({ element, overflow: element.style.overflowY });
-    element.style.overflowY = "hidden";
-  });
   return () => {
+    lockCount -= 1;
+    if (lockCount > 0) return;
+    lockCount = 0;
     delete root.dataset.modalOpen;
-    root.style.overflow = previousOverflow;
-    for (const entry of locked) entry.element.style.overflowY = entry.overflow;
   };
 }

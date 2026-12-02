@@ -65,7 +65,7 @@ export function ListSidebar({
       <p className="px-4 pb-2 text-xs font-bold tracking-[0.14em] text-muted uppercase">
         Suas listas
       </p>
-      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+      <nav data-scroll-lock className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {lists.map((list) => {
           const current = list.id === currentId;
           return (

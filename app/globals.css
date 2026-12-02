@@ -118,3 +118,9 @@ body {
   width: 0;
   height: 0;
 }
+
+/* While a dialog is open the page and every marked panel behind it stay put (see lockPageScroll). */
+html[data-modal-open="true"],
+html[data-modal-open="true"] [data-scroll-lock] {
+  overflow: hidden;
+}
