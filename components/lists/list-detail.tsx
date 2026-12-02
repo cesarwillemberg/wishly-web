@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import { CategoryFilter } from "@/components/lists/category-filter";
 import { ItemForm } from "@/components/lists/item-form";
 import { ItemGroups } from "@/components/lists/item-groups";
 import { ListSettingsDialog } from "@/components/lists/list-settings-dialog";
@@ -45,6 +46,7 @@ import {
   flattenCategories,
   indentedName,
   parentOptions,
+  pruneCategoryFilter,
   siblingIdsAfterStep,
   siblingsOf,
   type FlatCategory,
@@ -101,7 +103,7 @@ export function ListDetail({ listId }: { listId: string }) {
   const [query, setQuery] = useState("");
   const [priority, setPriority] = useState("todas");
   const [hidePurchased, setHidePurchased] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [pickedCategories, setPickedCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [sort, setSort] = useSavedSort(listId);
   const [drawer, setDrawer] = useState(false);
   const [editor, setEditor] = useState<{ item: WishItem | null; categoryId: string | null } | null>(
@@ -121,6 +123,11 @@ export function ListDetail({ listId }: { listId: string }) {
   const arranged = useMemo(
     () => arrangeItems(items, { query, priority, sort, hidePurchased }),
     [items, query, priority, sort, hidePurchased],
+  );
+  // A ticked category that was deleted meanwhile no longer narrows the list.
+  const categoryFilter = useMemo(
+    () => pruneCategoryFilter(categories, pickedCategories),
+    [categories, pickedCategories],
   );
   const groups = useMemo(
     () => buildGroups(categories, arranged, categoryFilter),
@@ -342,7 +349,7 @@ export function ListDetail({ listId }: { listId: string }) {
             onSort={rememberSort}
             onPriority={setPriority}
             onHide={setHidePurchased}
-            onCategory={setCategoryFilter}
+            onCategory={setPickedCategories}
           />
           {error ? <p className="mb-3 text-danger">{error}</p> : null}
           {snapshot.isPending ? (
@@ -530,19 +537,19 @@ function Filters(props: {
   priority: string;
   hidePurchased: boolean;
   categories: WishCategory[];
-  categoryFilter: string | null;
+  categoryFilter: ReadonlySet<string>;
   onQuery: (value: string) => void;
   onSort: (value: SortKey) => void;
   onPriority: (value: string) => void;
   onHide: (value: boolean) => void;
-  onCategory: (value: string | null) => void;
+  onCategory: (value: Set<string>) => void;
 }) {
   const priorities = [
-    ["todas", "Todas"],
-    ["muito", "Quero muito"],
-    ["quero", "Quero"],
-    ["talvez", "Talvez"],
-  ] as const;
+    { value: "todas", label: "Todas as prioridades" },
+    { value: "muito", label: "Quero muito" },
+    { value: "quero", label: "Quero" },
+    { value: "talvez", label: "Talvez" },
+  ];
   return (
     <div className="mt-4">
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -551,83 +558,65 @@ function Filters(props: {
           placeholder="Buscar nome, loja ou nota"
           onChange={(event) => props.onQuery(event.target.value)}
         />
-        <select
-          aria-label="Ordenação"
+        <FilterSelect
+          label="Prioridade"
+          value={props.priority}
+          options={priorities}
+          onChange={props.onPriority}
+        />
+        <FilterSelect
+          label="Ordenação"
           value={props.sort}
-          onChange={(event) => props.onSort(event.target.value as SortKey)}
-          className="h-12 rounded-lg border border-control bg-surface px-3 text-ink"
-        >
-          {SORTS.map((entry) => (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </select>
+          options={SORTS}
+          onChange={(value) => props.onSort(value as SortKey)}
+        />
       </div>
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-        {priorities.map(([value, label]) => (
-          <FilterChip
-            key={value}
-            selected={props.priority === value}
-            onClick={() => props.onPriority(value)}
-          >
-            {label}
-          </FilterChip>
-        ))}
-        <FilterChip
-          selected={props.hidePurchased}
-          onClick={() => props.onHide(!props.hidePurchased)}
-        >
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {props.categories.length > 0 ? (
+          <CategoryFilter
+            categories={props.categories}
+            selected={props.categoryFilter}
+            onChange={props.onCategory}
+          />
+        ) : null}
+        <label className="ml-auto flex h-10 shrink-0 cursor-pointer items-center gap-2 px-1 text-sm font-semibold text-ink">
+          <input
+            type="checkbox"
+            checked={props.hidePurchased}
+            onChange={(event) => props.onHide(event.target.checked)}
+            className="size-5 accent-accent"
+          />
           Ocultar comprados
-        </FilterChip>
+        </label>
       </div>
-      {props.categories.length > 0 ? (
-        <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
-          <FilterChip
-            selected={props.categoryFilter == null}
-            onClick={() => props.onCategory(null)}
-          >
-            Todas
-          </FilterChip>
-          {flattenCategories(props.categories).map((category) => (
-            <FilterChip
-              key={category.id}
-              selected={props.categoryFilter === category.id}
-              onClick={() => props.onCategory(category.id)}
-            >
-              {category.depth ? categoryPath(props.categories, category.id) : category.name}
-            </FilterChip>
-          ))}
-          <FilterChip selected={props.categoryFilter === ""} onClick={() => props.onCategory("")}>
-            Sem categoria
-          </FilterChip>
-        </div>
-      ) : null}
     </div>
   );
 }
 
-function FilterChip({
-  selected,
-  onClick,
-  children,
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
 }: {
-  selected: boolean;
-  onClick: () => void;
-  children: string;
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        selected
-          ? "h-10 shrink-0 rounded-full bg-chip px-3 text-sm font-semibold text-ink"
-          : "h-10 shrink-0 rounded-full border border-control px-3 text-sm font-semibold text-ink"
-      }
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-12 rounded-lg border border-control bg-surface px-3 text-ink"
     >
-      {children}
-    </button>
+      {options.map((entry) => (
+        <option key={entry.value} value={entry.value}>
+          {entry.label}
+        </option>
+      ))}
+    </select>
   );
 }
 

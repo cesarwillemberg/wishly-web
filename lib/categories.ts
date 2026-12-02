@@ -139,6 +139,69 @@ export function siblingIdsAfterStep(
   return { parentId, ids };
 }
 
+/** The id that stands for "Sem categoria" in a category filter. */
+export const UNCATEGORIZED_FILTER = "";
+
+/**
+ * Ticks or unticks `id` in a category filter. A category takes every
+ * subcategory below it along, both ways, so ticking "Periféricos" ticks
+ * "Mouse" too, which can then be unticked on its own.
+ */
+export function toggleCategoryFilter(
+  categories: CategoryNode[],
+  selected: ReadonlySet<string>,
+  id: string,
+): Set<string> {
+  const ids = id === UNCATEGORIZED_FILTER ? [id] : [id, ...descendantIds(categories, id)];
+  const next = new Set(selected);
+  for (const entry of ids) {
+    if (selected.has(id)) next.delete(entry);
+    else next.add(entry);
+  }
+  return next;
+}
+
+/** Drops ids of deleted categories; returns `selected` itself when nothing changed. */
+export function pruneCategoryFilter(
+  categories: CategoryNode[],
+  selected: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const known = new Set(categories.map((category) => category.id));
+  const kept = [...selected].filter((id) => id === UNCATEGORIZED_FILTER || known.has(id));
+  return kept.length === selected.size ? selected : new Set(kept);
+}
+
+export type FilterChip = { key: string; label: string; ids: string[] };
+
+/**
+ * One chip per ticked branch: a category whose whole subtree is ticked shows
+ * as a single chip that removes all of it; otherwise each ticked category gets
+ * its own chip with its path. "Sem categoria" comes last.
+ */
+export function filterChips(
+  categories: CategoryNode[],
+  selected: ReadonlySet<string>,
+): FilterChip[] {
+  const chips: FilterChip[] = [];
+  const covered = new Set<string>();
+  for (const category of flattenCategories(categories)) {
+    if (!selected.has(category.id) || covered.has(category.id)) continue;
+    const below = [...descendantIds(categories, category.id)];
+    const whole = below.every((id) => selected.has(id));
+    const ids = whole ? [category.id, ...below] : [category.id];
+    ids.forEach((id) => covered.add(id));
+    chips.push({ key: category.id, label: categoryPath(categories, category.id), ids });
+  }
+  if (selected.has(UNCATEGORIZED_FILTER)) {
+    chips.push({
+      key: "uncategorized",
+      label: "Sem categoria",
+      ids: [UNCATEGORIZED_FILTER],
+    });
+  }
+  return chips;
+}
+
 /** Indented label for a flat `<option>`, since native selects cannot nest deeper than one group. */
 export function indentedName(category: FlatCategory): string {
   return `${"\u00a0\u00a0\u00a0".repeat(category.depth)}${category.depth ? "↳ " : ""}${category.name}`;
