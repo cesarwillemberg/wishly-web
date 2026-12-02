@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ListDetail } from "@/components/lists/list-detail";
+import { PrefetchedQueries } from "@/components/lists/prefetched-queries";
 
 export async function generateMetadata({
   params,
@@ -17,5 +18,9 @@ export async function generateMetadata({
 
 export default async function ListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <ListDetail listId={id} />;
+  return (
+    <PrefetchedQueries listId={id}>
+      <ListDetail listId={id} />
+    </PrefetchedQueries>
+  );
 }
