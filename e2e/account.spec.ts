@@ -191,7 +191,9 @@ test("the theme choice is remembered", async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem("wishly_theme"))).toBe("light");
 });
 
-test("the bell counts unread price alerts and clears them once they are read", async ({ page }) => {
+test("the bell counts unread price alerts and clears them once they are marked as read", async ({
+  page,
+}) => {
   const { owner, list, items } = await ownerWithList("sino");
   seedNotification(owner, {
     title: "Preço caiu",
@@ -213,8 +215,10 @@ test("the bell counts unread price alerts and clears them once they are read", a
     `/list/${list.id}`,
   );
 
-  await dialog.getByRole("button", { name: "Fechar" }).click();
+  // Looking at it does not read it; the person does that.
+  await dialog.getByRole("button", { name: /^Marcar como lida/ }).click();
   await expect(page.getByRole("button", { name: "Avisos", exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Fechar avisos" }).click();
   const { data } = await api<{ unread: number }>(owner.token, "GET", "/api/notifications");
   expect(data.unread).toBe(0);
 });
