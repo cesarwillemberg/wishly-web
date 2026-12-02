@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ModalScroll } from "@/components/ui/modal";
+import { flattenCategories, indentedName } from "@/lib/categories";
 import { ApiError, createCategory, createItem, updateItem } from "@/lib/client-api";
 import type { WishCategory, WishItem } from "@/lib/domain";
 import { parseUserPrice } from "@/lib/money";
@@ -190,9 +191,9 @@ export function ItemForm({
           onChange={(value) => void onCategoryChange(value)}
         >
           <option value="">Sem categoria</option>
-          {knownCategories.map((category) => (
+          {flattenCategories(knownCategories).map((category) => (
             <option key={category.id} value={category.id}>
-              {category.name}
+              {indentedName(category)}
             </option>
           ))}
           <option value="__new__">Nova categoria…</option>

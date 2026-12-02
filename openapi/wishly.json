@@ -2408,7 +2408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CategoryBody"
+                "$ref": "#/components/schemas/CategoryUpdate"
               }
             }
           }
@@ -3167,6 +3167,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           }
         },
         "type": "object",
@@ -3183,13 +3194,54 @@
             },
             "type": "array",
             "title": "Ids"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           }
         },
         "type": "object",
         "required": [
           "ids"
         ],
-        "title": "CategoryOrder"
+        "title": "CategoryOrder",
+        "description": "Every category of the list, or, with `parent_id` (null for the root), exactly one level."
+      },
+      "CategoryUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "type": "object",
+        "title": "CategoryUpdate",
+        "description": "Rename and/or move. Sending `parent_id: null` moves the category to the root."
       },
       "EmailChange": {
         "properties": {

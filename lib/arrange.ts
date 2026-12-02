@@ -1,3 +1,5 @@
+import { flattenCategories, type CategoryNode } from "./categories.ts";
+
 export type SortKey =
   "manual" | "price_asc" | "price_desc" | "date" | "store" | "name" | "priority";
 
@@ -18,7 +20,7 @@ type ArrangedItem = {
   createdAt: string;
 };
 
-type ArrangedCategory = { id: string; position: number };
+type ArrangedCategory = CategoryNode;
 
 export const SORTS: { value: SortKey; label: string }[] = [
   { value: "manual", label: "Manual" },
@@ -34,10 +36,20 @@ export function isSortKey(value: string | null): value is SortKey {
   return SORTS.some((entry) => entry.value === value);
 }
 
-export type ItemGroup<T extends ArrangedItem = ArrangedItem> = {
+type Categorized = { categoryId: string | null };
+
+export type ItemGroup<T extends Categorized = ArrangedItem> = {
   id: string | null;
   name: string;
+  /** Items placed directly in this category. */
   items: T[];
+  /** These items plus the ones in every subcategory, for counts and totals. */
+  allItems: T[];
+  /** 0 at the top of what is shown; a subcategory is one more than its parent. */
+  depth: number;
+  /** Shown ancestors, from the top down, so a collapsed parent can hide its subcategories. */
+  ancestorIds: string[];
+  hasChildren: boolean;
 };
 
 function priorityRank(value: string): number {
@@ -103,27 +115,73 @@ export function canReorder(options: {
   );
 }
 
-export function buildGroups<T extends ArrangedItem>(
-  categories: (ArrangedCategory & { name: string })[],
+/**
+ * Item sections in tree order: each category, then its subcategories, then
+ * "Sem categoria". An item whose category is unknown counts as uncategorized.
+ * `filterId` is null for everything, "" for uncategorized only, or a category
+ * id to show that category with all of its subcategories.
+ */
+export function buildGroups<T extends Categorized>(
+  categories: ArrangedCategory[],
   items: T[],
   filterId?: string | null,
 ): ItemGroup<T>[] {
-  const ordered = [...categories].sort((a, b) => a.position - b.position);
-  const groups: ItemGroup<T>[] = [
-    ...ordered.map((category) => ({
-      id: category.id,
-      name: category.name,
-      items: items.filter((item) => item.categoryId === category.id),
-    })),
-    {
-      id: null,
-      name: "Sem categoria",
-      items: items.filter((item) => item.categoryId == null),
-    },
-  ];
-  if (filterId == null) return groups.filter((group) => group.id != null || group.items.length > 0);
-  if (filterId === "") return groups.filter((group) => group.id == null);
-  return groups.filter((group) => group.id === filterId);
+  const flat = flattenCategories(categories);
+  const known = new Set(flat.map((category) => category.id));
+  const own = new Map<string | null, T[]>();
+  for (const item of items) {
+    const key = item.categoryId != null && known.has(item.categoryId) ? item.categoryId : null;
+    const bucket = own.get(key) ?? [];
+    bucket.push(item);
+    own.set(key, bucket);
+  }
+  const all = new Map<string, T[]>();
+  for (const category of flat) {
+    const direct = own.get(category.id) ?? [];
+    for (const id of [...category.ancestorIds, category.id]) {
+      const bucket = all.get(id) ?? [];
+      bucket.push(...direct);
+      all.set(id, bucket);
+    }
+  }
+  const withChildren = new Set(flat.flatMap((category) => category.ancestorIds.at(-1) ?? []));
+  const groups: ItemGroup<T>[] = flat.map((category) => ({
+    id: category.id,
+    name: category.name,
+    items: own.get(category.id) ?? [],
+    allItems: sortLike(items, all.get(category.id) ?? []),
+    depth: category.depth,
+    ancestorIds: category.ancestorIds,
+    hasChildren: withChildren.has(category.id),
+  }));
+  const loose = own.get(null) ?? [];
+  const uncategorized: ItemGroup<T> = {
+    id: null,
+    name: "Sem categoria",
+    items: loose,
+    allItems: loose,
+    depth: 0,
+    ancestorIds: [],
+    hasChildren: false,
+  };
+  if (filterId == null) return loose.length ? [...groups, uncategorized] : groups;
+  if (filterId === "") return [uncategorized];
+  const top = groups.find((group) => group.id === filterId);
+  if (!top) return [];
+  return groups
+    .filter((group) => group.id === filterId || group.ancestorIds.includes(filterId))
+    .map((group) => ({
+      ...group,
+      depth: group.depth - top.depth,
+      ancestorIds: group.ancestorIds.slice(top.depth),
+    }));
+}
+
+/** Keeps the caller's item order (search and sort) inside a subtree total. */
+function sortLike<T>(order: T[], subset: T[]): T[] {
+  if (subset.length < 2) return subset;
+  const wanted = new Set(subset);
+  return order.filter((entry) => wanted.has(entry));
 }
 
 /** Full item id order after moving one card inside its category, matching the Flutter reorder. */
@@ -135,9 +193,11 @@ export function idsAfterMove(
   newIndex: number,
 ): string[] | null {
   if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return null;
+  const ordered = flattenCategories(categories);
+  const known = new Set(ordered.map((category) => category.id));
   const byCategory = new Map<string | null, ArrangedItem[]>();
   for (const item of items) {
-    const key = item.categoryId;
+    const key = item.categoryId != null && known.has(item.categoryId) ? item.categoryId : null;
     const group = byCategory.get(key) ?? [];
     group.push(item);
     byCategory.set(key, group);
@@ -152,7 +212,6 @@ export function idsAfterMove(
   byCategory.set(categoryId, group);
   const ids: string[] = [];
   const seen = new Set<string>();
-  const ordered = [...categories].sort((a, b) => a.position - b.position);
   for (const category of ordered) {
     for (const item of byCategory.get(category.id) ?? []) {
       if (!seen.has(item.id)) {

@@ -196,32 +196,38 @@ export function reorderItems(listId: string, ids: string[]) {
   return bff(`lists/${listId}/items/reorder`, { method: "POST", ...json({ ids }) });
 }
 
-export function createCategory(listId: string, name: string) {
-  return bff(`lists/${listId}/categories`, { method: "POST", ...json({ name }) }).then(
-    requireCategory,
-  );
+/** Creates a category at the root, or inside `parentId` when given. */
+export function createCategory(listId: string, name: string, parentId?: string | null) {
+  const body = parentId ? { name, parent_id: parentId } : { name };
+  return bff(`lists/${listId}/categories`, { method: "POST", ...json(body) }).then(requireCategory);
 }
 
-export function renameCategory(id: string, name: string) {
-  return bff(`categories/${id}`, { method: "PATCH", ...json({ name }) }).then(requireCategory);
+/** Renames and/or moves a category; `parentId: null` moves it to the root. */
+export function updateCategory(id: string, changes: { name?: string; parentId?: string | null }) {
+  const body: { name?: string; parent_id?: string | null } = {};
+  if (changes.name !== undefined) body.name = changes.name;
+  if (changes.parentId !== undefined) body.parent_id = changes.parentId;
+  return bff(`categories/${id}`, { method: "PATCH", ...json(body) }).then(requireCategory);
 }
 
 export function deleteCategory(id: string) {
   return bff(`categories/${id}`, { method: "DELETE" });
 }
 
-export function reorderCategories(listId: string, ids: string[]) {
-  return bff(`lists/${listId}/categories/reorder`, { method: "POST", ...json({ ids }) }).then(
-    (data) => {
-      const raw =
-        data && typeof data === "object" ? (data as { categories?: unknown }).categories : null;
-      if (!Array.isArray(raw)) return [];
-      return raw.flatMap((entry) => {
-        const category = parseCategory(entry);
-        return category ? [category] : [];
-      });
-    },
-  );
+/** Orders one level: the siblings under `parentId` (null for the top level). */
+export function reorderCategories(listId: string, parentId: string | null, ids: string[]) {
+  return bff(`lists/${listId}/categories/reorder`, {
+    method: "POST",
+    ...json({ parent_id: parentId, ids }),
+  }).then((data) => {
+    const raw =
+      data && typeof data === "object" ? (data as { categories?: unknown }).categories : null;
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((entry) => {
+      const category = parseCategory(entry);
+      return category ? [category] : [];
+    });
+  });
 }
 
 export function itemImageSrc(item: WishItem): string {

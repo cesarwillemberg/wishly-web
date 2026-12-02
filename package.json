@@ -17,7 +17,7 @@
     "e2e:report": "playwright show-report",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json",
     "api:generate": "openapi-typescript openapi/wishly.json -o lib/api/schema.d.ts",
-    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts",
+    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/categories.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts",
     "prepare": "husky"
   },
   "dependencies": {

@@ -11,7 +11,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { ItemCard } from "@/components/lists/item-card";
 import type { ItemGroup } from "@/lib/arrange";
@@ -53,14 +53,29 @@ export function ItemGroups({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
   );
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  // A collapsed category also hides every subcategory below it.
+  const visible = groups.filter((group) => !group.ancestorIds.some((id) => collapsed.has(id)));
+  const lcpIndex = visible.findIndex((entry) => entry.items.length > 0);
+
+  function toggle(key: string) {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   return (
     <div className="mt-2">
       {reorderHint ? <p className="mb-3 text-sm text-muted">{reorderHint}</p> : null}
-      {groups.map((group, groupIndex) => (
+      {visible.map((group, groupIndex) => (
         <Group
           key={group.id ?? "none"}
-          lcp={groupIndex === groups.findIndex((entry) => entry.items.length > 0)}
+          lcp={groupIndex === lcpIndex}
+          open={!collapsed.has(group.id ?? "none")}
+          onToggle={() => toggle(group.id ?? "none")}
           group={group}
           canEdit={canEdit}
           canDrag={canDrag && group.items.length > 1}
@@ -84,6 +99,8 @@ export function ItemGroups({
 function Group({
   group,
   lcp,
+  open,
+  onToggle,
   canEdit,
   canDrag,
   busyId,
@@ -100,6 +117,8 @@ function Group({
 }: {
   group: ItemGroup<WishItem>;
   lcp: boolean;
+  open: boolean;
+  onToggle: () => void;
   canEdit: boolean;
   canDrag: boolean;
   busyId: string | null;
@@ -114,9 +133,11 @@ function Group({
   onHistory: (item: WishItem) => void;
   onReorder: (categoryId: string | null, oldIndex: number, newIndex: number) => void;
 }) {
-  const [open, setOpen] = useState(true);
-  const remaining = oneTotal(group.items.filter((item) => !item.purchased));
-  const bought = oneTotal(group.items.filter((item) => item.purchased));
+  // Counts and totals include every subcategory, so "Periféricos" sums its mouse and keyboard.
+  const remaining = oneTotal(group.allItems.filter((item) => !item.purchased));
+  const bought = oneTotal(group.allItems.filter((item) => item.purchased));
+  const count = group.allItems.length;
+  const nested = group.depth > 0;
 
   function onDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -128,17 +149,34 @@ function Group({
   }
 
   return (
-    <section className="mb-6">
+    <section
+      data-depth={group.depth}
+      style={{ "--depth": group.depth } as CSSProperties}
+      className={
+        nested
+          ? "mb-5 ml-[calc(var(--depth)*0.75rem)] border-l-2 border-line pl-3 sm:ml-[calc(var(--depth)*1.5rem)] sm:pl-4"
+          : "mb-6"
+      }
+    >
       <div className="mb-3 flex items-center gap-2">
         <button
           type="button"
+          aria-expanded={open}
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
-          onClick={() => setOpen((value) => !value)}
+          onClick={onToggle}
         >
           <span className="text-ink">{open ? "▾" : "▸"}</span>
-          <span className="truncate font-display text-2xl font-semibold">{group.name}</span>
-          <span className="text-sm font-semibold text-muted">
-            {group.items.length === 1 ? "1 item" : `${group.items.length} itens`}
+          <span
+            className={
+              nested
+                ? "truncate font-display text-xl font-semibold"
+                : "truncate font-display text-2xl font-semibold"
+            }
+          >
+            {group.name}
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-muted">
+            {count === 1 ? "1 item" : `${count} itens`}
           </span>
           {remaining ? (
             <span className="hidden font-display text-lg text-forest sm:inline">{remaining}</span>
@@ -160,7 +198,9 @@ function Group({
       </div>
       {open ? (
         group.items.length === 0 ? (
-          <p className="text-muted">Nenhum item nesta categoria</p>
+          count === 0 ? (
+            <p className="text-muted">Nenhum item nesta categoria</p>
+          ) : null
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext
