@@ -3,6 +3,10 @@ import { contentSecurityPolicy } from "./lib/csp";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  env: {
+    // Vercel BotID only runs on Vercel builds (see instrumentation-client.ts).
+    NEXT_PUBLIC_BOTID_ENABLED: process.env.VERCEL === "1" ? "1" : "",
+  },
   images: {
     formats: ["image/avif", "image/webp"],
   },

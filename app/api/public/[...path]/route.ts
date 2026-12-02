@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
 import { allowedPublicBackendPath } from "@/lib/public-bff-path";
+import { rejectBots } from "@/lib/bot-check";
+import { isBotProtected } from "@/lib/bot-id";
 import { clientIpHeaders } from "@/lib/client-ip";
 import { compressImage } from "@/lib/image-compress";
 
@@ -31,6 +33,13 @@ function methodAllowed(path: string, method: string): boolean {
 async function proxy(request: Request, context: RouteContext, method: string) {
   const backendPath = allowedPublicBackendPath((await context.params).path);
   if (!backendPath || !methodAllowed(backendPath, method)) return notFound();
+  if (isBotProtected(method, `/api/public/${backendPath}`)) {
+    const botRejection = await rejectBots();
+    if (botRejection) {
+      botRejection.headers.set("cache-control", "private, no-store");
+      return botRejection;
+    }
+  }
 
   const headers = new Headers();
   headers.set(

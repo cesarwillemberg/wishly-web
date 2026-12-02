@@ -6,6 +6,7 @@ import { HashRedirect } from "@/components/hash-redirect";
 import { QueryProvider } from "@/components/query-provider";
 import { ServiceWorkerManager } from "@/components/service-worker";
 import { THEME_BOOT_SCRIPT, ThemeProvider } from "@/components/theme-provider";
+import { VercelInsights } from "@/components/vercel-insights";
 import { HASH_REDIRECT_SCRIPT } from "@/lib/navigation";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/seo";
 
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </QueryProvider>
         </ThemeProvider>
+        <VercelInsights />
       </body>
     </html>
   );

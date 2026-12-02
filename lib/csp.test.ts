@@ -23,6 +23,7 @@ test("production policy keeps the site to its own origin and the analytics vendo
   assert.ok(scripts.includes("https://connect.facebook.net"));
   assert.ok(scripts.includes("https://*.clarity.ms"));
   assert.equal(scripts.includes("'unsafe-eval'"), false);
+  assert.equal(scripts.includes("https://va.vercel-scripts.com"), false);
   assert.equal(scripts.includes("*"), false);
   assert.equal(scripts.includes("https:"), false);
 });
@@ -30,5 +31,6 @@ test("production policy keeps the site to its own origin and the analytics vendo
 test("development policy allows eval and the HMR socket", () => {
   const policy = directives(contentSecurityPolicy(true));
   assert.ok(policy.get("script-src")?.includes("'unsafe-eval'"));
+  assert.ok(policy.get("script-src")?.includes("https://va.vercel-scripts.com"));
   assert.ok(policy.get("connect-src")?.includes("ws:"));
 });
