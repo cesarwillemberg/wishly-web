@@ -195,8 +195,15 @@ const Group = memo(function Group({
             <p className="text-muted">Nenhum item nesta categoria</p>
           ) : null
         ) : canDrag ? (
-          // The plain grid shows the same cards while the drag-and-drop chunk is still arriving.
-          <Suspense fallback={plainGrid}>
+          // While the drag-and-drop chunk arrives the same cards show, inert: a menu opened in
+          // them would close when the sortable cards replace them.
+          <Suspense
+            fallback={
+              <div inert className="contents">
+                {plainGrid}
+              </div>
+            }
+          >
             <SortableGrid
               categoryId={group.id}
               items={group.items}

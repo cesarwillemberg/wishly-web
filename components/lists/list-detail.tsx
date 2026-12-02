@@ -598,7 +598,7 @@ function Filters(props: {
   onCategory: (value: Set<string>) => void;
 }) {
   const priorities = [
-    { value: "todas", label: "Todas as prioridades" },
+    { value: "todas", label: "Todas" },
     { value: "muito", label: "Quero muito" },
     { value: "quero", label: "Quero" },
     { value: "talvez", label: "Talvez" },

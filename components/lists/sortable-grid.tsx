@@ -53,7 +53,13 @@ export default function SortableGrid({
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext
+      // A fixed id keeps dnd-kit's aria ids the same in the server HTML and in the browser.
+      id={`dnd-${categoryId ?? "none"}`}
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={onDragEnd}
+    >
       <SortableContext items={itemIds} strategy={rectSortingStrategy}>
         <div className={CARD_GRID}>
           {items.map((item, index) => (

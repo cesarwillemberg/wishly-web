@@ -1,4 +1,5 @@
 import { ListsHome } from "@/components/lists/lists-home";
+import { PrefetchedQueries } from "@/components/lists/prefetched-queries";
 import { SiteJsonLd } from "@/components/site-json-ld";
 
 export const metadata = {
@@ -11,7 +12,9 @@ export default function ListsPage() {
   return (
     <>
       <SiteJsonLd />
-      <ListsHome />
+      <PrefetchedQueries>
+        <ListsHome />
+      </PrefetchedQueries>
     </>
   );
 }

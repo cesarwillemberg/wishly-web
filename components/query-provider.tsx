@@ -1,7 +1,7 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider, isServer } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 function createClient() {
   const client = new QueryClient({
@@ -15,7 +15,19 @@ function createClient() {
   return client;
 }
 
+let browserClient: QueryClient | undefined;
+
+/**
+ * One client per server request, and one for the whole life of the page in the browser. Keeping it
+ * in state instead would lose it when React throws away a first render that suspended while
+ * hydrating, and with it the queries started from the server (see SeedQueries).
+ */
+function getClient() {
+  if (isServer) return createClient();
+  browserClient ??= createClient();
+  return browserClient;
+}
+
 export function QueryProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(createClient);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={getClient()}>{children}</QueryClientProvider>;
 }
