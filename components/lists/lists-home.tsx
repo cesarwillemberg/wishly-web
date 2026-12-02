@@ -81,7 +81,7 @@ export function ListsHome() {
         </div>
       ) : null}
       {lists.data && lists.data.length > 0 ? (
-        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4">
+        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-4">
           {lists.data.map((list) => (
             <li key={list.id}>
               <ListCard
@@ -149,10 +149,10 @@ function ListCard({
   const pending = list.totals[0];
   const bought = list.purchasedTotals[0];
   return (
-    <article className="flex h-full min-h-[220px] flex-col rounded-3xl bg-cream p-5">
+    <article className="flex h-full min-h-[190px] flex-col rounded-3xl bg-cream p-5">
       <Link href={`/list/${list.id}`} className="min-w-0 flex-1">
         <span className="flex items-start gap-2">
-          <span className="min-w-0 flex-1 truncate font-display text-2xl font-semibold">
+          <span className="min-w-0 flex-1 font-display text-2xl leading-tight font-semibold [overflow-wrap:anywhere] line-clamp-2">
             {list.name}
           </span>
           {list.collaborative ? (

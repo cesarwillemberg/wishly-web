@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, Plus, Settings2, Tags, Users } from "lucide-react";
+import { Menu, PanelLeftOpen, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -85,6 +85,8 @@ function useSavedSort(listId: string): [SortKey, (value: SortKey) => void] {
   return [sort, setSort];
 }
 
+const SIDEBAR_KEY = "wishly_sidebar_collapsed";
+
 export function ListDetail({ listId }: { listId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -112,6 +114,15 @@ export function ListDetail({ listId }: { listId: string }) {
   const [pickedCategories, setPickedCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [sort, setSort] = useSavedSort(listId);
   const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved choice after hydration
+    setCollapsed(localStorage.getItem(SIDEBAR_KEY) === "1");
+  }, []);
+  const setSidebarCollapsed = useCallback((value: boolean) => {
+    setCollapsed(value);
+    localStorage.setItem(SIDEBAR_KEY, value ? "1" : "0");
+  }, []);
   const [editor, setEditor] = useState<{ item: WishItem | null; categoryId: string | null } | null>(
     null,
   );
@@ -288,6 +299,7 @@ export function ListDetail({ listId }: { listId: string }) {
       loading={lists.isPending}
       currentId={listId}
       onClose={() => setDrawer(false)}
+      onCollapse={() => setSidebarCollapsed(true)}
       onCreated={async (created) => {
         await queryClient.invalidateQueries({ queryKey: ["lists"] });
         router.push(`/list/${created.id}`);
@@ -297,7 +309,9 @@ export function ListDetail({ listId }: { listId: string }) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-paper text-ink">
-      <div className="hidden h-full w-[280px] shrink-0 lg:block">{sidebar}</div>
+      <div className={collapsed ? "hidden" : "hidden h-full w-[280px] shrink-0 lg:block"}>
+        {sidebar}
+      </div>
       {drawer ? (
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setDrawer(false)}>
           <div className="absolute inset-0 bg-[rgb(26_20_16/0.45)]" />
@@ -320,6 +334,17 @@ export function ListDetail({ listId }: { listId: string }) {
             >
               <Menu className="size-5" />
             </button>
+            {collapsed ? (
+              <button
+                type="button"
+                aria-label="Mostrar barra lateral"
+                title="Mostrar barra lateral"
+                className="hidden size-12 shrink-0 cursor-pointer place-items-center lg:grid"
+                onClick={() => setSidebarCollapsed(false)}
+              >
+                <PanelLeftOpen className="size-5" />
+              </button>
+            ) : null}
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-2xl leading-none font-semibold">
                 {list?.name ??
