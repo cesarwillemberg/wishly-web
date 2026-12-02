@@ -119,20 +119,54 @@ test("groups follow the tree and parents count every subcategory", () => {
   assert.equal(groups[4].hasChildren, false);
 });
 
-test("filtering by a category keeps its subcategories and starts their depth at zero", () => {
-  const groups = buildGroups(pcCategories, pcItems, "mouse");
+test("filtering by a subtree starts its depth at zero", () => {
+  const groups = buildGroups(pcCategories, pcItems, new Set(["mouse", "gamer"]));
   assert.deepEqual(
-    groups.map((group) => [group.id, group.depth, group.ancestorIds]),
+    groups.map((group) => [group.id, group.depth, group.ancestorIds, group.hasChildren]),
     [
-      ["mouse", 0, []],
-      ["gamer", 1, ["mouse"]],
+      ["mouse", 0, [], true],
+      ["gamer", 1, ["mouse"], false],
     ],
   );
   assert.deepEqual(
-    buildGroups(pcCategories, pcItems, "").map((group) => group.id),
+    groups[0].allItems.map((entry) => entry.id),
+    ["m1", "g1"],
+  );
+  assert.deepEqual(
+    buildGroups(pcCategories, pcItems, new Set([""])).map((group) => group.id),
     [null],
   );
-  assert.deepEqual(buildGroups(pcCategories, pcItems, "apagada"), []);
+  assert.deepEqual(buildGroups(pcCategories, pcItems, new Set(["apagada"])), []);
+  assert.equal(buildGroups(pcCategories, pcItems, new Set()).length, 6);
+});
+
+test("an unticked subcategory leaves its parent's sections and totals", () => {
+  const groups = buildGroups(pcCategories, pcItems, new Set(["perifericos", "teclado", "gamer"]));
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.depth, group.ancestorIds]),
+    [
+      ["perifericos", 0, []],
+      // "Mouse" is unticked, so "Gamer" nests right under "Periféricos".
+      ["gamer", 1, ["perifericos"]],
+      ["teclado", 1, ["perifericos"]],
+    ],
+  );
+  assert.deepEqual(
+    groups[0].allItems.map((entry) => entry.id),
+    ["kit", "g1", "t1"],
+  );
+});
+
+test("a ticked subcategory without its parent shows at the top level", () => {
+  const groups = buildGroups(pcCategories, pcItems, new Set(["teclado", "casa", ""]));
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.depth, group.items.map((entry) => entry.id)]),
+    [
+      ["teclado", 0, ["t1"]],
+      ["casa", 0, []],
+      [null, 0, ["loose", "lost"]],
+    ],
+  );
 });
 
 test("hides the uncategorized group only when it is empty and nothing is filtered", () => {

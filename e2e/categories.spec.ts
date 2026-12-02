@@ -62,11 +62,41 @@ test("subcategories are created, shown nested, filtered, collapsed and moved up 
   await expect(page.locator("article")).toHaveCount(3);
   await noHorizontalOverflow(page);
 
-  await page.getByRole("button", { name: "Periféricos", exact: true }).click();
+  // Ticking a parent ticks its subcategories; each one can then be unticked alone.
+  const filter = page.getByRole("button", { name: /^Filtrar categorias/ });
+  await ready(filter);
+  await filter.click();
+  const menu = page.getByRole("menu");
+  const mouseOption = menu.getByRole("menuitemcheckbox", { name: "Periféricos › Mouse" });
+  await menu.getByRole("menuitemcheckbox", { name: "Periféricos", exact: true }).click();
+  await expect(mouseOption).toBeChecked();
   await expect(page.locator("article")).toHaveCount(2);
-  await page.getByRole("button", { name: "Periféricos › Mouse", exact: true }).click();
+  await mouseOption.click();
+  await expect(mouseOption).not.toBeChecked();
   await expect(page.locator("article")).toHaveCount(1);
-  await page.getByRole("button", { name: "Todas", exact: true }).last().click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(filter).toHaveText(/\(2\)/);
+  await expect(page.getByRole("button", { name: /Periféricos/, expanded: true })).toContainText(
+    "1 item",
+  );
+  const removeParent = page.getByRole("button", {
+    name: "Remover filtro Periféricos",
+    exact: true,
+  });
+  const removeTeclado = page.getByRole("button", { name: "Remover filtro Periféricos › Teclado" });
+  await expect(removeTeclado).toBeVisible();
+  await noHorizontalOverflow(page);
+  await removeParent.click();
+  await expect(page.locator('section[data-depth="0"]')).toHaveCount(1);
+  await expect(page.locator("article")).toHaveCount(1);
+
+  await filter.click();
+  await menu.getByRole("menuitemcheckbox", { name: "Sem categoria" }).click();
+  await expect(page.locator("article")).toHaveCount(2);
+  await menu.getByRole("menuitem", { name: "Limpar seleção" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(removeTeclado).toHaveCount(0);
   await expect(page.locator("article")).toHaveCount(3);
 
   await ready(parentToggle);

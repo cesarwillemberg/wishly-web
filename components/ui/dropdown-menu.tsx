@@ -1,6 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { Check } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
@@ -34,6 +35,39 @@ export function MenuItem({ className, ...props }: ComponentProps<typeof Dropdown
       {...props}
     />
   );
+}
+
+export function MenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof DropdownMenu.CheckboxItem>) {
+  return (
+    <DropdownMenu.CheckboxItem
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-base outline-none data-[highlighted]:bg-chip",
+        className,
+      )}
+      {...props}
+    >
+      <span
+        aria-hidden
+        className="grid size-5 shrink-0 place-items-center rounded-[0.3rem] border border-control"
+      >
+        <DropdownMenu.ItemIndicator>
+          <Check className="size-4" />
+        </DropdownMenu.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenu.CheckboxItem>
+  );
+}
+
+export function MenuSeparator({
+  className,
+  ...props
+}: ComponentProps<typeof DropdownMenu.Separator>) {
+  return <DropdownMenu.Separator className={cn("my-1 h-px bg-line", className)} {...props} />;
 }
 
 export function MenuLabel({ className, ...props }: ComponentProps<typeof DropdownMenu.Label>) {

@@ -3,14 +3,18 @@ import test from "node:test";
 
 import {
   MAX_CATEGORY_DEPTH,
+  UNCATEGORIZED_FILTER,
   categoryPath,
   descendantIds,
+  filterChips,
   flattenCategories,
   indentedName,
   parentOptions,
+  pruneCategoryFilter,
   siblingIdsAfterStep,
   siblingsOf,
   subtreeHeight,
+  toggleCategoryFilter,
 } from "./categories.ts";
 
 const pc = [
@@ -104,6 +108,45 @@ test("moves a category one step among its siblings only", () => {
     siblingsOf(pc, null).map((category) => category.id),
     ["casa", "perifericos"],
   );
+});
+
+test("ticking a category ticks its subcategories, which can be unticked alone", () => {
+  const all = toggleCategoryFilter(pc, new Set(), "perifericos");
+  assert.deepEqual(all, new Set(["perifericos", "teclado", "mouse", "gamer"]));
+  const noMouse = toggleCategoryFilter(pc, all, "mouse");
+  assert.deepEqual(noMouse, new Set(["perifericos", "teclado"]));
+  assert.deepEqual(toggleCategoryFilter(pc, noMouse, "gamer"), new Set([...noMouse, "gamer"]));
+  assert.deepEqual(toggleCategoryFilter(pc, noMouse, "perifericos"), new Set());
+  const loose = toggleCategoryFilter(pc, new Set(["casa"]), UNCATEGORIZED_FILTER);
+  assert.deepEqual(loose, new Set(["casa", ""]));
+  assert.deepEqual(toggleCategoryFilter(pc, loose, ""), new Set(["casa"]));
+});
+
+test("drops deleted categories from the filter and keeps the same set otherwise", () => {
+  const selected = new Set(["casa", ""]);
+  assert.equal(pruneCategoryFilter(pc, selected), selected);
+  assert.deepEqual(pruneCategoryFilter(pc, new Set(["apagada", "casa"])), new Set(["casa"]));
+});
+
+test("a whole ticked branch is one chip, a partial branch one chip per category", () => {
+  const whole = filterChips(pc, new Set(["perifericos", "teclado", "mouse", "gamer", ""]));
+  assert.deepEqual(
+    whole.map((chip) => [chip.label, chip.ids]),
+    [
+      ["Periféricos", ["perifericos", "teclado", "mouse", "gamer"]],
+      ["Sem categoria", [""]],
+    ],
+  );
+  const partial = filterChips(pc, new Set(["perifericos", "mouse", "gamer", "casa"]));
+  assert.deepEqual(
+    partial.map((chip) => [chip.label, chip.ids]),
+    [
+      ["Casa", ["casa"]],
+      ["Periféricos", ["perifericos"]],
+      ["Periféricos › Mouse", ["mouse", "gamer"]],
+    ],
+  );
+  assert.deepEqual(filterChips(pc, new Set()), []);
 });
 
 test("indents option labels by depth", () => {

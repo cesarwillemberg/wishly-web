@@ -9,7 +9,7 @@ import {
   unique,
   updateItem,
 } from "./support/api";
-import { loginQuick } from "./support/ui";
+import { loginQuick, ready } from "./support/ui";
 
 const newListButton = (page: Page) => page.getByRole("button", { name: /^Nova( lista)?$/ });
 
@@ -69,9 +69,7 @@ test("items can be edited, marked as bought and deleted", async ({ page }) => {
   await expect(page.getByText("Fone sem fio")).toHaveCount(0);
 });
 
-test("search, priority chips, sorting and hiding bought items narrow the grid", async ({
-  page,
-}) => {
+test("search, priority, sorting and hiding bought items narrow the grid", async ({ page }) => {
   const { owner, list, items } = await ownerWithList("filtros");
   updateItem(items[0]!.id, { priority: "muito" });
   updateItem(items[2]!.id, { purchased: 1 });
@@ -85,14 +83,18 @@ test("search, priority chips, sorting and hiding bought items narrow the grid", 
   await expect(cards.first()).toContainText("Jogo de panelas");
   await page.getByPlaceholder("Buscar nome, loja ou nota").fill("");
 
-  await page.getByRole("button", { name: "Quero muito", exact: true }).click();
+  const priority = page.getByRole("combobox", { name: "Prioridade" });
+  await ready(priority);
+  await priority.selectOption({ label: "Quero muito" });
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Cafeteira Nespresso");
-  await page.getByRole("button", { name: "Todas", exact: true }).click();
+  await priority.selectOption({ label: "Todas as prioridades" });
+  await expect(cards).toHaveCount(3);
 
-  await page.getByRole("button", { name: "Ocultar comprados" }).click();
+  const hideBought = page.getByRole("checkbox", { name: "Ocultar comprados" });
+  await hideBought.check();
   await expect(cards).toHaveCount(2);
-  await page.getByRole("button", { name: "Ocultar comprados" }).click();
+  await hideBought.uncheck();
   await expect(cards).toHaveCount(3);
 
   await page.getByRole("combobox", { name: "Ordenação" }).selectOption({ label: "Nome" });

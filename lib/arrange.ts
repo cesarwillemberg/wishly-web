@@ -118,13 +118,15 @@ export function canReorder(options: {
 /**
  * Item sections in tree order: each category, then its subcategories, then
  * "Sem categoria". An item whose category is unknown counts as uncategorized.
- * `filterId` is null for everything, "" for uncategorized only, or a category
- * id to show that category with all of its subcategories.
+ * `selected` is null or empty for everything; otherwise it shows exactly the
+ * category ids in it, and "Sem categoria" when it holds "". A section nests
+ * only under selected ancestors, and its totals count only selected
+ * subcategories, so unticking "Mouse" also takes it out of "Periféricos".
  */
 export function buildGroups<T extends Categorized>(
   categories: ArrangedCategory[],
   items: T[],
-  filterId?: string | null,
+  selected?: ReadonlySet<string> | null,
 ): ItemGroup<T>[] {
   const flat = flattenCategories(categories);
   const known = new Set(flat.map((category) => category.id));
@@ -135,25 +137,35 @@ export function buildGroups<T extends Categorized>(
     bucket.push(item);
     own.set(key, bucket);
   }
+  const filtered = selected != null && selected.size > 0;
+  const shown = filtered ? flat.filter((category) => selected.has(category.id)) : flat;
+  const shownIds = new Set(shown.map((category) => category.id));
   const all = new Map<string, T[]>();
-  for (const category of flat) {
+  const withChildren = new Set<string>();
+  const shownAncestors = new Map<string, string[]>();
+  for (const category of shown) {
+    const ancestors = category.ancestorIds.filter((id) => shownIds.has(id));
+    shownAncestors.set(category.id, ancestors);
+    if (ancestors.length) withChildren.add(ancestors[ancestors.length - 1]);
     const direct = own.get(category.id) ?? [];
-    for (const id of [...category.ancestorIds, category.id]) {
+    for (const id of [...ancestors, category.id]) {
       const bucket = all.get(id) ?? [];
       bucket.push(...direct);
       all.set(id, bucket);
     }
   }
-  const withChildren = new Set(flat.flatMap((category) => category.ancestorIds.at(-1) ?? []));
-  const groups: ItemGroup<T>[] = flat.map((category) => ({
-    id: category.id,
-    name: category.name,
-    items: own.get(category.id) ?? [],
-    allItems: sortLike(items, all.get(category.id) ?? []),
-    depth: category.depth,
-    ancestorIds: category.ancestorIds,
-    hasChildren: withChildren.has(category.id),
-  }));
+  const groups: ItemGroup<T>[] = shown.map((category) => {
+    const ancestors = shownAncestors.get(category.id) ?? [];
+    return {
+      id: category.id,
+      name: category.name,
+      items: own.get(category.id) ?? [],
+      allItems: sortLike(items, all.get(category.id) ?? []),
+      depth: ancestors.length,
+      ancestorIds: ancestors,
+      hasChildren: withChildren.has(category.id),
+    };
+  });
   const loose = own.get(null) ?? [];
   const uncategorized: ItemGroup<T> = {
     id: null,
@@ -164,17 +176,8 @@ export function buildGroups<T extends Categorized>(
     ancestorIds: [],
     hasChildren: false,
   };
-  if (filterId == null) return loose.length ? [...groups, uncategorized] : groups;
-  if (filterId === "") return [uncategorized];
-  const top = groups.find((group) => group.id === filterId);
-  if (!top) return [];
-  return groups
-    .filter((group) => group.id === filterId || group.ancestorIds.includes(filterId))
-    .map((group) => ({
-      ...group,
-      depth: group.depth - top.depth,
-      ancestorIds: group.ancestorIds.slice(top.depth),
-    }));
+  if (!filtered) return loose.length ? [...groups, uncategorized] : groups;
+  return selected.has("") ? [...groups, uncategorized] : groups;
 }
 
 /** Keeps the caller's item order (search and sort) inside a subtree total. */
