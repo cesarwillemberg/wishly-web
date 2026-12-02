@@ -131,8 +131,9 @@ export function ItemCardView({
             className={`object-contain p-3 ${item.purchased ? "opacity-45 grayscale" : ""}`}
             draggable={false}
             unoptimized
-            priority={priority}
             loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            decoding="async"
             onError={() => setImageFailed(true)}
           />
         ) : (

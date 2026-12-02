@@ -1,0 +1,57 @@
+# Auditoria de desempenho e imagens (2026-12-02)
+
+Base: skill `react-best-practices` (Vercel). Branch `perf/images-webp-cache`.
+
+## Causa da lentidão nas fotos dos cards
+
+1. A resposta de foto de item saía com `Cache-Control: private, no-store`. Cada card que montava baixava a foto de novo, e o BFF recomprimia a imagem com `sharp` a cada pedido.
+2. A saída preferida era AVIF (qualidade 50, até 1600 px). No servidor, AVIF custa de 3 a 4 vezes mais CPU que WebP.
+3. A foto saía com até 1600 px para um card de cerca de 320 px (390 px no celular).
+
+## Medições
+
+Script: `node --experimental-strip-types scripts/bench-images.mjs`. Imagens sintéticas, por isso os tamanhos em KB não representam fotos reais; o tempo é o que vale. Mediana de 5 execuções, `compressImage` com `Accept` de navegador moderno.
+
+| Entrada      | Antes (AVIF) | Depois (WebP, 800 px) |
+| ------------ | ------------ | --------------------- |
+| 800 px JPEG  | 369 ms       | 66 ms                 |
+| 1600 px JPEG | 1009 ms      | 70 ms                 |
+| 1600 px PNG  | 915 ms       | 86 ms                 |
+| 3000 px JPEG | 648 ms       | 84 ms                 |
+| 3000 px PNG  | 586 ms       | 161 ms                |
+
+Verificação no build de produção: `node scripts/verify-image-headers.mjs` sobe uma API falsa e o `next start`, e lê os cabeçalhos reais.
+
+| Caso                       | Tipo                    | Cache-Control                          |
+| -------------------------- | ----------------------- | -------------------------------------- |
+| Item com `?v`, aceita WebP | `image/webp`            | `private, max-age=31536000, immutable` |
+| Item sem `?v`              | `image/webp`            | `private, no-store`                    |
+| Item, cliente sem WebP     | original (`image/jpeg`) | `private, max-age=31536000, immutable` |
+| Imagem pública             | `image/webp`            | `private, max-age=300`                 |
+
+Uma foto de 3000x2000 chegou como WebP. Todas as respostas de imagem levam `Vary: accept`.
+
+Não medido: LCP e peso real da lista no navegador. As fotos de itens locais dependem de uma loja alcançável (a API recusa endereços privados), e a produção só pode ser lida, sem criar itens. Também não foi verificado na Vercel nem em celular real.
+
+## O que mudou
+
+- `lib/image-compress.ts`: só WebP (qualidade 75), borda máxima 800 px. WebP pequeno passa sem recodificar. Cliente sem WebP recebe o original.
+- `lib/image-cache.ts` e as duas rotas (`app/api/bff`, `app/api/public`): cache longo para foto de item com `?v=`, cache de 5 minutos para foto pública (o link não tem versão, e um link revogado deve parar de mostrar fotos logo).
+- `components/lists/item-card.tsx` e `public-list.tsx`: `priority` (depreciado no Next 16) trocado por `loading="eager"` e `fetchPriority="high"` no primeiro card, `decoding="async"` em todos. O lazy load nos demais continua.
+- Testes: `lib/image-compress.test.ts` e `lib/image-cache.test.ts`.
+
+## Achados da auditoria, por regra
+
+| Prioridade | Regra                                        | Situação                                                                                                                                                                                                       |
+| ---------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alta       | `server-` (CPU da imagem)                    | Corrigido nesta branch.                                                                                                                                                                                        |
+| Alta       | cache do navegador                           | Corrigido nesta branch.                                                                                                                                                                                        |
+| Média      | Versão da foto = `updated_at` do item        | Qualquer edição (comprar, reservar, prioridade) muda a URL e baixa a foto de novo para aquele item. É seguro, mas perde cache. Recomendação (API): expor um campo de versão só da imagem (`image_at` ou hash). |
+| Média      | API baixa a foto da loja a cada pedido       | O cache em memória guarda só 24 imagens. Com o cache do navegador isso só pesa na primeira visita por foto. Recomendação (API): guardar a imagem já reduzida.                                                  |
+| Baixa      | `rendering-content-visibility`               | Não usado. Pode ajudar listas com muitos itens, mas toca no dnd-kit e nos testes e2e; avaliar com medição no navegador antes.                                                                                  |
+| Baixa      | Primeira foto só começa depois da hidratação | Os cards só aparecem após o React iniciar (decisão documentada no AGENTS.md por causa do WebKit). Sem ganho simples.                                                                                           |
+| Ok         | `async-`, `bundle-`, `rerender-`             | Já cobertos: prefetch no servidor sem bloquear, recharts e dnd-kit sob demanda, cards em `memo`, busca com `useDeferredValue`, `lucide-react` com imports nomeados.                                            |
+
+## Fora do escopo, registrado
+
+- `e2e/layout.spec.ts` "Configurações can be reached from the account menu in the list sidebar" falha de forma intermitente no WebKit desktop (1 em 6 execuções; o item de menu não aparece em 60 s). O código é da sidebar (PR #31) e não tem relação com imagens. Não foi comparado com a `main`.

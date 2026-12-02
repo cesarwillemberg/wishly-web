@@ -5,6 +5,7 @@ import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
 import { SESSION_COOKIE } from "@/lib/auth/cookie";
 import { allowedBackendPath } from "@/lib/bff-path";
 import { clientIpHeaders } from "@/lib/client-ip";
+import { itemImageCacheControl } from "@/lib/image-cache";
 import { compressImage } from "@/lib/image-compress";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -47,11 +48,16 @@ async function proxy(request: Request, context: RouteContext, method: string) {
     outgoing.set("cache-control", cacheablePhoto ? "private, max-age=86400" : "private, no-store");
     if (response.status === 204) return new NextResponse(null, { status: 204, headers: outgoing });
     if (response.ok && backendPath.endsWith("/image") && type.startsWith("image/")) {
+      // The format depends on Accept, so every answer for an image must say so.
+      outgoing.set("vary", "accept");
+      outgoing.set(
+        "cache-control",
+        itemImageCacheControl(backendPath, incoming.search, response.ok),
+      );
       try {
         const compressed = await compressImage(payload, type, request.headers.get("accept") ?? "");
         if (compressed) {
           outgoing.set("content-type", compressed.type);
-          outgoing.set("vary", "accept");
           return new NextResponse(new Uint8Array(compressed.body), {
             status: response.status,
             headers: outgoing,

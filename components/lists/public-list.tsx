@@ -91,8 +91,9 @@ function PublicItemCard({
             sizes="(max-width: 768px) 100vw, 320px"
             className={`object-contain p-3 ${item.purchased ? "opacity-45 grayscale" : ""}`}
             unoptimized
-            priority={priority}
             loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            decoding="async"
             onError={() => setImageFailed(true)}
           />
         ) : (
