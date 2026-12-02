@@ -91,11 +91,24 @@ test("search, priority, sorting and hiding bought items narrow the grid", async 
   await priority.selectOption({ label: "Todas as prioridades" });
   await expect(cards).toHaveCount(3);
 
-  const hideBought = page.getByRole("checkbox", { name: "Ocultar comprados" });
-  await hideBought.check();
+  const hideBought = page.getByRole("switch", { name: "Ocultar comprados" });
+  await expect(hideBought).toHaveAttribute("aria-checked", "false");
+  await hideBought.click();
+  await expect(hideBought).toHaveAttribute("aria-checked", "true");
   await expect(cards).toHaveCount(2);
-  await hideBought.uncheck();
+  // The text is the switch's label, so it toggles too.
+  await page.getByText("Ocultar comprados", { exact: true }).click();
+  await expect(hideBought).toHaveAttribute("aria-checked", "false");
   await expect(cards).toHaveCount(3);
+
+  // On wide screens the switch sits on the sort's row, so many category chips never push it down.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    const sortBox = await page.getByRole("combobox", { name: "Ordenação" }).boundingBox();
+    const switchBox = await hideBought.boundingBox();
+    expect(
+      Math.abs(sortBox!.y + sortBox!.height / 2 - (switchBox!.y + switchBox!.height / 2)),
+    ).toBeLessThan(4);
+  }
 
   await page.getByRole("combobox", { name: "Ordenação" }).selectOption({ label: "Nome" });
   await expect(cards.locator("h3")).toHaveText([
