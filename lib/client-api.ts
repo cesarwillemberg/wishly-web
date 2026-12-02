@@ -18,7 +18,11 @@ import {
   type WishList,
 } from "./domain";
 import { type ListSettingsBody } from "./list-settings";
-import { parseNotifications, type NotificationsState } from "./notifications";
+import {
+  parseNotifications,
+  type NotificationScope,
+  type NotificationsState,
+} from "./notifications";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { fetchPublicInvitePreview } from "./public-client-api";
 
@@ -176,8 +180,27 @@ export function fetchPriceHistory(itemId: string): Promise<PriceHistory> {
   return bff(`items/${itemId}/prices`).then(parsePriceHistory);
 }
 
-export function fetchNotifications(): Promise<NotificationsState> {
-  return bff("notifications").then(parseNotifications);
+export function fetchNotifications(
+  scope: NotificationScope = "active",
+): Promise<NotificationsState> {
+  const query = scope === "trash" ? "?scope=trash&limit=100" : "?limit=100";
+  return bff(`notifications${query}`).then(parseNotifications);
+}
+
+export function markNotificationRead(id: string) {
+  return bff(`notifications/${id}/read`, { method: "POST" });
+}
+
+export function deleteNotification(id: string) {
+  return bff(`notifications/${id}`, { method: "DELETE" });
+}
+
+export function restoreNotification(id: string) {
+  return bff(`notifications/${id}/restore`, { method: "POST" });
+}
+
+export function purgeNotification(id: string) {
+  return bff(`notifications/${id}/permanent`, { method: "DELETE" });
 }
 
 export function markNotificationsRead() {

@@ -4,7 +4,13 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/cookie";
 import { safeNextPath } from "@/lib/navigation";
 
-const PRIVATE = [/^\/$/, /^\/configuracoes(?:\/|$)/, /^\/list(?:\/|$)/, /^\/compartilhar(?:\/|$)/];
+const PRIVATE = [
+  /^\/$/,
+  /^\/configuracoes(?:\/|$)/,
+  /^\/list(?:\/|$)/,
+  /^\/compartilhar(?:\/|$)/,
+  /^\/notificacoes(?:\/|$)/,
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
