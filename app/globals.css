@@ -195,6 +195,19 @@ html[data-modal-open="true"] [data-scroll-lock] {
 }
 
 /*
+  Collapsed list sidebar (lib/sidebar.ts): the attribute is set before the first paint, so a reload
+  starts with the sidebar already hidden. Unlayered, so it wins over the `lg:block` utility.
+*/
+html[data-sidebar="collapsed"] .sidebar-wide {
+  display: none;
+}
+@media (width >= 64rem) {
+  html[data-sidebar="collapsed"] .sidebar-expand {
+    display: grid;
+  }
+}
+
+/*
   Side panel (components/ui/drawer.tsx): the sheet slides in from the right and the backdrop fades.
   `data-state="closed"` plays the exit while the panel is still mounted. With reduced motion there is
   no movement; the closed panel is just hidden until it unmounts.
