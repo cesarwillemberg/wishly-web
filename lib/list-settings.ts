@@ -3,7 +3,21 @@ import { parseUserPrice } from "./money.ts";
 export const BUDGET_MAX = 100_000_000;
 export const BUDGET_CURRENCIES = ["BRL", "USD", "EUR", "GBP"];
 
+export const LIST_NAME_MAX = 160;
+
 const INVALID_BUDGET = "Informe um orçamento válido.";
+
+/** Same rules as the API's `_clean_name`: collapsed spaces, required, at most 160 characters. */
+export function parseListName(
+  text: string,
+): { ok: true; value: string } | { ok: false; message: string } {
+  const value = text.split(/\s+/).filter(Boolean).join(" ");
+  if (!value) return { ok: false, message: "Informe um nome." };
+  if (value.length > LIST_NAME_MAX) {
+    return { ok: false, message: `O nome pode ter no máximo ${LIST_NAME_MAX} caracteres.` };
+  }
+  return { ok: true, value };
+}
 
 /** Empty clears the budget; otherwise it must be a number the API accepts (0 to 100 million). */
 export function parseBudgetInput(

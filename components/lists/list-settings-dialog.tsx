@@ -5,9 +5,15 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { ApiError, updateListSettings } from "@/lib/client-api";
+import { ApiError, renameList, updateListSettings } from "@/lib/client-api";
 import type { WishList } from "@/lib/domain";
-import { BUDGET_CURRENCIES, budgetInputText, buildSettingsBody } from "@/lib/list-settings";
+import {
+  BUDGET_CURRENCIES,
+  LIST_NAME_MAX,
+  budgetInputText,
+  buildSettingsBody,
+  parseListName,
+} from "@/lib/list-settings";
 
 function Switch({
   id,
@@ -59,6 +65,7 @@ export function ListSettingsDialog({
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
+  const [name, setName] = useState(list.name);
   const [budgetText, setBudgetText] = useState(budgetInputText(list.budget));
   const [currency, setCurrency] = useState(
     BUDGET_CURRENCIES.includes(list.budgetCurrency ?? "") ? (list.budgetCurrency ?? "BRL") : "BRL",
@@ -70,6 +77,11 @@ export function ListSettingsDialog({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const parsedName = parseListName(name);
+    if (!parsedName.ok) {
+      setError(parsedName.message);
+      return;
+    }
     const built = buildSettingsBody({
       budgetText,
       currency,
@@ -82,11 +94,18 @@ export function ListSettingsDialog({
     }
     setBusy(true);
     setError(null);
+    let renamed = false;
     try {
+      if (parsedName.value !== list.name) {
+        await renameList(list.id, parsedName.value);
+        renamed = true;
+      }
       await updateListSettings(list.id, built.body);
       await onSaved();
       onClose();
     } catch (reason) {
+      // The name was already saved: refresh so the screen does not show the old one.
+      if (renamed) await onSaved();
       setError(reason instanceof ApiError ? reason.message : "Não foi possível salvar os ajustes.");
       setBusy(false);
     }
@@ -96,6 +115,16 @@ export function ListSettingsDialog({
     <Modal open title="Ajustes da lista" onClose={busy ? () => {} : onClose}>
       <h2 className="font-display text-2xl font-semibold">Ajustes da lista</h2>
       <form onSubmit={(event) => void submit(event)} noValidate>
+        <label htmlFor="list-name" className="mt-4 mb-1 block text-sm font-semibold text-muted">
+          Nome da lista
+        </label>
+        <Input
+          id="list-name"
+          value={name}
+          maxLength={LIST_NAME_MAX}
+          disabled={busy}
+          onChange={(event) => setName(event.target.value)}
+        />
         <label htmlFor="list-budget" className="mt-4 mb-1 block text-sm font-semibold text-muted">
           Orçamento (deixe em branco para não usar)
         </label>
