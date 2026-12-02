@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./lib/csp";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -9,12 +10,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Clickjacking, MIME sniffing and referrer leaks of invite and share tokens.
+        // Script/connect origins, clickjacking, MIME sniffing and referrer leaks of share tokens.
         source: "/:path*",
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+            value: contentSecurityPolicy(process.env.NODE_ENV === "development"),
           },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
