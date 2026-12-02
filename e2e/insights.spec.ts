@@ -104,3 +104,36 @@ test("a budget that is not a number is refused in the form", async ({ page }) =>
   await expect(dialog.getByRole("alert")).toHaveText("Informe um orçamento válido.");
   await expect(dialog).toBeVisible();
 });
+
+test("the owner renames the list from the settings dialog and the name is remembered", async ({
+  page,
+}) => {
+  const { owner, list } = await ownerWithList("renomear");
+  await loginQuick(page, owner);
+  await page.goto(`/list/${list.id}`);
+
+  await page.getByRole("button", { name: "Ajustes da lista" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  const field = dialog.getByLabel("Nome da lista");
+  await expect(field).not.toHaveValue("");
+  await field.fill("  Casa   nova  ");
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Casa nova" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Casa nova" })).toBeVisible();
+});
+
+test("an empty list name is refused in the settings dialog", async ({ page }) => {
+  const { owner, list } = await ownerWithList("nomevazio");
+  await loginQuick(page, owner);
+  await page.goto(`/list/${list.id}`);
+
+  await page.getByRole("button", { name: "Ajustes da lista" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  await dialog.getByLabel("Nome da lista").fill("   ");
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Informe um nome.");
+  await expect(dialog).toBeVisible();
+});

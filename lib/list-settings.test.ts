@@ -3,7 +3,26 @@ import test from "node:test";
 
 import { allowedBackendPath } from "./bff-path.ts";
 import { parseList } from "./domain.ts";
-import { budgetInputText, buildSettingsBody, parseBudgetInput } from "./list-settings.ts";
+import {
+  budgetInputText,
+  buildSettingsBody,
+  parseBudgetInput,
+  parseListName,
+} from "./list-settings.ts";
+
+test("the list name collapses spaces and is required", () => {
+  assert.deepEqual(parseListName("  Casa   nova "), { ok: true, value: "Casa nova" });
+  assert.deepEqual(parseListName(""), { ok: false, message: "Informe um nome." });
+  assert.deepEqual(parseListName("   "), { ok: false, message: "Informe um nome." });
+});
+
+test("the list name accepts 160 characters and refuses 161", () => {
+  assert.deepEqual(parseListName("a".repeat(160)), { ok: true, value: "a".repeat(160) });
+  assert.deepEqual(parseListName("a".repeat(161)), {
+    ok: false,
+    message: "O nome pode ter no máximo 160 caracteres.",
+  });
+});
 
 test("the budget accepts Brazilian and plain numbers, and empty clears it", () => {
   assert.deepEqual(parseBudgetInput("1.299,90"), { ok: true, value: 1299.9 });
