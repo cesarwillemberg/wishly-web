@@ -37,6 +37,7 @@ const ANALYTICS_IMAGES = [
   "https://c.bing.com",
 ];
 
+const VERCEL_DEV_SCRIPTS = "https://va.vercel-scripts.com";
 const ANALYTICS_FRAMES = ["https://*.googletagmanager.com", "https://*.doubleclick.net"];
 
 export function contentSecurityPolicy(dev = false): string {
@@ -45,7 +46,9 @@ export function contentSecurityPolicy(dev = false): string {
     "script-src": [
       "'self'",
       "'unsafe-inline'",
-      ...(dev ? ["'unsafe-eval'"] : []),
+      // In production Vercel Analytics and Speed Insights load from this origin (/_vercel/...);
+      // in development their debug scripts come from Vercel's CDN.
+      ...(dev ? ["'unsafe-eval'", VERCEL_DEV_SCRIPTS] : []),
       ...ANALYTICS_SCRIPTS,
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
