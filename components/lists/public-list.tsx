@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { ItemTitle } from "@/components/lists/item-title";
 import { Button } from "@/components/ui/button";
 import { buildGroups } from "@/lib/arrange";
 import type { PublicShareItem, PublicShareSnapshot } from "@/lib/domain";
@@ -101,7 +102,7 @@ function PublicItemCard({
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <h3 className="h-[2.5em] overflow-hidden font-display text-xl leading-[1.25] font-semibold">
-          <span className="line-clamp-2">{item.name}</span>
+          <ItemTitle name={item.name} href={item.url} />
         </h3>
         <p
           className={`mt-2 font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
