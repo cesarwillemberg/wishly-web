@@ -66,6 +66,7 @@ import {
   type WishItem,
 } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { pendingPollInterval, type PendingPollClock } from "@/lib/scrape";
 
 function useSavedSort(listId: string): [SortKey, (value: SortKey) => void] {
   const sort = useSyncExternalStore(
@@ -90,21 +91,12 @@ export function ListDetail({ listId }: { listId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const lists = useQuery({ queryKey: ["lists"], queryFn: fetchLists });
-  const pendingSince = useRef<number | null>(null);
+  const pendingClock = useRef<PendingPollClock>(null);
   const snapshot = useQuery({
     queryKey: ["list", listId],
     queryFn: () => fetchSnapshot(listId),
-    refetchInterval: (query) => {
-      const items = query.state.data?.items ?? [];
-      const pending = items.some((item) => item.status === "pending");
-      if (!pending) {
-        pendingSince.current = null;
-        return false;
-      }
-      pendingSince.current ??= Date.now();
-      if (Date.now() - pendingSince.current > 30_000) return false;
-      return 2000;
-    },
+    refetchInterval: (query) =>
+      pendingPollInterval(query.state.data?.items ?? [], pendingClock, Date.now()),
   });
 
   const [query, setQuery] = useState("");
