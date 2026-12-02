@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PASSWORD, registerUser, unique } from "./support/api";
+import { WEB_URL } from "./support/env";
 import { loginThroughForm, ready } from "./support/ui";
 
 test("creating an account lands on the lists, and signing out and back in works", async ({
@@ -83,5 +84,25 @@ test("/api/auth/clear removes a session the API rejects", async ({ page, baseURL
   await page.goto("/api/auth/clear");
   await expect(page).toHaveURL(/\/entrar/);
   const names = (await page.context().cookies()).map((cookie) => cookie.name);
+  expect(names).not.toContain("wishly_session");
+});
+
+test("another site cannot sign the visitor into an attacker's account", async ({ page }) => {
+  const attacker = await registerUser("csrf");
+  // localhost and 127.0.0.1 are different sites, so this page is a stranger to the app.
+  const evil = WEB_URL.replace("127.0.0.1", "localhost");
+  const body = JSON.stringify({ email: attacker.email, password: PASSWORD, x: "" }).slice(0, -2);
+  await page.route(`${evil}/ataque`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<form method="post" enctype="text/plain" action="${WEB_URL}/api/auth/login">
+        <input name='${body.replace(/'/g, "&#39;")}' value='"}'></form>
+        <script>document.forms[0].submit()</script>`,
+    }),
+  );
+  const answer = page.waitForResponse(`${WEB_URL}/api/auth/login`);
+  await page.goto(`${evil}/ataque`);
+  expect((await answer).status()).toBe(403);
+  const names = (await page.context().cookies(WEB_URL)).map((cookie) => cookie.name);
   expect(names).not.toContain("wishly_session");
 });
