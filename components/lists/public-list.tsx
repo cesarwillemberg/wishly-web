@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { ItemTitle } from "@/components/lists/item-title";
 import { PendingName, PendingPhoto, PendingPrice } from "@/components/lists/pending-item";
 import { PublicListSkeleton } from "@/components/lists/skeletons";
+import { rise, tint, useOnChange } from "@/components/motion/feedback";
 import { Button } from "@/components/ui/button";
 import { buildGroups } from "@/lib/arrange";
 import type { PublicShareItem, PublicShareSnapshot } from "@/lib/domain";
@@ -75,6 +76,18 @@ function PublicItemCard({
   const showImage = Boolean(item.imageUrl) && !imageFailed;
   const waiting = pendingParts(item);
   const price = item.price == null ? "Preço indisponível" : formatMoney(item.price, item.currency);
+  const footerState = item.purchased
+    ? "bought"
+    : item.reservedByMe
+      ? "mine"
+      : item.reserved
+        ? "taken"
+        : "free";
+  // The gift's new state rises into place after reserving, undoing or someone else's change.
+  const footer = useRef<HTMLDivElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
+  useOnChange(footerState, () => rise(footer.current));
+  useOnChange(item.purchased, () => tint(photo.current, item.purchased));
 
   return (
     <article
@@ -84,6 +97,7 @@ function PublicItemCard({
       <div className="relative aspect-[155/100] shrink-0 overflow-hidden rounded-t-3xl bg-surface">
         {showImage ? (
           <Image
+            ref={photo}
             src={publicItemImageSrc(shareToken, item.id)}
             alt=""
             fill
@@ -120,7 +134,7 @@ function PublicItemCard({
             {price}
           </p>
         )}
-        <div className="mt-auto pt-3">
+        <div ref={footer} data-motion="gift-state" className="mt-auto pt-3">
           {item.purchased ? (
             <p className="inline-flex h-10 items-center rounded-full bg-line/40 px-3 text-sm font-bold text-muted">
               Já comprado
