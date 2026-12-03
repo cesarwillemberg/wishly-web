@@ -9,6 +9,7 @@ import { flattenCategories, indentedName } from "@/lib/categories";
 import { ApiError, createCategory, createItem, updateItem } from "@/lib/client-api";
 import type { WishCategory, WishItem } from "@/lib/domain";
 import { parseUserPrice } from "@/lib/money";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 
 const CURRENCIES = ["BRL", "USD", "EUR", "GBP"];
 
@@ -175,6 +176,7 @@ export function ItemForm({
         </label>
         <Input
           id="item-url"
+          data-tour={TOUR_TARGETS.itemUrl}
           value={url}
           disabled={busy}
           inputMode="url"
@@ -186,6 +188,7 @@ export function ItemForm({
         </label>
         <Select
           id="item-category"
+          tour={TOUR_TARGETS.itemCategory}
           value={categoryId}
           disabled={busy}
           onChange={(value) => void onCategoryChange(value)}
@@ -306,7 +309,7 @@ export function ItemForm({
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} data-tour={TOUR_TARGETS.itemSave}>
           {busy ? "Salvando…" : editing ? "Salvar" : "Adicionar à lista"}
         </Button>
       </div>
@@ -316,12 +319,15 @@ export function ItemForm({
 
 function Select({
   id,
+  tour,
   value,
   disabled,
   onChange,
   children,
 }: {
   id: string;
+  /** Value of `data-tour`, for the tutorials. */
+  tour?: string;
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -330,6 +336,7 @@ function Select({
   return (
     <select
       id={id}
+      data-tour={tour}
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}

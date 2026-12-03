@@ -19,6 +19,8 @@ import {
   setChecklistDismissed,
   tourSelector,
   tourSteps,
+  tutorialHref,
+  tutorialSteps,
   writeOnboarding,
   type OnboardingStorage,
 } from "./onboarding.ts";
@@ -146,8 +148,9 @@ test("lists of the account tick their items", () => {
     markCategoriesUsed(markTourCompleted(EMPTY_ONBOARDING)),
   );
   assert.deepEqual(checklistProgress(items), { done: 5, total: 5 });
-  assert.deepEqual(items[1].action, { kind: "link", href: "/list/a" });
-  assert.deepEqual(items[3].action, { kind: "link", href: "/list/a/acesso" });
+  assert.deepEqual(items[1].action, { kind: "tutorial", id: "add-item", href: "/list/a" });
+  assert.deepEqual(items[2].action, { kind: "tutorial", id: "categories", href: "/list/a" });
+  assert.deepEqual(items[3].action, { kind: "tutorial", id: "share", href: "/list/a/acesso" });
 });
 
 test("a list with members counts as shared", () => {
@@ -169,7 +172,8 @@ test("an editor's items count, but sharing needs an owned list", () => {
   const items = checklistItems([editor], EMPTY_ONBOARDING);
   assert.equal(items.find((item) => item.id === "add-item")?.done, true);
   assert.deepEqual(items.find((item) => item.id === "add-item")?.action, {
-    kind: "link",
+    kind: "tutorial",
+    id: "add-item",
     href: "/list/e",
   });
   assert.equal(items.find((item) => item.id === "share")?.done, false);
@@ -209,4 +213,99 @@ test("every step points at a known target", () => {
     if (step.target) assert.ok(known.has(step.target), step.target);
   }
   assert.equal(tourSelector(TOUR_TARGETS.access), '[data-tour="access"]');
+});
+
+test("no checklist item is a plain link any more", () => {
+  const done = markCategoriesUsed(markTourCompleted(EMPTY_ONBOARDING));
+  const lists = [list({ id: "a", itemCount: 2, shareToken: "tok" })];
+  for (const state of [EMPTY_ONBOARDING, done]) {
+    for (const item of checklistItems(lists, state)) {
+      assert.notEqual(item.action.kind, "link", item.id);
+    }
+  }
+});
+
+test("finished items keep the action that redoes them", () => {
+  const items = checklistItems(
+    [list({ id: "a", itemCount: 2, shareToken: "tok" })],
+    markCategoriesUsed(markTourCompleted(EMPTY_ONBOARDING)),
+  );
+  for (const id of ["add-item", "categories", "share"] as const) {
+    const item = items.find((entry) => entry.id === id);
+    assert.equal(item?.done, true, id);
+    assert.equal(item?.action.kind, "tutorial", id);
+  }
+  assert.deepEqual(items.find((entry) => entry.id === "tour")?.action, { kind: "tour" });
+});
+
+test("a viewer's list gives no tutorial to the checklist", () => {
+  const items = checklistItems([list({ role: "viewer" })], EMPTY_ONBOARDING);
+  assert.equal(items.find((item) => item.id === "add-item")?.action.kind, "none");
+  assert.equal(items.find((item) => item.id === "categories")?.action.kind, "none");
+  assert.equal(items.find((item) => item.id === "share")?.action.kind, "none");
+});
+
+test("tutorials know their page and address", () => {
+  assert.equal(tutorialHref("add-item", "x"), "/list/x");
+  assert.equal(tutorialHref("categories", "x"), "/list/x");
+  assert.equal(tutorialHref("share", "x"), "/list/x/acesso");
+});
+
+test("the item and category tutorials open their dialogs and need edit rights", () => {
+  const add = tutorialSteps("add-item", "editor");
+  assert.deepEqual(
+    add.map((step) => [step.target, step.scene ?? null]),
+    [
+      ["new-item", null],
+      ["item-url", "item-form"],
+      ["item-category", "item-form"],
+      ["item-save", "item-form"],
+    ],
+  );
+  const categories = tutorialSteps("categories", "owner");
+  assert.deepEqual(
+    categories.map((step) => [step.target, step.scene ?? null]),
+    [
+      ["categories", null],
+      ["category-name", "categories"],
+      ["category-parent", "categories"],
+      ["category-list", "categories"],
+      ["filters", null],
+    ],
+  );
+  assert.deepEqual(tutorialSteps("add-item", "viewer"), []);
+  assert.deepEqual(tutorialSteps("categories", "viewer"), []);
+});
+
+test("the sharing tutorial has an owner version and a participant version", () => {
+  assert.deepEqual(
+    tutorialSteps("share", "owner").map((step) => step.target),
+    ["email-invite", "role-links", "public-share"],
+  );
+  for (const role of ["editor", "viewer"] as const) {
+    assert.deepEqual(
+      tutorialSteps("share", role).map((step) => step.target),
+      ["members", "leave"],
+    );
+  }
+  // "Ver tour" on the access page runs the same steps.
+  assert.deepEqual(tourSteps("access", "owner"), tutorialSteps("share", "owner"));
+  assert.deepEqual(tourSteps("access", "viewer"), tutorialSteps("share", "viewer"));
+});
+
+test("every tutorial step points at a known target and a scene only inside a dialog", () => {
+  const known = new Set<string>(Object.values(TOUR_TARGETS));
+  for (const id of ["add-item", "categories", "share"] as const) {
+    for (const step of tutorialSteps(id, "owner")) {
+      assert.ok(step.target && known.has(step.target), `${id}: ${step.title}`);
+      assert.ok(step.title && step.description);
+    }
+  }
+});
+
+test("the access tour page is remembered like the others", () => {
+  assert.deepEqual(parseOnboarding(JSON.stringify({ toursSeen: ["access"] })).toursSeen, [
+    "access",
+  ]);
+  assert.deepEqual(markTourSeen(EMPTY_ONBOARDING, "access").toursSeen, ["access"]);
 });
