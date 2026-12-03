@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AuthForm } from "@/components/auth-form";
+import { SamplePreview } from "@/components/sample-preview";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { SITE_NAME } from "@/lib/seo";
@@ -62,40 +63,6 @@ export default function EntrarPage() {
         </section>
       </div>
     </>
-  );
-}
-
-const SAMPLE_ROWS = [
-  { name: "Fone de ouvido sem fio", price: "R$ 899,90", reserved: true },
-  { name: "Cafeteira italiana", price: "R$ 129,00", reserved: false },
-  { name: "Livro de receitas", price: "R$ 74,50", reserved: false },
-];
-
-/* Decorative: shows what a shared list looks like. The values are made up. */
-function SamplePreview() {
-  return (
-    <div
-      aria-hidden
-      className="w-full max-w-md rounded-2xl border border-white/12 bg-white/5 p-5 text-brand-cream"
-    >
-      <p className="text-sm text-on-ink-muted">Lista de exemplo</p>
-      <p className="mt-1 font-display text-2xl font-semibold">Aniversário da Ana</p>
-      <ul className="mt-4 divide-y divide-white/10">
-        {SAMPLE_ROWS.map((row) => (
-          <li key={row.name} className="flex items-center gap-3 py-3">
-            <span className="min-w-0 flex-1 truncate">{row.name}</span>
-            <span className="font-display text-lg text-[#8fcbb2]">{row.price}</span>
-            <span
-              className={`w-24 rounded-full px-2 py-1 text-center text-xs font-bold ${
-                row.reserved ? "bg-[#8fcbb2]/15 text-[#8fcbb2]" : "text-on-ink-muted"
-              }`}
-            >
-              {row.reserved ? "Reservado" : "Disponível"}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

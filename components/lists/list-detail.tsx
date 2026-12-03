@@ -31,6 +31,9 @@ import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-p
 import { ListSidebar } from "@/components/lists/sidebar";
 import { MobileSidebar } from "@/components/lists/mobile-sidebar";
 import { exitCard, restoreCard } from "@/components/motion/card-motion";
+import { CountUp } from "@/components/motion/count-up";
+import { useOnChange } from "@/components/motion/feedback";
+import { play } from "@/components/motion/gsap";
 import { useLingering } from "@/components/motion/use-presence";
 import { setSidebarCollapsed } from "@/lib/sidebar";
 import { pageFrame } from "@/components/app-shell";
@@ -70,6 +73,7 @@ import {
   type WishItem,
 } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { DURATION } from "@/lib/motion";
 import { TOUR_TARGETS } from "@/lib/onboarding";
 import { pendingPollInterval, type PendingPollClock } from "@/lib/scrape";
 
@@ -595,12 +599,12 @@ function Totals({
           </p>
         ) : (
           totals.pending.map((total) => (
-            <p
+            <CountUp
               key={total.currency || "plain"}
+              amount={total.amount}
+              currency={total.currency}
               className="font-display text-3xl leading-[1.15] text-forest"
-            >
-              {formatMoney(total.amount, total.currency)}
-            </p>
+            />
           ))
         )}
       </div>
@@ -608,29 +612,47 @@ function Totals({
         <div>
           <p className="text-sm font-semibold text-muted">Já comprado</p>
           {totals.bought.map((total) => (
-            <p
+            <CountUp
               key={`bought-${total.currency}`}
+              amount={total.amount}
+              currency={total.currency}
               className="font-display text-xl leading-[1.3] text-muted line-through"
-            >
-              {formatMoney(total.amount, total.currency)}
-            </p>
+            />
           ))}
         </div>
       ) : null}
       {budget != null && budget > 0 ? (
         <div className="min-w-48 max-w-xs flex-1">
           <p className="text-sm font-semibold text-muted">Orçamento</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full bg-forest"
-              style={{ width: `${Math.min(100, (bought / budget) * 100)}%` }}
-            />
-          </div>
+          <BudgetBar ratio={Math.min(1, bought / budget)} />
           <p className="mt-1 text-xs text-muted">
             Comprado de {formatMoney(budget, budgetCurrency)}
           </p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** How much of the budget is spent. The fill is scaled (not resized), and grows to a new share. */
+function BudgetBar({ ratio }: { ratio: number }) {
+  const fill = useRef<HTMLDivElement>(null);
+  useOnChange(ratio, (before) => {
+    play(
+      fill.current,
+      { scaleX: before },
+      { scaleX: ratio, duration: DURATION.count, ease: "power2.out" },
+      fill.current,
+    );
+  });
+  return (
+    <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+      <div
+        ref={fill}
+        data-motion="budget"
+        className="h-full origin-left bg-forest"
+        style={{ transform: `scaleX(${ratio})` }}
+      />
     </div>
   );
 }
