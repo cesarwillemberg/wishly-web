@@ -202,3 +202,19 @@ test("a card still being read shows a skeleton and keeps its controls", async ({
   await expect(done.getByText("Buscando informações…")).toHaveCount(0);
   await expect(done.getByRole("link", { name: "Fone sem fio" })).toBeVisible();
 });
+
+test("an empty list shows an icon, a title and a hint apart from the filters", async ({ page }) => {
+  const owner = await registerUser("vazia");
+  const list = await createList(owner, "Lista vazia");
+  await loginQuick(page, owner);
+  await page.goto(`/list/${list.id}`);
+  const title = page.getByText("Nenhum item ainda", { exact: true });
+  await expect(title).toBeVisible();
+  await expect(page.getByText("Cole o link de um produto para começar.")).toBeVisible();
+  const box = title.locator("xpath=..");
+  await expect(box.locator("svg")).toBeVisible();
+  const search = await page.getByPlaceholder(/Buscar/).boundingBox();
+  const empty = await box.boundingBox();
+  expect(empty!.y - (search!.y + search!.height)).toBeGreaterThanOrEqual(16);
+  await page.screenshot({ path: "e2e/.tmp/empty-state.png" });
+});
