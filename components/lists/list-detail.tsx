@@ -30,6 +30,7 @@ import { NotificationsBell } from "@/components/notifications-bell";
 import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-provider";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { MobileSidebar } from "@/components/lists/mobile-sidebar";
+import { exitCard, restoreCard } from "@/components/motion/card-motion";
 import { useLingering } from "@/components/motion/use-presence";
 import { setSidebarCollapsed } from "@/lib/sidebar";
 import { pageFrame } from "@/components/app-shell";
@@ -184,9 +185,14 @@ export function ListDetail({ listId }: { listId: string }) {
 
   const removeItem = useMutation({
     mutationFn: (id: string) => deleteItem(id),
-    onSuccess: async () => {
+    onSuccess: async (_result, id) => {
       setPendingDelete(null);
+      // The card fades out first; the refresh then removes it and its neighbours close the gap.
+      await exitCard(id);
       await refreshBoard();
+      // Still listed (the refresh failed): show it again.
+      const fresh = queryClient.getQueryData<ListSnapshot>(["list", listId]);
+      if (fresh?.items.some((item) => item.id === id)) restoreCard(id);
     },
     onError: (reason) =>
       setError(reason instanceof ApiError ? reason.message : "Não foi possível excluir."),
