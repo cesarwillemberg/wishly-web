@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { addMember, api, ownerWithList, registerUser, shareList } from "./support/api";
-import { fitsHorizontally, loginQuick, noHorizontalOverflow, ready } from "./support/ui";
+import { addMember, api, ownerWithList, registerUser, seedItems, shareList } from "./support/api";
+import { fitsHorizontally, loginQuick, noHorizontalOverflow, ready, settled } from "./support/ui";
 
 const THEMES = [
   { name: "light", dark: false, background: "rgb(243, 238, 230)" },
@@ -127,4 +127,36 @@ test("a long list name and long item names do not push the page sideways", async
     await expect(page.locator("body")).toContainText("Lista com um nome muito");
     await noHorizontalOverflow(page);
   }
+});
+
+test("a card still reading the store does not make the page scroll", async ({ page }) => {
+  const { owner, list } = await ownerWithList("rolagem");
+  // Enough cards before it that the pending one sits below the fold on every screen size.
+  seedItems(
+    list.id,
+    [
+      ...Array.from({ length: 6 }, (_, index) => ({ name: `Item pronto ${index + 1}`, price: 10 })),
+      { name: "Buscando nome…", price: null, status: "pending" },
+    ],
+    owner,
+  );
+  await loginQuick(page, owner);
+  await page.goto(`/list/${list.id}`);
+
+  const card = page.locator("article").filter({ hasText: "Buscando informações…" });
+  await expect(card).toHaveAttribute("aria-busy", "true");
+  await ready(page.getByRole("button", { name: "Avisos" }));
+  await settled(page);
+
+  // Regression: the card's screen-reader-only text is absolutely positioned; with no positioned
+  // ancestor it was placed against the document and grew it below the fixed-height list page.
+  const height = await page.evaluate(() => ({
+    scroll: document.scrollingElement!.scrollHeight,
+    viewport: window.innerHeight,
+  }));
+  expect(height.scroll, "the document must not be taller than the screen").toBeLessThanOrEqual(
+    height.viewport,
+  );
+  await page.evaluate(() => window.scrollTo(0, 9999));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
