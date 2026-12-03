@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, api, ownerWithList, registerUser, seedNotification } from "./support/api";
+import {
+  PASSWORD,
+  api,
+  lastCode,
+  mails,
+  newCpf,
+  ownerWithList,
+  registerLegacyUser,
+  registerUser,
+  seedNotification,
+} from "./support/api";
 import { loginQuick, ready } from "./support/ui";
 
 type Me = {
@@ -108,7 +118,7 @@ test("changing the password keeps this session and ends the old password", async
   await page.locator("#settings-password-current").fill(PASSWORD);
   await page.locator("#settings-password-next").fill("curta");
   await page.getByRole("button", { name: "Trocar senha" }).click();
-  await expect(page.getByText("A senha precisa ter pelo menos 8 caracteres.")).toBeVisible();
+  await expect(page.getByText("A senha precisa ter pelo menos 10 caracteres.")).toBeVisible();
 
   await page.locator("#settings-password-next").fill(newPassword);
   await page.getByRole("button", { name: "Trocar senha" }).click();
@@ -128,7 +138,9 @@ test("changing the password keeps this session and ends the old password", async
   expect(newLogin.status).toBe(200);
 });
 
-test("changing the e-mail needs the current password and moves the account", async ({ page }) => {
+test("changing the e-mail needs the password and a code, and warns the old address", async ({
+  page,
+}) => {
   const user = await registerUser("email");
   await loginQuick(page, user);
   await page.goto("/configuracoes");
@@ -139,9 +151,22 @@ test("changing the e-mail needs the current password and moves the account", asy
   await page.locator("#settings-email-password").fill("errada-123");
   await page.getByRole("button", { name: "Trocar e-mail" }).click();
   await expect(page.getByText("Senha atual incorreta.")).toBeVisible();
+  await expect(page).toHaveURL(/\/configuracoes$/);
 
   await page.locator("#settings-email-password").fill(PASSWORD);
   await page.getByRole("button", { name: "Trocar e-mail" }).click();
+  await expect(page.getByText(/O e-mail só muda depois de confirmar/)).toBeVisible();
+  // Until the code is typed the account still belongs to the old address.
+  expect((await me(user.token)).email).toBe(user.email);
+  expect(
+    (await api(null, "POST", "/api/auth/login", { email: user.email, password: PASSWORD })).status,
+  ).toBe(200);
+
+  const code = page.getByLabel("Código de 6 números");
+  await ready(code);
+  await code.fill("000000");
+  await expect(page.getByText(/Código incorreto/)).toBeVisible();
+  await code.fill(lastCode(next, "email_change-code"));
   await expect(page.getByText("E-mail atualizado.")).toBeVisible();
 
   await page.reload();
@@ -152,8 +177,69 @@ test("changing the e-mail needs the current password and moves the account", asy
   expect(
     (await api(null, "POST", "/api/auth/login", { email: user.email, password: PASSWORD })).status,
   ).toBe(401);
+  const notice = mails(user.email, "email-changed");
+  expect(notice).toHaveLength(1);
+  expect(notice[0]!.text).toContain(next);
 });
 
+test("an account from before the sign-up asks for CPF and address is told what is missing", async ({
+  page,
+}) => {
+  const user = await registerLegacyUser("antiga", "Ana Antiga");
+  await loginQuick(page, user);
+  await page.goto("/configuracoes");
+  const notice = page.getByRole("status").filter({ hasText: "Complete seu cadastro" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("nome completo, data de nascimento, gênero, CPF e endereço");
+
+  // Personal data.
+  await ready(page.locator("#settings-fullName"));
+  await page.locator("#settings-fullName").fill("Ana Maria Antiga");
+  await page.locator("#settings-birthDate").fill("1985-02-03");
+  await page.locator("#settings-gender").selectOption("outro");
+  await page.getByRole("button", { name: "Salvar dados" }).click();
+  await expect(page.getByText("Dados pessoais atualizados.")).toBeVisible();
+
+  // The CPF needs the password, and a wrong one is a form error, not a sign-out.
+  const cpf = newCpf();
+  await page.locator("#settings-cpf").fill(cpf);
+  await page.locator("#settings-cpf-password").fill("errada-123");
+  await page.getByRole("button", { name: "Salvar CPF" }).click();
+  await expect(page.getByText("Senha atual incorreta.")).toBeVisible();
+  await expect(page).toHaveURL(/\/configuracoes$/);
+  await page.locator("#settings-cpf-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Salvar CPF" }).click();
+  await expect(page.getByText("CPF atualizado.")).toBeVisible();
+  // Only the masked number is ever shown, and the full one is nowhere on the page.
+  await expect(page.getByText(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`)).toBeVisible();
+  expect(await page.content()).not.toContain(cpf);
+
+  // Address, filled from the CEP.
+  await page.locator("#settings-address-postalCode").fill("01001000");
+  await expect(page.locator("#settings-address-street")).toHaveValue("Praça da Sé");
+  await page.locator("#settings-address-number").fill("100");
+  await page.getByRole("button", { name: "Salvar endereço" }).click();
+  await expect(page.getByText("Endereço atualizado.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Complete seu cadastro")).toHaveCount(0);
+  await expect(page.locator("#settings-fullName")).toHaveValue("Ana Maria Antiga");
+  await expect(page.locator("#settings-address-city")).toHaveValue("São Paulo");
+  const profile = await api<{ cpf_masked: string }>(user.token, "GET", "/api/me/profile");
+  expect(profile.data.cpf_masked).toBe(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
+  expect(JSON.stringify(profile.data)).not.toContain(cpf);
+});
+
+test("a complete account sees no notice and keeps its sign-up data", async ({ page }) => {
+  const user = await registerUser("completa", "Clara Completa");
+  await loginQuick(page, user);
+  await page.goto("/configuracoes");
+  await expect(page.locator("#settings-fullName")).toHaveValue("Clara Completa Teste");
+  await expect(page.locator("#settings-birthDate")).toHaveValue("1990-05-17");
+  await expect(page.locator("#settings-address-street")).toHaveValue("Praça da Sé");
+  await expect(page.getByText("Complete seu cadastro")).toHaveCount(0);
+  await expect(page.getByText(/^\*\*\*\.\d{3}\.\d{3}-\*\*$/)).toBeVisible();
+});
 test("the e-mail price alert switch is saved", async ({ page }) => {
   const user = await registerUser("alerta");
   await loginQuick(page, user);

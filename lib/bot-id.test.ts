@@ -8,6 +8,15 @@ test("login, registration and anonymous reservations are protected", () => {
   assert.equal(isBotProtected("POST", "/api/public/share/AbC_123-xyz/items/42/reservation"), true);
 });
 
+test("the routes that send an e-mail or look up a CEP are protected too", () => {
+  assert.equal(isBotProtected("POST", "/api/auth/password/forgot"), true);
+  assert.equal(isBotProtected("POST", "/api/auth/verify/resend"), true);
+  assert.equal(isBotProtected("GET", "/api/cep/01001000"), true);
+  // Typing the code and the reset itself are limited by the API, and a bot check there would only lock people out.
+  assert.equal(isBotProtected("POST", "/api/auth/verify"), false);
+  assert.equal(isBotProtected("POST", "/api/auth/password/reset"), false);
+});
+
 test("reads, releases and other auth routes are not", () => {
   assert.equal(isBotProtected("GET", "/api/auth/login"), false);
   assert.equal(isBotProtected("POST", "/api/auth/logout"), false);

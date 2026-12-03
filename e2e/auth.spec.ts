@@ -1,20 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, registerUser, unique } from "./support/api";
+import { PASSWORD, registerUser } from "./support/api";
 import { WEB_URL } from "./support/env";
 import { loginThroughForm, ready } from "./support/ui";
 
-test("creating an account lands on the lists, and signing out and back in works", async ({
-  page,
-}) => {
-  const email = `${unique("nova")}@example.com`;
+test("signing in, signing out and signing back in works", async ({ page }) => {
+  const user = await registerUser("entra");
   await page.goto("/entrar");
   await ready(page.getByLabel("E-mail"));
-  await page.getByRole("button", { name: "Não tem conta? Criar conta" }).click();
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("E-mail").fill(user.email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
-
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
 
   await page.getByRole("button", { name: "Conta" }).click();
@@ -22,12 +18,102 @@ test("creating an account lands on the lists, and signing out and back in works"
   await expect(page).toHaveURL(/\/entrar/);
 
   await ready(page.getByLabel("E-mail"));
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("E-mail").fill(user.email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
 });
 
+test("the sign-in form offers the links and the show/hide button", async ({ page }) => {
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  const password = page.getByLabel("Senha", { exact: true });
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Ocultar senha" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  await expect(page.getByLabel("Manter conectado")).not.toBeChecked();
+  await expect(page.getByRole("link", { name: "Esqueci minha senha" })).toHaveAttribute(
+    "href",
+    "/esqueci-senha",
+  );
+  await expect(page.getByRole("link", { name: "Criar uma conta" })).toHaveAttribute(
+    "href",
+    "/cadastro",
+  );
+});
+
+test("empty fields are named before anything is sent", async ({ page }) => {
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("Informe um e-mail válido.")).toBeVisible();
+  await page.getByLabel("E-mail").fill("ana@example.com");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("Informe a senha.")).toBeVisible();
+});
+
+test("without 'Manter conectado' the session ends with the browser, with it lasts a month", async ({
+  page,
+}) => {
+  const user = await registerUser("manter-conectado");
+  const session = async () =>
+    (await page.context().cookies()).find((cookie) => cookie.name === "wishly_session");
+
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  await page.getByLabel("E-mail").fill(user.email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
+  expect((await session())?.expires).toBe(-1); // a session cookie
+
+  await page.context().clearCookies();
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  await page.getByLabel("E-mail").fill(user.email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Manter conectado").check();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Suas listas" })).toBeVisible();
+  const days = (((await session())?.expires ?? 0) - Date.now() / 1000) / 86_400;
+  expect(days).toBeGreaterThan(25);
+  expect(days).toBeLessThan(31);
+});
+
+test("ten wrong passwords pause the address with a friendly message", async ({ page }) => {
+  const user = await registerUser("bloqueio");
+  for (let tried = 0; tried < 10; tried += 1) {
+    const wrong = await page.request.post("/api/auth/login", {
+      data: { email: user.email, password: "senha-errada-123" },
+    });
+    expect(wrong.status()).toBe(401);
+  }
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  await page.getByLabel("E-mail").fill(user.email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Muitas tentativas de entrar" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar/);
+});
+
+test("a connection error is explained and the form stays usable", async ({ page }) => {
+  await page.route("**/api/auth/login", (route) => route.abort());
+  await page.goto("/entrar");
+  await ready(page.getByLabel("E-mail"));
+  await page.getByLabel("E-mail").fill("ana@example.com");
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Não foi possível falar com o servidor" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
+});
 test("a wrong password shows the API message and stays on the form", async ({ page }) => {
   const user = await registerUser("senha");
   await page.goto("/entrar");

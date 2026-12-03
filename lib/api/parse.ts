@@ -8,6 +8,9 @@ export type ApiUser = {
   avatarAt: string | null;
   emailPriceAlerts: boolean;
   createdAt: string | null;
+  emailVerified: boolean;
+  profileComplete: boolean;
+  pendingEmail: string | null;
 };
 
 export type SessionUser = {
@@ -18,6 +21,11 @@ export type SessionUser = {
   hasAvatar: boolean;
   avatarAt: string | null;
   emailPriceAlerts: boolean;
+  emailVerified: boolean;
+  /** False for an account made before the sign-up asked for CPF and address. */
+  profileComplete: boolean;
+  /** An address waiting for its confirmation code; the account still uses `email`. */
+  pendingEmail: string | null;
 };
 
 export function cleanEmail(value: string): string | null {
@@ -48,6 +56,9 @@ export function toSessionUser(user: ApiUser): SessionUser {
     hasAvatar: user.hasAvatar,
     avatarAt: user.avatarAt,
     emailPriceAlerts: user.emailPriceAlerts,
+    emailVerified: user.emailVerified,
+    profileComplete: user.profileComplete,
+    pendingEmail: user.pendingEmail,
   };
 }
 
@@ -67,6 +78,33 @@ export function parseUser(value: unknown): ApiUser | null {
     avatarAt: stringOrNull(record.avatar_at),
     emailPriceAlerts: record.email_price_alerts !== false,
     createdAt: stringOrNull(record.created_at),
+    // An API from before these fields existed counts as confirmed and complete, so nobody is nagged.
+    emailVerified: record.email_verified !== false,
+    profileComplete: record.profile_complete !== false,
+    pendingEmail: stringOrNull(record.pending_email),
+  };
+}
+
+/** An account that has to type its e-mail code: the answer to a sign-up, and to a sign-in that was refused. */
+export type PendingConfirmation = {
+  token: string;
+  email: string;
+  maskedEmail: string;
+  resendAfter: number;
+  emailSent: boolean;
+};
+
+export function parsePending(value: unknown): PendingConfirmation | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.pending_token !== "string" || !record.pending_token) return null;
+  if (typeof record.email !== "string") return null;
+  return {
+    token: record.pending_token,
+    email: record.email,
+    maskedEmail: typeof record.masked_email === "string" ? record.masked_email : record.email,
+    resendAfter: typeof record.resend_after === "number" ? record.resend_after : 0,
+    emailSent: record.email_sent !== false,
   };
 }
 

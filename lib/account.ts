@@ -1,4 +1,5 @@
-import { cleanEmail, passwordError } from "./api/parse.ts";
+import { cleanEmail } from "./api/parse.ts";
+import { newPasswordError } from "./password-policy.ts";
 
 export const DISPLAY_NAME_MAX = 80;
 
@@ -27,10 +28,9 @@ export function emailChangeError(
 
 export function passwordChangeError(currentPassword: string, nextPassword: string): string | null {
   if (!currentPassword) return "Informe a senha atual.";
-  const invalid = passwordError(nextPassword);
-  if (invalid) return invalid;
+  // The same check as the API, which refuses the current password before judging the new one.
   if (nextPassword === currentPassword) return "Escolha uma senha diferente da atual.";
-  return null;
+  return newPasswordError(nextPassword);
 }
 
 /** Photo address through the authenticated BFF; `avatarAt` busts the cache when the photo changes. */

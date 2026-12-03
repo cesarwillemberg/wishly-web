@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 
-import { API_DIR, API_PYTHON, API_URL, SEED_SCRIPT, apiEnv } from "./env";
+import { PRIVACY_VERSION, TERMS_VERSION } from "../../lib/legal.ts";
+import { API_DIR, API_PYTHON, API_URL, OUTBOX_DIR, SEED_SCRIPT, apiEnv } from "./env";
 
 export const PASSWORD = "SenhaForte123!";
 
@@ -45,20 +48,145 @@ export async function api<T = unknown>(
   return { status: response.status, data: data as T };
 }
 
+export type Mail = { to: string; kind: string; subject: string; text: string; html: string };
+
+/** The e-mails the API wrote instead of sending (WISHLY_MAIL_OUTBOX), oldest first. */
+export function mails(to?: string, kind?: string): Mail[] {
+  let files: string[];
+  try {
+    files = readdirSync(OUTBOX_DIR)
+      .filter((name) => name.endsWith(".json"))
+      .sort();
+  } catch {
+    return [];
+  }
+  return files
+    .map((name) => JSON.parse(readFileSync(path.join(OUTBOX_DIR, name), "utf8")) as Mail)
+    .filter((mail) => (!to || mail.to === to) && (!kind || mail.kind === kind));
+}
+
+export function lastCode(to: string, kind = "signup-code"): string {
+  const sent = mails(to, kind);
+  const match = /Seu código: (\d{6})/.exec(sent.at(-1)?.text ?? "");
+  if (!match) throw new Error(`no ${kind} mail for ${to}`);
+  return match[1]!;
+}
+
+export function lastLink(to: string, kind = "password-reset"): string {
+  const match = /https?:\/\/\S+/.exec(mails(to, kind).at(-1)?.text ?? "");
+  if (!match) throw new Error(`no ${kind} mail for ${to}`);
+  return match[0];
+}
+
+/** A random CPF with valid check digits, so every test account has its own. */
+export function newCpf(): string {
+  const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  for (const size of [9, 10]) {
+    const total = digits.reduce((sum, digit, index) => sum + digit * (size + 1 - index), 0);
+    digits.push(((total * 10) % 11) % 10);
+  }
+  const cpf = digits.join("");
+  return cpf === cpf[0]!.repeat(11) ? newCpf() : cpf;
+}
+
+/** The body of a complete Brazilian sign-up, ready for POST /api/auth/register. */
+export function signupBody(
+  email: string,
+  fullName: string,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    email,
+    password: PASSWORD,
+    full_name: fullName,
+    birth_date: "1990-05-17",
+    gender: "feminino",
+    cpf: newCpf(),
+    country: "BR",
+    postal_code: "01001000",
+    state: "SP",
+    city: "São Paulo",
+    district: "Sé",
+    street: "Praça da Sé",
+    number: "100",
+    complement: null,
+    accept_terms: true,
+    accept_privacy: true,
+    terms_version: TERMS_VERSION,
+    privacy_version: PRIVACY_VERSION,
+    ...overrides,
+  };
+}
+
+/** Signs up and confirms, like a person would: the code comes from the e-mail the API wrote. */
 export async function registerUser(label = "pessoa", name?: string): Promise<TestUser> {
   const email = `${unique(label)}@example.com`;
   const displayName = name ?? label;
-  const { status, data } = await api<{ token: string; user: { id: string } }>(
+  const signup = await api<{ pending_token: string }>(
     null,
     "POST",
     "/api/auth/register",
-    { email, password: PASSWORD, name: displayName },
+    signupBody(email, `${displayName} Teste`),
   );
-  if (status !== 201) throw new Error(`register failed: ${status} ${JSON.stringify(data)}`);
-  await api(data.token, "PATCH", "/api/me", { display_name: displayName });
-  return { id: data.user.id, email, name: displayName, token: data.token };
+  if (signup.status !== 201)
+    throw new Error(`register failed: ${signup.status} ${JSON.stringify(signup.data)}`);
+  const verified = await api<{ token: string; user: { id: string } }>(
+    signup.data.pending_token,
+    "POST",
+    "/api/auth/verify",
+    { code: lastCode(email), remember: true },
+  );
+  if (verified.status !== 200)
+    throw new Error(`verify failed: ${verified.status} ${JSON.stringify(verified.data)}`);
+  const { token, user } = verified.data;
+  await api(token, "PATCH", "/api/me", { display_name: displayName });
+  return { id: user.id, email, name: displayName, token };
 }
 
+/** Someone who signed up and has not typed the code yet. */
+export async function signUpPending(label = "pendente", overrides: Record<string, unknown> = {}) {
+  const email = `${unique(label)}@example.com`;
+  const { status, data } = await api<{ pending_token: string }>(
+    null,
+    "POST",
+    "/api/auth/register",
+    signupBody(email, "Pessoa Pendente", overrides),
+  );
+  if (status !== 201) throw new Error(`register failed: ${status} ${JSON.stringify(data)}`);
+  // The token's subject is the account id, which the seeding helpers need.
+  const id = (
+    JSON.parse(Buffer.from(data.pending_token.split(".")[1]!, "base64url").toString()) as {
+      sub: string;
+    }
+  ).sub;
+  return { id, email, pendingToken: data.pending_token };
+}
+
+/** An account from before the sign-up asked for CPF and address: it can sign in, its profile is empty. */
+export async function registerLegacyUser(label = "antiga", name?: string): Promise<TestUser> {
+  const email = `${unique(label)}@example.com`;
+  const displayName = name ?? label;
+  const { id } = seed<{ id: string }>("legacy_user", {
+    email,
+    password: PASSWORD,
+    name: displayName,
+  });
+  const login = await api<{ token: string }>(null, "POST", "/api/auth/login", {
+    email,
+    password: PASSWORD,
+  });
+  if (login.status !== 200) throw new Error(`login failed: ${login.status}`);
+  return { id, email, name: displayName, token: login.data.token };
+}
+
+/** Lets a re-send through at once: the API paces codes one a minute. */
+export function ageCodes(userId: string, seconds = 120) {
+  seed("age_codes", { user_id: userId, seconds });
+}
+
+export function expireCodes(userId: string) {
+  seed("expire_codes", { user_id: userId, expired: new Date(Date.now() - 60_000).toISOString() });
+}
 type ListPayload = {
   id: string;
   name: string;

@@ -1,35 +1,54 @@
-import { NextResponse } from "next/server";
-
 import { registerAccount } from "@/lib/api/auth";
-import { cleanEmail, passwordError } from "@/lib/api/parse";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/cookie";
-import { rejectsCrossSiteJson } from "@/lib/auth/cross-site";
-import { rejectBots } from "@/lib/bot-check";
+import { PENDING_COOKIE, pendingCookieOptions } from "@/lib/auth/cookie";
+import { fail, guardPost, readRecord, reply } from "@/lib/auth/route-helpers";
 import { clientIpHeaders } from "@/lib/client-ip";
+import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
+
+// Only these fields go to the API; anything else the browser sends is dropped.
+const FIELDS = [
+  "email",
+  "password",
+  "full_name",
+  "birth_date",
+  "gender",
+  "cpf",
+  "country",
+  "postal_code",
+  "state",
+  "city",
+  "district",
+  "street",
+  "number",
+  "complement",
+  "accept_terms",
+  "accept_privacy",
+] as const;
 
 export async function POST(request: Request) {
-  if (rejectsCrossSiteJson(request)) {
-    return NextResponse.json({ message: "Pedido recusado." }, { status: 403 });
-  }
-  const botRejection = await rejectBots();
-  if (botRejection) return botRejection;
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ message: "Informe um e-mail válido." }, { status: 400 });
-  }
-  const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
-  const email = typeof record.email === "string" ? cleanEmail(record.email) : null;
-  const password = typeof record.password === "string" ? record.password : "";
-  if (!email) return NextResponse.json({ message: "Informe um e-mail válido." }, { status: 400 });
-  const invalidPassword = passwordError(password);
-  if (invalidPassword) return NextResponse.json({ message: invalidPassword }, { status: 400 });
+  const refused = await guardPost(request, { bots: true });
+  if (refused) return refused;
+  const record = await readRecord(request);
+  if (!record) return fail("Não entendemos esse pedido.", 400);
 
-  const result = await registerAccount(email, password, clientIpHeaders(request));
-  if (!result.ok) return NextResponse.json({ message: result.message }, { status: result.status });
+  const body: Record<string, unknown> = {};
+  for (const field of FIELDS) body[field] = record[field] ?? null;
+  // The versions come from this deploy's own legal pages, so what is accepted is what was shown.
+  body.terms_version = TERMS_VERSION;
+  body.privacy_version = PRIVACY_VERSION;
 
-  const response = NextResponse.json({ user: result.user }, { status: 201 });
-  response.cookies.set(SESSION_COOKIE, result.token, sessionCookieOptions(request));
+  const result = await registerAccount(body, clientIpHeaders(request));
+  if (result.kind === "error") return fail(result.message, result.status);
+
+  const { pending } = result;
+  const response = reply(
+    {
+      next: "/confirmar-email",
+      maskedEmail: pending.maskedEmail,
+      resendAfter: pending.resendAfter,
+      emailSent: pending.emailSent,
+    },
+    201,
+  );
+  response.cookies.set(PENDING_COOKIE, pending.token, pendingCookieOptions(request));
   return response;
 }

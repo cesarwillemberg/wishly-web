@@ -8,8 +8,11 @@ import {
   API_PORT,
   API_PYTHON,
   API_URL,
+  CEP_PORT,
+  CEP_URL,
   DB_FILE,
   ONBOARDING_OFF,
+  OUTBOX_DIR,
   WEB_PORT,
   WEB_URL,
   apiEnv,
@@ -22,6 +25,7 @@ if (!process.env.TEST_WORKER_INDEX && !reuse) {
   mkdirSync(path.dirname(DB_FILE), { recursive: true });
   for (const suffix of ["", "-wal", "-shm", "-journal"])
     rmSync(`${DB_FILE}${suffix}`, { force: true });
+  rmSync(OUTBOX_DIR, { recursive: true, force: true });
 }
 
 const desktop = { width: 1280, height: 720 };
@@ -74,6 +78,13 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "node e2e/support/fake-cep.mjs",
+      env: { E2E_CEP_PORT: String(CEP_PORT) },
+      url: `${CEP_URL}/health`,
+      reuseExistingServer: reuse,
+      timeout: 30_000,
+    },
+    {
       command: `"${API_PYTHON}" -m uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: API_DIR,
       env: apiEnv(),
@@ -83,7 +94,11 @@ export default defineConfig({
     },
     {
       command: `npm run build && npx next start --hostname 127.0.0.1 --port ${WEB_PORT}`,
-      env: { API_BASE_URL: API_URL },
+      env: {
+        API_BASE_URL: API_URL,
+        CEP_VIACEP_URL: `${CEP_URL}/ws`,
+        CEP_BRASILAPI_URL: `${CEP_URL}/brasilapi`,
+      },
       url: `${WEB_URL}/entrar`,
       reuseExistingServer: reuse,
       timeout: 420_000,

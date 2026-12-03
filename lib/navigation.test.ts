@@ -37,6 +37,11 @@ test("only allows same-site next paths", () => {
   assert.equal(safeNextPath("//evil.example"), "/");
   assert.equal(safeNextPath("https://evil.example"), "/");
   assert.equal(safeNextPath("/entrar"), "/");
+  for (const page of ["/cadastro", "/confirmar-email", "/esqueci-senha", "/redefinir-senha"]) {
+    assert.equal(safeNextPath(page), "/");
+    assert.equal(safeNextPath(`${page}?next=%2F`), "/");
+  }
+  assert.equal(safeNextPath("/cadastros-de-presentes"), "/cadastros-de-presentes");
   assert.equal(safeNextPath("/api/auth/logout"), "/");
   assert.equal(safeNextPath("/list/../entrar"), "/");
   assert.equal(safeNextPath("/\t/evil.example"), "/");

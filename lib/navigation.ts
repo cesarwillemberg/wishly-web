@@ -13,6 +13,14 @@ export function pathFromLegacyHash(hash: string): string | null {
   return `${path}${query}`;
 }
 
+const AUTH_PATHS = [
+  "/entrar",
+  "/cadastro",
+  "/confirmar-email",
+  "/esqueci-senha",
+  "/redefinir-senha",
+];
+
 /** Keeps post-login redirects inside this site. */
 export function safeNextPath(value: string | null | undefined): string {
   if (!value) return "/";
@@ -21,7 +29,9 @@ export function safeNextPath(value: string | null | undefined): string {
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
   const path = value.split("?")[0] ?? "";
   if (path.includes("..")) return "/";
-  if (path.startsWith("/entrar") || path.startsWith("/api")) return "/";
+  if (path.startsWith("/api")) return "/";
+  // Sending someone back to a sign-in page after signing in would loop.
+  if (AUTH_PATHS.some((auth) => path === auth || path.startsWith(`${auth}/`))) return "/";
   return value;
 }
 

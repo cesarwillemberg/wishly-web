@@ -36,7 +36,15 @@ test("changing the password needs the current one and a different valid new one"
   assert.equal(passwordChangeError("", "nova-senha-1"), "Informe a senha atual.");
   assert.equal(
     passwordChangeError("atual-123", "curta"),
-    "A senha precisa ter pelo menos 8 caracteres.",
+    "A senha precisa ter pelo menos 10 caracteres.",
+  );
+  assert.equal(
+    passwordChangeError("atual-123", "senha12345"),
+    "Essa senha é muito comum. Escolha outra.",
+  );
+  assert.equal(
+    passwordChangeError("atual-123", "somente-letras"),
+    "Use letras e números na senha.",
   );
   assert.equal(
     passwordChangeError("atual-123", "atual-123"),
@@ -66,7 +74,12 @@ test("the session user keeps the photo and the alert preference", () => {
     avatarAt: "v1",
     emailPriceAlerts: false,
     createdAt: null,
+    emailVerified: true,
+    profileComplete: false,
+    pendingEmail: "nova@example.com",
   });
+  assert.equal(user.profileComplete, false);
+  assert.equal(user.pendingEmail, "nova@example.com");
   assert.equal(user.hasAvatar, true);
   assert.equal(user.avatarAt, "v1");
   assert.equal(user.emailPriceAlerts, false);
@@ -75,11 +88,16 @@ test("the session user keeps the photo and the alert preference", () => {
 test("the browser may edit the profile and photo, but never the credentials", () => {
   assert.equal(allowedBackendPath(["me"]), "me");
   assert.equal(allowedBackendPath(["me", "avatar"]), "me/avatar");
+  assert.equal(allowedBackendPath(["me", "profile"]), "me/profile");
+  assert.equal(allowedBackendPath(["me", "address"]), "me/address");
   assert.equal(allowedBackendPath(["users", "u1", "avatar"]), "users/u1/avatar");
   // E-mail and password changes return a new JWT, so they only run in dedicated route handlers.
   assert.equal(allowedBackendPath(["me", "email"]), null);
   assert.equal(allowedBackendPath(["me", "password"]), null);
+  assert.equal(allowedBackendPath(["me", "email", "confirm"]), null);
   assert.equal(allowedBackendPath(["auth", "me"]), null);
+  assert.equal(allowedBackendPath(["auth", "verify"]), null);
+  assert.equal(allowedBackendPath(["auth", "password", "reset"]), null);
 });
 
 test("members keep the photo fields so the list of people can show faces", () => {

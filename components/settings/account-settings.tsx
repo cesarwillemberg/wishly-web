@@ -9,49 +9,26 @@ import { useLingering } from "@/components/motion/use-presence";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { DialogSkeleton } from "@/components/ui/dialog-skeleton";
+import { PasswordStrength } from "@/components/auth/password-strength";
 import { Input } from "@/components/ui/input";
-import { avatarSrc, cleanDisplayName, emailChangeError, passwordChangeError } from "@/lib/account";
-import {
-  ApiError,
-  changeEmail,
-  changePassword,
-  deleteAvatar,
-  updateProfile,
-  uploadAvatar,
-} from "@/lib/client-api";
+import { PasswordInput } from "@/components/ui/password-input";
+import { avatarSrc, cleanDisplayName, passwordChangeError } from "@/lib/account";
+import { changePassword, deleteAvatar, updateProfile, uploadAvatar } from "@/lib/client-api";
 import { PHOTO_PICK_MAX_BYTES, PHOTO_TYPES } from "@/lib/crop-image";
+
+import {
+  AddressSection,
+  CompleteProfileNotice,
+  ContactSection,
+  PersonalDataSection,
+} from "./profile-sections";
+import { Section, StatusLine, errorText, type Status } from "./section";
 
 // The cropper (and react-easy-crop) is only needed once a photo has been picked.
 const AvatarCropper = dynamic(
   () => import("@/components/settings/avatar-cropper").then((module) => module.AvatarCropper),
   { loading: () => <DialogSkeleton title="Carregando o recorte da foto" rows={1} /> },
 );
-
-type Status = { kind: "ok" | "error"; text: string } | null;
-
-function errorText(reason: unknown, fallback: string): string {
-  return reason instanceof ApiError ? reason.message : fallback;
-}
-
-function StatusLine({ status }: { status: Status }) {
-  return (
-    <p
-      className={`mt-2 min-h-6 text-sm ${status?.kind === "error" ? "text-danger" : "text-forest"}`}
-      role={status?.kind === "error" ? "alert" : "status"}
-    >
-      {status?.text}
-    </p>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="font-display text-xl font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
@@ -70,6 +47,7 @@ export function AccountSettings() {
 
   return (
     <>
+      <CompleteProfileNotice />
       <PhotoSection
         name={user.name}
         src={avatarSrc({ id: user.id, hasAvatar: user.hasAvatar, avatarAt: user.avatarAt })}
@@ -81,8 +59,10 @@ export function AccountSettings() {
         placeholder={user.email.split("@")[0] ?? ""}
         onChanged={() => router.refresh()}
       />
-      <EmailSection current={user.email} onChanged={() => router.refresh()} />
-      <PasswordSection />
+      <PersonalDataSection />
+      <ContactSection />
+      <AddressSection />
+      <PasswordSection email={user.email} />
       <AlertsSection initial={user.emailPriceAlerts} />
     </>
   );
@@ -225,7 +205,7 @@ function NameSection({
   }
 
   return (
-    <Section title="Nome">
+    <Section title="Nome de exibição">
       <form onSubmit={(event) => void submit(event)} noValidate>
         <Field label="Como você aparece para as outras pessoas" id="settings-name">
           <Input
@@ -246,66 +226,7 @@ function NameSection({
   );
 }
 
-function EmailSection({ current, onChanged }: { current: string; onChanged: () => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<Status>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const invalid = emailChangeError(current, email, password);
-    if (invalid) {
-      setStatus({ kind: "error", text: invalid });
-      return;
-    }
-    setBusy(true);
-    setStatus(null);
-    try {
-      await changeEmail(email, password);
-      setEmail("");
-      setPassword("");
-      setStatus({ kind: "ok", text: "E-mail atualizado." });
-      onChanged();
-    } catch (reason) {
-      setStatus({ kind: "error", text: errorText(reason, "Não foi possível trocar o e-mail.") });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Section title="E-mail">
-      <p className="mt-3 text-muted">{current}</p>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <Field label="Novo e-mail" id="settings-email">
-          <Input
-            id="settings-email"
-            type="email"
-            value={email}
-            autoComplete="email"
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </Field>
-        <Field label="Senha atual" id="settings-email-password">
-          <Input
-            id="settings-email-password"
-            type="password"
-            value={password}
-            autoComplete="current-password"
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </Field>
-        <StatusLine status={status} />
-        <Button type="submit" size="sm" disabled={busy}>
-          {busy ? "Salvando…" : "Trocar e-mail"}
-        </Button>
-      </form>
-    </Section>
-  );
-}
-
-function PasswordSection() {
+function PasswordSection({ email }: { email: string }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -336,26 +257,25 @@ function PasswordSection() {
   }
 
   return (
-    <Section title="Senha">
+    <Section title="Segurança da conta" id="seguranca">
       <form onSubmit={(event) => void submit(event)} noValidate>
         <Field label="Senha atual" id="settings-password-current">
-          <Input
+          <PasswordInput
             id="settings-password-current"
-            type="password"
             value={current}
             autoComplete="current-password"
             onChange={(event) => setCurrent(event.target.value)}
           />
         </Field>
-        <Field label="Nova senha (mínimo de 8 caracteres)" id="settings-password-next">
-          <Input
+        <Field label="Nova senha (mínimo de 10 caracteres)" id="settings-password-next">
+          <PasswordInput
             id="settings-password-next"
-            type="password"
             value={next}
             autoComplete="new-password"
             onChange={(event) => setNext(event.target.value)}
           />
         </Field>
+        <PasswordStrength id="settings-password-strength" password={next} email={email} name="" />
         <StatusLine status={status} />
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? "Salvando…" : "Trocar senha"}
