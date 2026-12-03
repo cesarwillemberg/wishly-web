@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, PanelLeftOpen, Plus, Settings2, Tags, Users } from "lucide-react";
+import { Menu, PackageOpen, PanelLeftOpen, Plus, Settings2, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -480,9 +480,18 @@ export function ListDetail({ listId }: { listId: string }) {
             />
           ) : null}
           {snapshot.data && items.length === 0 ? (
-            <p className="rounded-3xl bg-cream p-5 text-muted">
-              Nenhum item ainda. {canEdit ? "Cole o link de um produto para começar." : ""}
-            </p>
+            <div className="mt-6 flex flex-col items-center gap-3 rounded-3xl bg-cream px-6 py-10 text-center">
+              <span
+                aria-hidden="true"
+                className="flex size-14 items-center justify-center rounded-full bg-paper text-muted"
+              >
+                <PackageOpen className="size-7" strokeWidth={1.5} />
+              </span>
+              <p className="font-semibold">Nenhum item ainda</p>
+              {canEdit ? (
+                <p className="max-w-sm text-muted">Cole o link de um produto para começar.</p>
+              ) : null}
+            </div>
           ) : null}
           {snapshot.data && items.length > 0 ? (
             <ItemGroups
