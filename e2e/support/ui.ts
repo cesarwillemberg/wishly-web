@@ -42,6 +42,18 @@ export async function fitsHorizontally(page: Page, selector: ReturnType<Page["lo
 }
 
 /**
+ * Waits until every animation has finished (components/motion marks running ones with
+ * `data-animating`). Call it before measuring with `boundingBox()`, which includes transforms.
+ */
+export async function settled(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector("[data-animating]") === null), {
+      message: "waiting for animations to finish",
+    })
+    .toBe(true);
+}
+
+/**
  * Waits until React has attached to the element. The page is server-rendered, so a field can be
  * filled and a button clicked before any handler exists; the browser then submits the form natively
  * and the app never sees it. Real people are slower than that; tests are not.

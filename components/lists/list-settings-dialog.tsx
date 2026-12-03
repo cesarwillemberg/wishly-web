@@ -58,10 +58,14 @@ function Switch({
 
 export function ListSettingsDialog({
   list,
+  open = true,
   onClose,
   onSaved,
+  onExited,
 }: {
   list: WishList;
+  open?: boolean;
+  onExited?: () => void;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
@@ -112,7 +116,12 @@ export function ListSettingsDialog({
   }
 
   return (
-    <Modal open title="Ajustes da lista" onClose={busy ? () => {} : onClose}>
+    <Modal
+      open={open}
+      title="Ajustes da lista"
+      onClose={busy ? () => {} : onClose}
+      onExited={onExited}
+    >
       <h2 className="font-display text-2xl font-semibold">Ajustes da lista</h2>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <label htmlFor="list-name" className="mt-4 mb-1 block text-sm font-semibold text-muted">

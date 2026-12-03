@@ -29,8 +29,10 @@ export function CategoryManager({
   categories,
   onClose,
   onChanged,
+  onExited,
 }: {
   open: boolean;
+  onExited?: () => void;
   listId: string;
   categories: WishCategory[];
   onClose: () => void;
@@ -129,7 +131,7 @@ export function CategoryManager({
   const label = "mb-1 mt-3 block text-sm font-bold text-ink";
 
   return (
-    <Modal open={open} title="Categorias" onClose={onClose}>
+    <Modal open={open} title="Categorias" onClose={onClose} onExited={onExited}>
       <h2 className="font-display text-2xl font-semibold">Categorias</h2>
       <form className="mt-2" onSubmit={(event) => void create(event)}>
         <label className={label} htmlFor="category-new-name">

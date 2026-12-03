@@ -10,10 +10,14 @@ import { cropToAvatar, type PixelArea } from "@/lib/crop-image";
 /** Square crop for the profile photo. The parent mounts it only while a file is chosen. */
 export function AvatarCropper({
   file,
+  open = true,
   onCancel,
   onSave,
+  onExited,
 }: {
   file: File;
+  open?: boolean;
+  onExited?: () => void;
   onCancel: () => void;
   onSave: (photo: Blob) => Promise<void>;
 }) {
@@ -45,7 +49,12 @@ export function AvatarCropper({
   }
 
   return (
-    <Modal open title="Recortar foto" onClose={busy ? () => {} : onCancel}>
+    <Modal
+      open={open}
+      title="Recortar foto"
+      onClose={busy ? () => {} : onCancel}
+      onExited={onExited}
+    >
       <h2 className="font-display text-2xl font-semibold">Recortar foto</h2>
       <div className="relative mt-4 h-72 w-full overflow-hidden rounded-2xl bg-surface">
         {src ? (

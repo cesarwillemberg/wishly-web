@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
+import { useSlidePanel } from "@/components/motion/slide-panel";
+import { usePresence } from "@/components/motion/use-presence";
 import { lockPageScroll } from "@/components/ui/modal";
-
-/** Keep in step with the `drawer-out` duration in globals.css. */
-const EXIT_MS = 200;
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -29,8 +28,9 @@ export function Drawer({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const [present, setPresent] = useState(open);
-  if (open && !present) setPresent(true);
+  const [present, done] = usePresence(open);
+  const root = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   // Callers pass a new onClose on every render; a ref keeps one listener for as long as it is open.
   const onCloseRef = useRef(onClose);
@@ -38,14 +38,11 @@ export function Drawer({
     onCloseRef.current = onClose;
   });
 
-  useEffect(() => {
-    if (open || !present) return;
-    const timer = setTimeout(() => setPresent(false), EXIT_MS);
-    return () => clearTimeout(timer);
-  }, [open, present]);
+  useSlidePanel({ open, present, done, side: "right", root, panel, backdrop });
 
+  // The page scrolls again, and focus goes back to the opener, as soon as the exit starts.
   useEffect(() => {
-    if (!present) return;
+    if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const unlock = lockPageScroll();
     panel.current?.focus({ preventScroll: true });
@@ -53,13 +50,16 @@ export function Drawer({
       unlock();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [present]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       // A confirmation dialog opened from the panel gets the first Escape.
-      if (event.key === "Escape" && !document.querySelector("[data-modal-root]")) {
+      if (
+        event.key === "Escape" &&
+        !document.querySelector('[data-modal-root]:not([data-state="closed"])')
+      ) {
         onCloseRef.current();
       }
     };
@@ -86,11 +86,19 @@ export function Drawer({
   if (!present) return null;
   const state = open ? "open" : "closed";
   return (
-    <div className="fixed inset-0 z-40" data-drawer-root data-state={state}>
+    <div
+      ref={root}
+      className="fixed inset-0 z-40"
+      data-drawer-root
+      data-state={state}
+      aria-hidden={!open || undefined}
+      inert={!open || undefined}
+    >
       <div
+        ref={backdrop}
         aria-hidden
         data-state={state}
-        className="drawer-backdrop absolute inset-0 bg-[rgb(26_20_16/0.45)]"
+        className="absolute inset-0 bg-[rgb(26_20_16/0.45)]"
         onClick={onClose}
       />
       <aside
@@ -101,7 +109,7 @@ export function Drawer({
         tabIndex={-1}
         data-state={state}
         onKeyDown={keepFocusInside}
-        className="drawer-panel absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden bg-cream pt-[env(safe-area-inset-top)] text-ink shadow-[-12px_0_40px_rgb(0_0_0/0.25)] outline-none sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-l-3xl"
+        className="absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden bg-cream pt-[env(safe-area-inset-top)] text-ink shadow-[-12px_0_40px_rgb(0_0_0/0.25)] outline-none sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-l-3xl"
       >
         {children}
       </aside>

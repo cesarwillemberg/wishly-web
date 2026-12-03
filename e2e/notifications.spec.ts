@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { api, registerUser, seedNotification, type TestUser } from "./support/api";
-import { loginQuick, noHorizontalOverflow, ready } from "./support/ui";
+import { loginQuick, noHorizontalOverflow, ready, settled } from "./support/ui";
 
 /**
  * Notifications: the bell counter, the side panel and the /notificacoes page share one state that the
@@ -94,6 +94,7 @@ test("the side panel opens from the right, lists the newest first and closes thr
     "Mais novo",
     "Mais antigo",
   ]);
+  await settled(page);
   const box = await panel.boundingBox();
   const width = page.viewportSize()!.width;
   expect(box!.x + box!.width).toBeGreaterThanOrEqual(width - 1);
