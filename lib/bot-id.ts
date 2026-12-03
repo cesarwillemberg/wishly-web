@@ -11,6 +11,10 @@
 export const BOT_PROTECTED_ROUTES: { path: string; method: string }[] = [
   { path: "/api/auth/login", method: "POST" },
   { path: "/api/auth/register", method: "POST" },
+  // Each of these sends an e-mail or looks up a document, so a script could otherwise run up the bill.
+  { path: "/api/auth/password/forgot", method: "POST" },
+  { path: "/api/auth/verify/resend", method: "POST" },
+  { path: "/api/cep/*", method: "GET" },
   // Anonymous reservations on a public list: a bot could otherwise reserve every gift.
   { path: "/api/public/share/*/items/*/reservation", method: "POST" },
 ];

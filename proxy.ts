@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { SESSION_COOKIE } from "@/lib/auth/cookie";
+import { PENDING_COOKIE, SESSION_COOKIE } from "@/lib/auth/cookie";
 import { safeNextPath } from "@/lib/navigation";
 
 const PRIVATE = [
@@ -11,6 +11,9 @@ const PRIVATE = [
   /^\/compartilhar(?:\/|$)/,
   /^\/notificacoes(?:\/|$)/,
 ];
+
+// Pages for people who are not signed in: with a session they go on to where they were headed.
+const GUEST_ONLY = [/^\/entrar$/, /^\/cadastro$/, /^\/esqueci-senha$/];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -26,10 +29,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (pathname === "/entrar" && token) {
+  if (
+    token &&
+    (pathname === "/confirmar-email" || GUEST_ONLY.some((pattern) => pattern.test(pathname)))
+  ) {
     return NextResponse.redirect(
       new URL(safeNextPath(request.nextUrl.searchParams.get("next")), request.url),
     );
+  }
+
+  // The code page is for someone who just signed up or tried to sign in with an unconfirmed address.
+  if (pathname === "/confirmar-email" && !request.cookies.get(PENDING_COOKIE)?.value) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/entrar";
+    return NextResponse.redirect(url);
   }
 
   const requestHeaders = new Headers(request.headers);

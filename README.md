@@ -33,6 +33,8 @@ Defina estas variáveis em `.env.local` e em Settings → Environment Variables 
 | `NEXT_PUBLIC_GOOGLE_ADS_ID` | não         | ID do Google Ads, no formato `AW-XXXXXXXX`. Vazio não carrega o script.                                                        |
 | `NEXT_PUBLIC_META_PIXEL_ID` | não         | ID numérico do Meta Pixel. Vazio não carrega o script.                                                                         |
 | `NEXT_PUBLIC_CLARITY_ID`    | não         | ID do projeto no Microsoft Clarity. Vazio não carrega o script.                                                                |
+| `CEP_VIACEP_URL`            | não         | Base do ViaCEP. Padrão: `https://viacep.com.br/ws`. Só o servidor lê; o e2e aponta para um servidor falso.                     |
+| `CEP_BRASILAPI_URL`         | não         | Base da BrasilAPI, usada quando o ViaCEP não acha o CEP ou cai. Padrão: `https://brasilapi.com.br/api/cep/v2`.                 |
 
 Os quatro pixels ficam de fora do HTML inicial. O navegador só pede o JavaScript de cada um depois do primeiro `pointerdown`, `keydown`, `scroll` ou `touchstart`. Não há espera ociosa: sem interação, nenhum desses scripts entra na página. Um ID vazio ou fora do formato do fornecedor também não é injetado.
 
@@ -111,19 +113,34 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 
 ## Rotas
 
-| Caminho                     | Quem entra | Hash antigo do Flutter       |
-| --------------------------- | ---------- | ---------------------------- |
-| `/entrar`                   | público    | —                            |
-| `/`                         | conta      | `#/`                         |
-| `/configuracoes`            | conta      | `#/configuracoes`            |
-| `/list/{id}`                | conta      | `#/list/{id}`                |
-| `/list/{id}/acesso`         | conta      | —                            |
-| `/compartilhar?url=&title=` | conta      | `#/compartilhar?url=&title=` |
-| `/l/{token}`                | público    | `#/l/{token}`                |
-| `/c/{code}`                 | público    | `#/c/{code}`                 |
+| Caminho                     | Quem entra                                  | Hash antigo do Flutter       |
+| --------------------------- | ------------------------------------------- | ---------------------------- |
+| `/entrar`                   | público                                     | —                            |
+| `/cadastro`                 | público                                     | —                            |
+| `/confirmar-email`          | cadastro pendente (cookie `wishly_pending`) | —                            |
+| `/esqueci-senha`            | público                                     | —                            |
+| `/redefinir-senha#t=…`      | público (link do e-mail)                    | —                            |
+| `/termos`, `/privacidade`   | público                                     | —                            |
+| `/`                         | conta                                       | `#/`                         |
+| `/configuracoes`            | conta                                       | `#/configuracoes`            |
+| `/list/{id}`                | conta                                       | `#/list/{id}`                |
+| `/list/{id}/acesso`         | conta                                       | —                            |
+| `/compartilhar?url=&title=` | conta                                       | `#/compartilhar?url=&title=` |
+| `/l/{token}`                | público                                     | `#/l/{token}`                |
+| `/c/{code}`                 | público                                     | `#/c/{code}`                 |
 
 O hash não chega ao servidor. Um script no layout troca `#/…` pelo caminho antes da página assentar. Links `/s/` e `/c/` do Render que ainda mandam para `#/l/` e `#/c/` caem na rota certa.
 
-A sessão é o cookie httpOnly `wishly_session` (`Secure` em HTTPS, `SameSite=Lax`, 30 dias). O JavaScript da página não vê o JWT. Trocar a senha no backend invalida o token pelo `token_version`; a próxima página pede para entrar de novo.
+A sessão é o cookie httpOnly `wishly_session` (`Secure` em HTTPS, `SameSite=Lax`). Com "Manter conectado" ele dura 30 dias; sem, é um cookie de sessão (some ao fechar o navegador) e o token vale 12 horas. O JavaScript da página não vê o JWT. Trocar a senha no backend invalida o token pelo `token_version`; a próxima página pede para entrar de novo.
+
+### Cadastro, confirmação e recuperação
+
+- O cadastro tem três etapas (`components/auth/signup-form.tsx`, regras em `lib/signup.ts`, `lib/cpf.ts`, `lib/cep.ts`, `lib/password-policy.ts`). A API repete todas as regras e decide.
+- O CEP é consultado no servidor (`app/api/cep/[cep]`: ViaCEP, depois BrasilAPI), então a CSP continua em `connect-src 'self'`.
+- Depois do cadastro, ou ao entrar com um e-mail não confirmado, o token de pendência fica no cookie httpOnly `wishly_pending` (1 hora) e só abre `/confirmar-email`.
+- O link de recuperação leva o token depois do `#`, que não chega a servidor nem a `Referer`. A página tira o token do endereço depois de usar.
+- O medidor de força usa zxcvbn-ts com dicionário pt-BR (`lib/zxcvbn.ts`), carregado por `import()` só quando a pessoa digita uma senha.
+- Termos e Política (`lib/legal.ts`, `lib/legal-text.ts`) são um rascunho. Um `[PREENCHER]` que sobrar quebra o build de produção (`VERCEL_ENV=production`). Mudou o texto? Troque a versão aqui e em `wishly-core-api/app/account_rules.py`.
+- O e2e lê os códigos e links nos arquivos que a API grava em `e2e/.tmp/outbox` (`WISHLY_MAIL_OUTBOX`).
 
 O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`), a mesma do app Flutter.

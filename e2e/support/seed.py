@@ -62,11 +62,35 @@ def add_notification(payload: dict) -> dict:
     return {}
 
 
+def create_legacy_user(payload: dict) -> dict:
+    """An account from before the sign-up asked for CPF and address: confirmed, with no profile."""
+    from app.auth import hash_password
+
+    user = db.register_user(payload["email"], hash_password(payload["password"]), profile={"display_name": payload.get("name")})
+    return {"id": user["id"]}
+
+
+def expire_codes(payload: dict) -> dict:
+    """Makes the account's confirmation codes expire at `expired` (an ISO time in the past ends them now)."""
+    with db.connect() as conn:
+        conn.execute("UPDATE email_codes SET expires_at = ? WHERE user_id = ?", (payload["expired"], payload["user_id"]))
+    return {}
+
+def age_codes(payload: dict) -> dict:
+    """Makes the account's codes look `seconds` old, so a re-send is allowed without waiting a minute."""
+    older = (datetime.now(timezone.utc) - timedelta(seconds=payload["seconds"])).isoformat()
+    with db.connect() as conn:
+        conn.execute("UPDATE email_codes SET created_at = ? WHERE user_id = ?", (older, payload["user_id"]))
+    return {}
+
 OPERATIONS = {
     "items": insert_items,
     "update_item": update_item,
     "prices": add_prices,
     "notification": add_notification,
+    "legacy_user": create_legacy_user,
+    "expire_codes": expire_codes,
+    "age_codes": age_codes,
 }
 
 if __name__ == "__main__":

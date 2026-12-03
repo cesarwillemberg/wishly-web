@@ -24,6 +24,7 @@ import {
   type NotificationsState,
 } from "./notifications";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
+import { parseProfile, type Profile } from "./profile";
 import { fetchPublicInvitePreview } from "./public-client-api";
 
 export class ApiError extends Error {
@@ -134,7 +135,7 @@ export function deleteAvatar() {
 
 // E-mail and password changes use dedicated route handlers: the backend issues a new JWT and the
 // server stores it in the httpOnly cookie, so the browser never sees it.
-async function credentialPost(path: string, body: Record<string, string>) {
+async function credentialPost(path: string, body: Record<string, string>): Promise<unknown> {
   const response = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
@@ -144,7 +145,7 @@ async function credentialPost(path: string, body: Record<string, string>) {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/api/auth/clear";
   }
-  if (response.ok) return;
+  if (response.ok) return response.json().catch(() => null);
   let text = "";
   try {
     const data = (await response.json()) as { message?: unknown; detail?: unknown };
@@ -160,8 +161,53 @@ async function credentialPost(path: string, body: Record<string, string>) {
   throw new ApiError(text || "Não foi possível concluir agora.", response.status);
 }
 
-export function changeEmail(email: string, password: string) {
-  return credentialPost("/api/auth/email", { email, password });
+export type EmailChangeStart = {
+  pendingEmail: string;
+  maskedEmail: string;
+  resendAfter: number;
+  emailSent: boolean;
+};
+
+/** Sends a code to the new address. The account keeps the old one until the code is confirmed. */
+export async function startEmailChange(email: string, password: string): Promise<EmailChangeStart> {
+  const data = (await credentialPost("/api/auth/email", {
+    email,
+    password,
+  })) as Partial<EmailChangeStart> | null;
+  return {
+    pendingEmail: data?.pendingEmail ?? email,
+    maskedEmail: data?.maskedEmail ?? email,
+    resendAfter: data?.resendAfter ?? 60,
+    emailSent: data?.emailSent !== false,
+  };
+}
+
+export async function confirmEmailChange(code: string): Promise<void> {
+  await credentialPost("/api/auth/email/confirm", { code });
+}
+
+function requireProfile(data: unknown): Profile {
+  const profile = parseProfile(data);
+  if (!profile) throw new ApiError("Resposta inesperada do servidor.", 502);
+  return profile;
+}
+
+export function fetchProfile(): Promise<Profile> {
+  return bff("me/profile").then(requireProfile);
+}
+
+export function saveProfile(body: {
+  full_name?: string;
+  birth_date?: string;
+  gender?: string;
+  cpf?: string;
+  password?: string;
+}): Promise<Profile> {
+  return bff("me/profile", { method: "PATCH", ...json(body) }).then(requireProfile);
+}
+
+export function saveAddress(body: Record<string, string | null>): Promise<Profile> {
+  return bff("me/address", { method: "PUT", ...json(body) }).then(requireProfile);
 }
 
 export function changePassword(currentPassword: string, newPassword: string) {

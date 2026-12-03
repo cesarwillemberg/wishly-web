@@ -19,7 +19,7 @@ export type CredentialResult =
  */
 export async function changeCredential(
   token: string,
-  path: "/api/me/email" | "/api/me/password",
+  path: "/api/me/email/confirm" | "/api/me/password",
   body: Record<string, string>,
   extra: Record<string, string> = {},
 ): Promise<CredentialResult> {
