@@ -55,3 +55,17 @@ Não medido: LCP e peso real da lista no navegador. As fotos de itens locais dep
 ## Fora do escopo, registrado
 
 - `e2e/layout.spec.ts` "Configurações can be reached from the account menu in the list sidebar" falha de forma intermitente no WebKit desktop (1 em 6 execuções; o item de menu não aparece em 60 s). O código é da sidebar (PR #31) e não tem relação com imagens. Não foi comparado com a `main`.
+
+## Animações com GSAP (2026-12-03)
+
+Branches `feat/motion-base`, `feat/motion-cards`, `feat/motion-micro` e `feat/motion-showcase`. Entraram `gsap` 3.15 e `@gsap/react` 2.1, sem o plugin Flip: o deslize dos cards é um FLIP só de posição feito com o núcleo (`components/motion/card-motion.tsx`), que não anima largura nem altura.
+
+Medição: todo o JavaScript de `/_next/static` baixado até a rede ficar parada (build de produção, Chromium 1280×720, dona com 3 itens, onboarding desligado, contexto novo por página). Inclui os pedaços carregados depois da hidratação (dnd-kit para quem edita, diálogos pré-carregados), por isso os números são maiores que os de "primeira carga" medidos antes. Gzip calculado no próprio script.
+
+| Página       | `main` (bruto / gzip) | Com animações (bruto / gzip) | Diferença (gzip) |
+| ------------ | --------------------- | ---------------------------- | ---------------- |
+| `/list/[id]` | 797 KB / 248 KB       | 880 KB / 279 KB              | +31 KB           |
+| `/`          | 702 KB / 218 KB       | 779 KB / 247 KB              | +29 KB           |
+| `/entrar`    | 525 KB / 158 KB       | 601 KB / 188 KB              | +30 KB           |
+
+O custo ficou dentro do combinado (25 a 30 KB gzip). `/entrar` também paga, porque a lista de exemplo anima. Não medido: tempo de execução e LCP no navegador, Vercel e celular real.

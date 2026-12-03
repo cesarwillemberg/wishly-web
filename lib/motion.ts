@@ -3,8 +3,11 @@
   unit tests can import it. Durations are in seconds, as GSAP takes them.
 */
 
-/** `fast` for exits and small feedback, `base` for entrances, `slow` for sheets and long moves. */
-export const DURATION = { fast: 0.15, base: 0.22, slow: 0.3 } as const;
+/**
+ * `fast` for exits and small feedback, `base` for entrances, `slow` for sheets and long moves,
+ * `count` for a total running to its new value (long enough to read that it changed).
+ */
+export const DURATION = { fast: 0.15, base: 0.22, slow: 0.3, count: 0.6 } as const;
 
 /** Entrances decelerate, exits accelerate, moves do both. `pop` overshoots a little. */
 export const EASE = {

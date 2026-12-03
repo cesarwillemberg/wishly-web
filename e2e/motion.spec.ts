@@ -291,8 +291,49 @@ test.describe("feedback with motion", () => {
   });
 });
 
+test.describe("totals and the sign-in demo with motion", () => {
+  test("the list total runs to its new value when a gift is bought", async ({ page }) => {
+    const motion = await recordMotion(page);
+    await openList(page);
+    const total = page.getByText("Falta comprar").locator("xpath=following-sibling::p[1]");
+    await expect(total).toHaveText("R$ 1.238,40");
+    const card = page.locator("article").filter({ hasText: "Fone Bluetooth" });
+    const buy = card.getByRole("button", { name: "Comprar", exact: true });
+    await ready(buy);
+
+    await motion.clear();
+    await buy.click();
+    await expect(total).toHaveText("R$ 989,40");
+    expect(await motion.entries()).toContain("count");
+  });
+
+  test("on wide screens the sample list shows a price drop and a reservation", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith("phone"), "the sample list is only on wide screens");
+    await page.goto("/entrar");
+    const price = page.locator("[data-demo='price']");
+    await expect(price).toHaveText("R$ 129,00");
+    // The loop goes back to the old price, then drops to today's.
+    await expect(price).toHaveText("R$ 159,00", { timeout: 8_000 });
+    await expect(price).toHaveText("R$ 129,00", { timeout: 8_000 });
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("the sample list on the sign-in page stays still", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith("phone"), "the sample list is only on wide screens");
+    await page.goto("/entrar");
+    const price = page.locator("[data-demo='price']");
+    await expect(price).toHaveText("R$ 129,00");
+    await page.waitForTimeout(3_500);
+    await expect(price).toHaveText("R$ 129,00");
+    expect(
+      await page.locator("[data-demo='free']").evaluate((el) => getComputedStyle(el).opacity),
+    ).toBe("0");
+  });
 
   test("the home page, the badge and a bought gift do not move", async ({ page }) => {
     const motion = await recordMotion(page);

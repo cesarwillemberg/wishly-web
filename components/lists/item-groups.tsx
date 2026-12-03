@@ -15,10 +15,10 @@ import {
 import { CARD_GRID, ItemCard } from "@/components/lists/item-card";
 import type { CardHandlers } from "@/components/lists/sortable-grid";
 import { CardMoves, CardSlot } from "@/components/motion/card-motion";
+import { CountUp } from "@/components/motion/count-up";
 import { play, useGSAP } from "@/components/motion/gsap";
 import type { ItemGroup } from "@/lib/arrange";
 import type { WishItem } from "@/lib/domain";
-import { formatMoney } from "@/lib/money";
 import { DURATION, EASE, orderSignature } from "@/lib/motion";
 
 // Drag and drop (dnd-kit) is a separate chunk: only people who can reorder download it.
@@ -292,10 +292,13 @@ const Group = memo(function Group({
             {count === 1 ? "1 item" : `${count} itens`}
           </span>
           {remaining ? (
-            <span className="hidden font-display text-lg text-forest sm:inline">{remaining}</span>
+            <SectionTotal
+              total={remaining}
+              className="hidden font-display text-lg text-forest sm:inline"
+            />
           ) : null}
           {bought ? (
-            <span className="hidden text-muted line-through sm:inline">{bought}</span>
+            <SectionTotal total={bought} className="hidden text-muted line-through sm:inline" />
           ) : null}
         </button>
         {handlers.canEdit && onAddInCategory ? (
@@ -343,12 +346,22 @@ const Group = memo(function Group({
   );
 });
 
-function oneTotal(items: WishItem[]): string | null {
+type SectionSum = { amount: number; currency: string | null } | "mixed";
+
+function oneTotal(items: WishItem[]): SectionSum | null {
   const priced = items.filter((item) => item.price != null);
   if (!priced.length) return null;
   const codes = new Set(priced.map((item) => (item.currency ?? "").toUpperCase()));
-  if (codes.size !== 1) return "preços em mais de uma moeda";
+  if (codes.size !== 1) return "mixed";
   const code = [...codes][0];
   const sum = priced.reduce((total, item) => total + (item.price ?? 0), 0);
-  return formatMoney(sum, code || null);
+  return { amount: sum, currency: code || null };
+}
+
+/** A section's sum runs to its new value; several currencies cannot be summed and only say so. */
+function SectionTotal({ total, className }: { total: SectionSum; className: string }) {
+  if (total === "mixed") return <span className={className}>preços em mais de uma moeda</span>;
+  return (
+    <CountUp as="span" amount={total.amount} currency={total.currency} className={className} />
+  );
 }
