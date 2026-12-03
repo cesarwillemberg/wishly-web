@@ -9,7 +9,7 @@ import {
   roleInviteCode,
   unique,
 } from "./support/api";
-import { WEB_URL } from "./support/env";
+import { ONBOARDING_OFF, WEB_URL } from "./support/env";
 import { loginQuick, loginThroughForm, ready } from "./support/ui";
 
 async function openList(page: Page, listId: string) {
@@ -40,7 +40,7 @@ test("a viewer reserves inside the list, the owner keeps the surprise until they
   // Nobody else can take what is already reserved.
   await expect(coffee.getByRole("button", { name: "Eu vou dar esse" })).toHaveCount(0);
 
-  const ownerContext = await browser.newContext({ baseURL: WEB_URL });
+  const ownerContext = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
   await ownerContext.request.post("/api/auth/login", {
     data: { email: owner.email, password: PASSWORD },
   });

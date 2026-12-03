@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { NotificationsDrawer } from "@/components/notifications/notifications-drawer";
 import { useNotifications } from "@/components/notifications/use-notifications";
 import { badgeText } from "@/lib/notifications";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 
 /** Price-drop alerts. `tone` picks the colors for the brand header or the paper header. */
 export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
@@ -25,6 +26,7 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Avisos"
+        data-tour={TOUR_TARGETS.notifications}
         onClick={() => setOpen(true)}
         className={
           tone === "brand"
