@@ -16,7 +16,17 @@ const PriceChart = dynamic(() => import("@/components/lists/price-chart"), {
   loading: () => <Skeleton className="h-56 w-full rounded-2xl" />,
 });
 
-export function PriceHistoryDialog({ item, onClose }: { item: WishItem; onClose: () => void }) {
+export function PriceHistoryDialog({
+  item,
+  open = true,
+  onClose,
+  onExited,
+}: {
+  item: WishItem;
+  open?: boolean;
+  onClose: () => void;
+  onExited?: () => void;
+}) {
   const history = useQuery({
     queryKey: ["price-history", item.id],
     queryFn: () => fetchPriceHistory(item.id),
@@ -26,7 +36,12 @@ export function PriceHistoryDialog({ item, onClose }: { item: WishItem; onClose:
   const points = data ? chartPoints(data.points) : [];
 
   return (
-    <Modal open title={`Histórico de preço de ${item.name}`} onClose={onClose}>
+    <Modal
+      open={open}
+      title={`Histórico de preço de ${item.name}`}
+      onClose={onClose}
+      onExited={onExited}
+    >
       <h2 className="font-display text-2xl font-semibold">Histórico de preço</h2>
       <p className="mt-1 truncate text-sm text-muted">{item.name}</p>
       {history.isPending ? (

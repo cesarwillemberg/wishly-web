@@ -17,13 +17,14 @@
     "e2e:report": "playwright show-report",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json",
     "api:generate": "openapi-typescript openapi/wishly.json -o lib/api/schema.d.ts",
-    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/categories.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts lib/auth/cross-site.test.ts lib/vercel-insights.test.ts lib/bot-id.test.ts lib/image-cache.test.ts lib/image-compress.test.ts lib/pending-item.test.ts lib/onboarding.test.ts",
+    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/categories.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts lib/auth/cross-site.test.ts lib/vercel-insights.test.ts lib/bot-id.test.ts lib/image-cache.test.ts lib/image-compress.test.ts lib/pending-item.test.ts lib/onboarding.test.ts lib/motion.test.ts",
     "prepare": "husky"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@gsap/react": "^2.1.2",
     "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
@@ -34,6 +35,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "driver.js": "^1.14.0",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "openapi-fetch": "^0.17.0",

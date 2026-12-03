@@ -29,6 +29,8 @@ import {
 import { NotificationsBell } from "@/components/notifications-bell";
 import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-provider";
 import { ListSidebar } from "@/components/lists/sidebar";
+import { MobileSidebar } from "@/components/lists/mobile-sidebar";
+import { useLingering } from "@/components/motion/use-presence";
 import { setSidebarCollapsed } from "@/lib/sidebar";
 import { pageFrame } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -145,6 +147,10 @@ export function ListDetail({ listId }: { listId: string }) {
   );
   const reorderOk = canReorder({ canEdit, sort, query, priority, hidePurchased });
   const totals = snapshotTotals(items);
+  // Dialogs the page mounts only while open stay a moment longer to animate out.
+  const settingsDialog = useLingering(settingsOpen ? list : null);
+  const historyDialog = useLingering(historyItem);
+  const categoriesDialog = useLingering(categoriesOpen ? true : null);
 
   // The list tour waits for the role (it decides the steps) and for every dialog and drawer to close.
   usePageTour(
@@ -313,17 +319,9 @@ export function ListDetail({ listId }: { listId: string }) {
   return (
     <div className="flex h-dvh overflow-hidden bg-paper text-ink">
       <div className="sidebar-wide hidden h-full w-[280px] shrink-0 lg:block">{sidebar}</div>
-      {drawer ? (
-        <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setDrawer(false)}>
-          <div className="absolute inset-0 bg-[rgb(26_20_16/0.45)]" />
-          <div
-            className="absolute inset-y-0 left-0 w-[min(100%,320px)]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {sidebar}
-          </div>
-        </div>
-      ) : null}
+      <MobileSidebar open={drawer} onClose={() => setDrawer(false)}>
+        {sidebar}
+      </MobileSidebar>
       <div data-scroll-lock className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <header className={`${pageFrame} bg-paper pt-[env(safe-area-inset-top)]`}>
           <div className="flex min-h-16 flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -497,15 +495,22 @@ export function ListDetail({ listId }: { listId: string }) {
           ) : null}
         </main>
       </div>
-      {settingsOpen && list ? (
+      {settingsDialog.value ? (
         <ListSettingsDialog
-          list={list}
+          list={settingsDialog.value}
+          open={settingsDialog.open}
           onClose={() => setSettingsOpen(false)}
           onSaved={refreshBoard}
+          onExited={settingsDialog.onExited}
         />
       ) : null}
-      {historyItem ? (
-        <PriceHistoryDialog item={historyItem} onClose={() => setHistoryItem(null)} />
+      {historyDialog.value ? (
+        <PriceHistoryDialog
+          item={historyDialog.value}
+          open={historyDialog.open}
+          onClose={() => setHistoryItem(null)}
+          onExited={historyDialog.onExited}
+        />
       ) : null}
       <Modal
         open={editor != null}
@@ -550,13 +555,14 @@ export function ListDetail({ listId }: { listId: string }) {
           </Button>
         </div>
       </Modal>
-      {categoriesOpen ? (
+      {categoriesDialog.value ? (
         <CategoryManager
-          open
+          open={categoriesDialog.open}
           listId={listId}
           categories={categories}
           onClose={() => setCategoriesOpen(false)}
           onChanged={() => void refreshBoard()}
+          onExited={categoriesDialog.onExited}
         />
       ) : null}
     </div>

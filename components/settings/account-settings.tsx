@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useSessionUser } from "@/components/app-shell";
+import { useLingering } from "@/components/motion/use-presence";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { DialogSkeleton } from "@/components/ui/dialog-skeleton";
@@ -100,6 +101,8 @@ function PhotoSection({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  // The cropper stays a moment after closing, to animate out.
+  const cropper = useLingering(file);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
 
@@ -174,7 +177,15 @@ function PhotoSection({
         />
       </div>
       <StatusLine status={status} />
-      {file ? <AvatarCropper file={file} onCancel={() => setFile(null)} onSave={save} /> : null}
+      {cropper.value ? (
+        <AvatarCropper
+          file={cropper.value}
+          open={cropper.open}
+          onCancel={() => setFile(null)}
+          onSave={save}
+          onExited={cropper.onExited}
+        />
+      ) : null}
     </Section>
   );
 }
