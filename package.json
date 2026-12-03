@@ -59,7 +59,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
-    "eslint": "^9",
+    "eslint": "^10.16.0",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
@@ -72,5 +72,16 @@
   },
   "allowScripts": {
     "esbuild": true
+  },
+  "overrides": {
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    }
   }
 }
