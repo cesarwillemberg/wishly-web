@@ -177,3 +177,28 @@ test("an item that is still being read updates by itself when the price arrives"
     },
   );
 });
+
+test("a card still being read shows a skeleton and keeps its controls", async ({ page }) => {
+  const owner = await registerUser("esqueleto");
+  const { id } = await createList(owner, "Lendo a loja");
+  const [item] = seedItems(id, [{ name: "Buscando nome…", price: null, status: "pending" }], owner);
+  updateItem(item!.id, { message: "Lendo a página da loja…" });
+  await loginQuick(page, owner);
+  await page.goto(`/list/${id}`);
+
+  const card = page.locator("article").filter({ hasText: "Buscando informações…" });
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("aria-busy", "true");
+  await expect(card.locator("h3")).toHaveText("Buscando nome…");
+  await expect(card.locator("h3 a")).toHaveCount(0);
+  await expect(card.getByText("Lendo a página da loja…")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Comprar" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ações" })).toBeVisible();
+
+  updateItem(item!.id, { name: "Fone sem fio", price: 249.9, status: "ok", message: null });
+  const done = page.locator("article").filter({ hasText: "Fone sem fio" });
+  await expect(done).toContainText("R$ 249,90", { timeout: 20_000 });
+  await expect(done).not.toHaveAttribute("aria-busy", "true");
+  await expect(done.getByText("Buscando informações…")).toHaveCount(0);
+  await expect(done.getByRole("link", { name: "Fone sem fio" })).toBeVisible();
+});

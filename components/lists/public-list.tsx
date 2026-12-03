@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ItemTitle } from "@/components/lists/item-title";
+import { PendingName, PendingPhoto, PendingPrice } from "@/components/lists/pending-item";
 import { PublicListSkeleton } from "@/components/lists/skeletons";
 import { Button } from "@/components/ui/button";
 import { buildGroups } from "@/lib/arrange";
 import type { PublicShareItem, PublicShareSnapshot } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { pendingParts } from "@/lib/pending-item";
 import { claimsToDrop, readClaims, removeClaim, writeClaim } from "@/lib/public-claims";
 import {
   clearPublicReservation,
@@ -71,15 +73,12 @@ function PublicItemCard({
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(item.imageUrl) && !imageFailed;
-  const price =
-    item.price == null
-      ? item.status === "pending"
-        ? "Lendo o preço…"
-        : "Preço indisponível"
-      : formatMoney(item.price, item.currency);
+  const waiting = pendingParts(item);
+  const price = item.price == null ? "Preço indisponível" : formatMoney(item.price, item.currency);
 
   return (
     <article
+      aria-busy={waiting.pending || undefined}
       className={`flex h-full min-h-min flex-col rounded-3xl bg-cream ${item.purchased ? "opacity-80" : ""}`}
     >
       <div className="relative aspect-[155/100] shrink-0 overflow-hidden rounded-t-3xl bg-surface">
@@ -96,21 +95,31 @@ function PublicItemCard({
             decoding="async"
             onError={() => setImageFailed(true)}
           />
+        ) : waiting.pending ? (
+          <PendingPhoto />
         ) : (
           <div className="grid h-full place-items-center px-4 text-center text-sm text-muted">
-            {item.status === "pending" ? "Lendo a loja…" : "Sem foto"}
+            Sem foto
           </div>
         )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <h3 className="h-[2.5em] overflow-hidden font-display text-xl leading-[1.25] font-semibold">
-          <ItemTitle name={item.name} href={item.url} />
+          {waiting.name ? (
+            <PendingName name={item.name} />
+          ) : (
+            <ItemTitle name={item.name} href={item.url} />
+          )}
         </h3>
-        <p
-          className={`mt-2 font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
-        >
-          {price}
-        </p>
+        {waiting.price ? (
+          <PendingPrice className="mt-2" />
+        ) : (
+          <p
+            className={`mt-2 font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
+          >
+            {price}
+          </p>
+        )}
         <div className="mt-auto pt-3">
           {item.purchased ? (
             <p className="inline-flex h-10 items-center rounded-full bg-line/40 px-3 text-sm font-bold text-muted">

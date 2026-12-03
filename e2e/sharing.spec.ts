@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { API_URL, WEB_URL } from "./support/env";
-import { api, listItems, ownerWithList, shareList } from "./support/api";
+import { api, listItems, ownerWithList, seedItems, shareList } from "./support/api";
 
 const CLAIMS_KEY = "wishly_reservation_claims_v1";
 
@@ -127,4 +127,20 @@ test("the old short links from the API still land on the right page", async ({ p
   await page.goto(`${API_URL}/s/${share.short_code}`);
   await expect(page).toHaveURL(new RegExp(`${WEB_URL}/l/${share.short_code}$`));
   await expect(page.getByRole("heading", { name: "Casa nova", level: 1 })).toBeVisible();
+});
+
+test("a gift still being read shows a skeleton on the public list and can be reserved", async ({
+  page,
+}) => {
+  const { owner, list } = await ownerWithList("publica-lendo");
+  seedItems(list.id, [{ name: "Buscando nome…", price: null, status: "pending" }], owner);
+  const share = await shareList(owner, list.id);
+  await page.goto(`/l/${share.short_code}`);
+
+  const card = page.locator("article").filter({ hasText: "Buscando informações…" });
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("aria-busy", "true");
+  await expect(card).toContainText("Lendo o preço…");
+  await expect(card.getByRole("button", { name: "Eu vou dar esse" })).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(4);
 });
