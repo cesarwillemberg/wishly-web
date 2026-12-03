@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { addMember, api, ownerWithList, registerUser, shareList } from "./support/api";
-import { fitsHorizontally, loginQuick, noHorizontalOverflow } from "./support/ui";
+import { fitsHorizontally, loginQuick, noHorizontalOverflow, ready } from "./support/ui";
 
 const THEMES = [
   { name: "light", dark: false, background: "rgb(243, 238, 230)" },
@@ -99,6 +99,8 @@ test("Configurações can be reached from the account menu in the list sidebar",
     await expect(account).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 
+  // On wide screens the sidebar is in the server HTML: a click before React attaches opens nothing.
+  await ready(account);
   await account.click();
   await page.getByRole("menuitem", { name: "Configurações" }).click();
   await expect(page).toHaveURL(/\/configuracoes$/);

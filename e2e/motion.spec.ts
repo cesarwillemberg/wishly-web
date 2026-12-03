@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { ownerWithList } from "./support/api";
+import { api, ownerWithList, updateItem, type TestUser } from "./support/api";
 import { recordMotion } from "./support/motion";
 import { loginQuick, ready, settled } from "./support/ui";
 
@@ -129,8 +129,131 @@ test.describe("with motion", () => {
   });
 });
 
+async function withSubcategory(owner: TestUser, listId: string, itemId: string) {
+  const parent = await api<{ id: string }>(owner.token, "POST", `/api/lists/${listId}/categories`, {
+    name: "Cozinha",
+  });
+  const child = await api<{ id: string }>(owner.token, "POST", `/api/lists/${listId}/categories`, {
+    name: "Café",
+    parent_id: parent.data.id,
+  });
+  updateItem(itemId, { category_id: child.data.id });
+}
+
+test.describe("cards with motion", () => {
+  test("the cards fade in one after the other when the list opens", async ({ page }, testInfo) => {
+    const motion = await recordMotion(page);
+    await openList(page);
+    // On a phone the second card already starts below the screen, so nothing needs to fade.
+    if (!testInfo.project.name.endsWith("phone")) {
+      expect(await motion.entries()).toContain("cards");
+    }
+    // Fades only: nothing is left half visible or out of place.
+    await expect
+      .poll(() =>
+        page
+          .locator("[data-card-id]")
+          .evaluateAll((slots) =>
+            slots.map((slot) => (slot as HTMLElement).style.cssText).filter(Boolean),
+          ),
+      )
+      .toEqual([]);
+  });
+
+  test("a new order glides the cards to their places", async ({ page }) => {
+    const motion = await recordMotion(page);
+    await openList(page);
+    const sort = page.getByRole("combobox", { name: "Ordenação" });
+    await ready(sort);
+
+    await motion.clear();
+    await sort.selectOption({ label: "Preço ↑" });
+    await expect(page.locator("article h3")).toHaveText([
+      "Fone Bluetooth",
+      "Jogo de panelas",
+      "Cafeteira Nespresso",
+    ]);
+    await expect.poll(motion.entries).toContain("cards");
+    await settled(page);
+    const transforms = await page
+      .locator("[data-card-id]")
+      .evaluateAll((slots) => slots.map((slot) => getComputedStyle(slot).transform));
+    expect(transforms.every((value) => value === "none")).toBe(true);
+  });
+
+  test("a deleted card fades out before the others close the gap", async ({ page }) => {
+    const motion = await recordMotion(page);
+    const { actions } = await openList(page);
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Excluir" }).click();
+    const dialog = page.getByRole("dialog", { name: "Excluir item" });
+    await settled(page);
+
+    await motion.clear();
+    await dialog.getByRole("button", { name: "Excluir" }).click();
+    await expect(page.locator("article")).toHaveCount(2);
+    expect(count(await motion.entries(), "cards")).toBeGreaterThanOrEqual(1);
+    await settled(page);
+    await expect(page.locator("article").filter({ hasText: "Fone Bluetooth" })).toHaveCount(0);
+  });
+
+  test("a category folds up with its subcategories and unfolds again", async ({ page }) => {
+    const motion = await recordMotion(page);
+    const { owner, list, items } = await ownerWithList("dobra");
+    await withSubcategory(owner, list.id, items[0]!.id);
+    await loginQuick(page, owner);
+    await page.goto(`/list/${list.id}`);
+    await expect(page.locator("article")).toHaveCount(3);
+    const toggle = page.getByRole("button", { name: /Cozinha/, expanded: true });
+    await ready(toggle);
+    await settled(page);
+
+    await motion.clear();
+    await toggle.click();
+    await expect(page.getByRole("button", { name: /Cozinha/, expanded: false })).toBeVisible();
+    await expect(page.locator('section[data-depth="1"]')).toHaveCount(0);
+    await expect(page.locator("article")).toHaveCount(2);
+    expect(await motion.entries()).toContain("groups");
+
+    await motion.clear();
+    await page.getByRole("button", { name: /Cozinha/, expanded: false }).click();
+    await expect(page.locator("article")).toHaveCount(3);
+    await expect.poll(motion.entries).toContain("groups");
+    await settled(page);
+    const section = page.locator('section[data-depth="1"]');
+    expect(
+      await section.evaluate(({ style }) => [style.height, style.opacity, style.overflow].join("")),
+    ).toBe("");
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("cards do not move: sorting, folding and deleting are instant", async ({ page }) => {
+    const motion = await recordMotion(page);
+    const { owner, list, items } = await ownerWithList("quieto");
+    await withSubcategory(owner, list.id, items[0]!.id);
+    await loginQuick(page, owner);
+    await page.goto(`/list/${list.id}`);
+    await expect(page.locator("article")).toHaveCount(3);
+    const sort = page.getByRole("combobox", { name: "Ordenação" });
+    await ready(sort);
+    await sort.selectOption({ label: "Preço ↑" });
+    await expect(sort).toHaveValue("price_asc");
+    await page.getByRole("button", { name: /Cozinha/, expanded: true }).click();
+    await expect(page.locator("article")).toHaveCount(2);
+
+    const card = page.locator("article").filter({ hasText: "Fone Bluetooth" });
+    await card.getByRole("button", { name: "Ações" }).click();
+    await page.getByRole("menuitem", { name: "Excluir" }).click();
+    await page
+      .getByRole("dialog", { name: "Excluir item" })
+      .getByRole("button", { name: "Excluir" })
+      .click();
+    await expect(page.locator("article")).toHaveCount(1);
+    expect(await motion.entries()).toEqual([]);
+  });
 
   test("nothing animates: menus, dialogs and panels appear and leave at once", async ({ page }) => {
     const motion = await recordMotion(page);

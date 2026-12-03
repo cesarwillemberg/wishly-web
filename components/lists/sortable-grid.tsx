@@ -14,6 +14,7 @@ import { useMemo } from "react";
 
 import { CARD_GRID, type ItemCardProps } from "@/components/lists/item-card";
 import { SortableItemCard } from "@/components/lists/sortable-item-card";
+import { CardSlot } from "@/components/motion/card-motion";
 import type { WishItem } from "@/lib/domain";
 
 export type CardHandlers = Omit<ItemCardProps, "item" | "busy" | "priority" | "draggingEnabled">;
@@ -63,14 +64,15 @@ export default function SortableGrid({
       <SortableContext items={itemIds} strategy={rectSortingStrategy}>
         <div className={CARD_GRID}>
           {items.map((item, index) => (
-            <SortableItemCard
-              key={item.id}
-              item={item}
-              priority={firstIsLcp && index === 0}
-              draggingEnabled
-              busy={busyId === item.id}
-              {...handlers}
-            />
+            <CardSlot key={item.id} id={item.id}>
+              <SortableItemCard
+                item={item}
+                priority={firstIsLcp && index === 0}
+                draggingEnabled
+                busy={busyId === item.id}
+                {...handlers}
+              />
+            </CardSlot>
           ))}
         </div>
       </SortableContext>
