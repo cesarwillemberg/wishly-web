@@ -326,13 +326,16 @@ export function ListDetail({ listId }: { listId: string }) {
     />
   );
 
+  // Both are `relative` so absolute pieces inside them (the cards' `sr-only` texts, for one) are
+  // placed against this page, not the document: otherwise they grow the document below the
+  // fixed-height page and it scrolls on its own.
   return (
-    <div className="flex h-dvh overflow-hidden bg-paper text-ink">
+    <div className="relative flex h-dvh overflow-hidden bg-paper text-ink">
       <div className="sidebar-wide hidden h-full w-[280px] shrink-0 lg:block">{sidebar}</div>
       <MobileSidebar open={drawer} onClose={() => setDrawer(false)}>
         {sidebar}
       </MobileSidebar>
-      <div data-scroll-lock className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <div data-scroll-lock className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
         <header className={`${pageFrame} bg-paper pt-[env(safe-area-inset-top)]`}>
           <div className="flex min-h-16 flex-wrap items-center gap-2 sm:flex-nowrap">
             <button
