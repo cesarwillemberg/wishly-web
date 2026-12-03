@@ -1,8 +1,9 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
+import { pop, useOnChange } from "@/components/motion/feedback";
 import { NotificationsDrawer } from "@/components/notifications/notifications-drawer";
 import { useNotifications } from "@/components/notifications/use-notifications";
 import { badgeText } from "@/lib/notifications";
@@ -17,6 +18,11 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
   // The count is the API's, over every unread notification, and only shown once it is known.
   const unread = notifications.data?.unread ?? 0;
   const badge = badgeText(unread);
+  // A new unread notice makes the badge pop; reading them takes it away quietly.
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  useOnChange(unread, (before) => {
+    if (unread > before) pop(badgeRef.current, 0.5);
+  });
 
   return (
     <>
@@ -37,8 +43,10 @@ export function NotificationsBell({ tone }: { tone: "brand" | "paper" }) {
         <Bell className="size-5" />
         {badge ? (
           <span
+            ref={badgeRef}
             aria-hidden
             data-testid="notifications-badge"
+            data-motion="badge"
             className={`absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] leading-none font-bold text-on-accent ring-2 ${tone === "brand" ? "ring-brand" : "ring-cream"}`}
           >
             {badge}

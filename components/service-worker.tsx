@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { play, useGSAP } from "@/components/motion/gsap";
+import { usePresence } from "@/components/motion/use-presence";
 import { Button } from "@/components/ui/button";
+import { DURATION, EASE } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -68,13 +72,61 @@ export function ServiceWorkerManager() {
     };
   }, []);
 
-  if (!waiting || dismissed) return null;
+  // The notice rises from the bottom edge and, after "Depois", sinks back before it unmounts.
+  const visible = Boolean(waiting) && !dismissed;
+  const [present, done] = usePresence(visible);
+  const card = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      if (!present || !card.current) return;
+      if (visible) {
+        play(
+          card.current,
+          { yPercent: 120, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: DURATION.slow,
+            ease: EASE.enter,
+            overwrite: true,
+            clearProps: "transform,opacity",
+          },
+          card.current,
+        );
+      } else {
+        play(
+          card.current,
+          null,
+          {
+            yPercent: 120,
+            opacity: 0,
+            duration: DURATION.base,
+            ease: EASE.exit,
+            overwrite: true,
+            onComplete: done,
+          },
+          card.current,
+        );
+      }
+    },
+    { dependencies: [visible, present] },
+  );
+
+  if (!present || !waiting) return null;
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      aria-hidden={!visible || undefined}
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        !visible && "pointer-events-none",
+      )}
     >
-      <div className="flex w-full max-w-md flex-wrap items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-paper shadow-[0_12px_40px_rgb(0_0_0/0.25)]">
+      <div
+        ref={card}
+        data-motion="update-notice"
+        className="flex w-full max-w-md flex-wrap items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-paper shadow-[0_12px_40px_rgb(0_0_0/0.25)]"
+      >
         <p className="min-w-0 flex-1 basis-48 font-semibold">Há uma nova versão do Wishly.</p>
         <Button
           type="button"

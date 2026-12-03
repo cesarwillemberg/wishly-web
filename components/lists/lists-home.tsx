@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreVertical } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NewListButton, useHeaderActions } from "@/components/app-shell";
+import { gsap, play, playAsync, useGSAP } from "@/components/motion/gsap";
 import { GettingStartedCard } from "@/components/onboarding/getting-started-card";
 import { usePageTour } from "@/components/onboarding/onboarding-provider";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { ListGridSkeleton } from "@/components/lists/skeletons";
 import { ApiError, createList, deleteList, fetchLists, renameList } from "@/lib/client-api";
 import { roleLabel, type WishList } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { DURATION, EASE, staggerAmount } from "@/lib/motion";
 import { TOUR_TARGETS } from "@/lib/onboarding";
 
 export function ListsHome() {
@@ -55,11 +57,55 @@ export function ListsHome() {
 
   usePageTour("home", null, lists.isSuccess && editor == null && pendingDelete == null);
 
+  // The first time the lists show, their cards rise into place one after the other.
+  const grid = useRef<HTMLUListElement>(null);
+  const hasLists = Boolean(lists.data?.length);
+  const cascaded = useRef(false);
+  useGSAP(
+    () => {
+      if (!hasLists || cascaded.current || !grid.current) return;
+      cascaded.current = true;
+      const cards = Array.from(grid.current.children).filter(
+        (card) => card.getBoundingClientRect().top < window.innerHeight,
+      );
+      if (!cards.length) return;
+      play(
+        cards,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: DURATION.base,
+          ease: EASE.enter,
+          stagger: { amount: staggerAmount(cards.length) },
+          clearProps: "opacity,transform",
+        },
+        grid.current,
+      );
+    },
+    { dependencies: [hasLists] },
+  );
+
   const remove = useMutation({
     mutationFn: (id: string) => deleteList(id),
-    onSuccess: async () => {
+    onSuccess: async (_result, id) => {
       setPendingDelete(null);
+      // The card fades out before the lists are read again.
+      const card = grid.current?.querySelector<HTMLElement>(`[data-list-id="${CSS.escape(id)}"]`);
+      if (card) {
+        await playAsync(
+          card,
+          null,
+          { opacity: 0, scale: 0.96, duration: DURATION.base, ease: EASE.exit },
+          grid.current,
+        );
+      }
       await queryClient.invalidateQueries({ queryKey: ["lists"] });
+      // Still there (the refresh failed): show it again.
+      const fresh = queryClient.getQueryData<WishList[]>(["lists"]);
+      if (card && fresh?.some((list) => list.id === id)) {
+        gsap.set(card, { clearProps: "opacity,transform" });
+      }
     },
     onError: (reason) =>
       setError(reason instanceof ApiError ? reason.message : "Não foi possível excluir."),
@@ -99,11 +145,13 @@ export function ListsHome() {
       ) : null}
       {lists.data && lists.data.length > 0 ? (
         <ul
+          ref={grid}
           data-tour={TOUR_TARGETS.lists}
+          data-motion="lists"
           className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-4"
         >
           {lists.data.map((list) => (
-            <li key={list.id}>
+            <li key={list.id} data-list-id={list.id}>
               <ListCard
                 list={list}
                 onRename={() => {

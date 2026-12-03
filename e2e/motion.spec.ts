@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { api, ownerWithList, updateItem, type TestUser } from "./support/api";
+import {
+  api,
+  ownerWithList,
+  seedNotification,
+  shareList,
+  updateItem,
+  type TestUser,
+} from "./support/api";
 import { recordMotion } from "./support/motion";
 import { loginQuick, ready, settled } from "./support/ui";
 
@@ -227,8 +234,84 @@ test.describe("cards with motion", () => {
   });
 });
 
+test.describe("feedback with motion", () => {
+  test("buying a gift squeezes its button, but only when it changes", async ({ page }) => {
+    const motion = await recordMotion(page);
+    await openList(page);
+    expect(count(await motion.entries(), "buy")).toBe(0);
+    const card = page.locator("article").filter({ hasText: "Fone Bluetooth" });
+    const buy = card.getByRole("button", { name: "Comprar", exact: true });
+    await ready(buy);
+
+    await buy.click();
+    await expect(card.getByRole("button", { name: "Comprado", exact: true })).toBeVisible();
+    await expect.poll(motion.entries).toContain("buy");
+  });
+
+  test("a reserved gift's new state rises into its card on the public list", async ({ page }) => {
+    const motion = await recordMotion(page);
+    const { owner, list } = await ownerWithList("presente");
+    const share = await shareList(owner, list.id);
+    await page.goto(`/l/${share.short_code}`);
+    const coffee = page.locator("article").filter({ hasText: "Cafeteira Nespresso" });
+    const reserve = coffee.getByRole("button", { name: "Eu vou dar esse" });
+    await ready(reserve);
+    expect(count(await motion.entries(), "gift-state")).toBe(0);
+
+    await reserve.click();
+    await expect(coffee.getByText("Você reservou")).toBeVisible();
+    await expect.poll(motion.entries).toContain("gift-state");
+  });
+
+  test("the lists rise in on the home page, the badge pops and a deleted list fades out", async ({
+    page,
+  }) => {
+    const motion = await recordMotion(page);
+    const { owner } = await ownerWithList("inicio");
+    seedNotification(owner, { title: "Baixou", body: "O preço caiu." });
+    await loginQuick(page, owner);
+    await page.goto("/");
+    const cards = page.getByRole("listitem").filter({ has: page.getByRole("article") });
+    await expect(cards).toHaveCount(2);
+    await expect(page.getByTestId("notifications-badge")).toHaveText("1");
+    await expect.poll(motion.entries).toContain("lists");
+    await expect.poll(motion.entries).toContain("badge");
+    await settled(page);
+
+    const mine = cards.filter({ hasText: "Minha lista" });
+    const actions = mine.getByRole("button", { name: /^Ações de / });
+    await ready(actions);
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Excluir" }).click();
+    await settled(page);
+    await motion.clear();
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
+    await expect(cards).toHaveCount(1);
+    expect(await motion.entries()).toContain("lists");
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("the home page, the badge and a bought gift do not move", async ({ page }) => {
+    const motion = await recordMotion(page);
+    const { owner, list } = await ownerWithList("parado");
+    seedNotification(owner, { title: "Baixou", body: "O preço caiu." });
+    await loginQuick(page, owner);
+    await page.goto("/");
+    await expect(page.getByTestId("notifications-badge")).toHaveText("1");
+    await expect(page.getByRole("listitem").filter({ has: page.getByRole("article") })).toHaveCount(
+      2,
+    );
+    await page.goto(`/list/${list.id}`);
+    const card = page.locator("article").filter({ hasText: "Fone Bluetooth" });
+    const buy = card.getByRole("button", { name: "Comprar", exact: true });
+    await ready(buy);
+    await buy.click();
+    await expect(card.getByRole("button", { name: "Comprado", exact: true })).toBeVisible();
+    expect(await motion.entries()).toEqual([]);
+  });
 
   test("cards do not move: sorting, folding and deleting are instant", async ({ page }) => {
     const motion = await recordMotion(page);

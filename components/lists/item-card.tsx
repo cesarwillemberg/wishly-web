@@ -2,13 +2,14 @@
 
 import { Gift, LineChart, MoreVertical } from "lucide-react";
 import Image from "next/image";
-import { memo, useState, type CSSProperties, type HTMLAttributes, type Ref } from "react";
+import { memo, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { useSessionUser } from "@/components/app-shell";
 import { preloadPriceHistory } from "@/components/lists/lazy-dialogs";
 import { ItemTitle } from "@/components/lists/item-title";
 import { PendingName, PendingPhoto, PendingPrice } from "@/components/lists/pending-item";
+import { pop, rise, tint, useOnChange } from "@/components/motion/feedback";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { productHref, type WishItem } from "@/lib/domain";
 import { avatarSrc } from "@/lib/account";
@@ -111,6 +112,18 @@ export function ItemCardView({
   const showImage = Boolean(item.imageUrl) && !imageFailed;
   const waitingPhoto = waiting.pending && !showImage;
 
+  // Feedback when the state changes here or arrives from someone else, never on first render.
+  const buyButton = useRef<HTMLButtonElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
+  const reservedLine = useRef<HTMLParagraphElement>(null);
+  useOnChange(item.purchased, () => {
+    pop(buyButton.current);
+    tint(photo.current, item.purchased);
+  });
+  useOnChange(Boolean(reservedText), (before) => {
+    if (!before) rise(reservedLine.current);
+  });
+
   return (
     <article
       ref={frame?.ref}
@@ -124,6 +137,7 @@ export function ItemCardView({
       >
         {showImage ? (
           <Image
+            ref={photo}
             src={itemImageSrc(item)}
             alt=""
             fill
@@ -175,7 +189,10 @@ export function ItemCardView({
           </span>
         </div>
         {reservedText ? (
-          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest">
+          <p
+            ref={reservedLine}
+            className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest"
+          >
             {item.reservedById || item.reservedByMe ? (
               <Avatar
                 name={item.reservedByMe ? me.name : (item.reservedLabel ?? "")}
@@ -226,6 +243,8 @@ export function ItemCardView({
         <div className="mt-auto flex shrink-0 items-center gap-2 pt-3">
           {canEdit ? (
             <button
+              ref={buyButton}
+              data-motion="buy"
               type="button"
               disabled={busy}
               onClick={onTogglePurchased}
