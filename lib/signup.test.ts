@@ -217,13 +217,14 @@ test("a server error sends the person back to the step that holds the field", ()
 });
 
 test("the legal texts cannot ship to production with a placeholder left", () => {
-  assert.ok(legalPlaceholders().length > 0);
-  assert.equal(
-    legalPlaceholders({ controller: "Wishly Ltda", contactEmail: "a@b.com", forum: "São Paulo/SP" })
-      .length,
-    0,
-  );
-  assert.throws(() => assertLegalReady("production"), /PREENCHER/);
-  assert.doesNotThrow(() => assertLegalReady("preview"));
-  assert.doesNotThrow(() => assertLegalReady(undefined));
+  const draft = { controller: "[PREENCHER: nome]", contactEmail: "a@b.com", forum: "São Paulo/SP" };
+  const ready = { controller: "Wishly Ltda", contactEmail: "a@b.com", forum: "São Paulo/SP" };
+  assert.equal(legalPlaceholders(draft).length, 1);
+  assert.equal(legalPlaceholders(ready).length, 0);
+  assert.throws(() => assertLegalReady("production", draft), /PREENCHER/);
+  assert.doesNotThrow(() => assertLegalReady("preview", draft));
+  assert.doesNotThrow(() => assertLegalReady(undefined, draft));
+  // The details in lib/legal.ts are filled in, so a production build goes through.
+  assert.equal(legalPlaceholders().length, 0);
+  assert.doesNotThrow(() => assertLegalReady("production"));
 });
