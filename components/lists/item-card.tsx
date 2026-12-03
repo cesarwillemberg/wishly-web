@@ -8,10 +8,12 @@ import { Avatar } from "@/components/avatar";
 import { useSessionUser } from "@/components/app-shell";
 import { preloadPriceHistory } from "@/components/lists/lazy-dialogs";
 import { ItemTitle } from "@/components/lists/item-title";
+import { PendingName, PendingPhoto, PendingPrice } from "@/components/lists/pending-item";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { productHref, type WishItem } from "@/lib/domain";
 import { avatarSrc } from "@/lib/account";
 import { formatMoney } from "@/lib/money";
+import { pendingParts } from "@/lib/pending-item";
 import { reservationActions, reservationText } from "@/lib/reservation";
 import { conciseScrapeMessage, offerScrapeRetry } from "@/lib/scrape";
 import { itemImageSrc } from "@/lib/client-api";
@@ -89,12 +91,8 @@ export function ItemCardView({
   const onHistory = () => showHistory(item);
   const me = useSessionUser();
   const [imageFailed, setImageFailed] = useState(false);
-  const price =
-    item.status === "pending" && item.price == null
-      ? "Lendo o preço…"
-      : item.price == null
-        ? "Preço indisponível"
-        : formatMoney(item.price, item.currency);
+  const waiting = pendingParts(item);
+  const price = item.price == null ? "Preço indisponível" : formatMoney(item.price, item.currency);
   const details = [
     item.color,
     item.sizeLabel,
@@ -111,15 +109,17 @@ export function ItemCardView({
   });
   const reservedText = reservationText(item);
   const showImage = Boolean(item.imageUrl) && !imageFailed;
+  const waitingPhoto = waiting.pending && !showImage;
 
   return (
     <article
       ref={frame?.ref}
       style={frame?.style}
+      aria-busy={waiting.pending || undefined}
       className={`flex h-full min-h-min flex-col rounded-3xl bg-cream ${frame?.dragging ? "opacity-70" : ""} ${item.purchased ? "opacity-80" : ""}`}
     >
       <div
-        className={`relative shrink-0 overflow-hidden rounded-t-3xl bg-surface ${showImage ? "aspect-[155/100]" : "h-24"}`}
+        className={`relative shrink-0 overflow-hidden rounded-t-3xl bg-surface ${showImage || waitingPhoto ? "aspect-[155/100]" : "h-24"}`}
         {...(draggingEnabled ? frame?.handle : {})}
       >
         {showImage ? (
@@ -136,18 +136,22 @@ export function ItemCardView({
             decoding="async"
             onError={() => setImageFailed(true)}
           />
+        ) : waitingPhoto ? (
+          <PendingPhoto />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-sm text-muted">
             <Gift className="size-6" aria-hidden />
-            <span className="max-w-full truncate">
-              {item.status === "pending" ? "Lendo a loja…" : item.store || "Sem foto"}
-            </span>
+            <span className="max-w-full truncate">{item.store || "Sem foto"}</span>
           </div>
         )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <h3 className="h-[2.5em] overflow-hidden font-display text-xl leading-[1.25] font-semibold">
-          <ItemTitle name={item.name} href={productHref(item.url)} />
+          {waiting.name ? (
+            <PendingName name={item.name} />
+          ) : (
+            <ItemTitle name={item.name} href={productHref(item.url)} />
+          )}
         </h3>
         {item.store ? (
           <p className="mt-1 truncate text-sm text-muted">{item.store}</p>
@@ -155,11 +159,15 @@ export function ItemCardView({
           <p className="mt-1 h-5" />
         )}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p
-            className={`font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
-          >
-            {price}
-          </p>
+          {waiting.price ? (
+            <PendingPrice />
+          ) : (
+            <p
+              className={`font-display text-2xl ${item.purchased ? "text-muted line-through" : "text-forest"}`}
+            >
+              {price}
+            </p>
+          )}
           <span
             className={`inline-flex rounded-full px-2 py-1 text-xs font-bold ${priorityClass(item.priority)}`}
           >
@@ -210,7 +218,7 @@ export function ItemCardView({
             {item.note}
           </p>
         ) : null}
-        {item.message && item.status !== "ok" ? (
+        {item.message && item.status !== "ok" && !waiting.pending ? (
           <p className="mt-2 text-sm leading-[1.4] text-danger">
             {conciseScrapeMessage(item.message)}
           </p>
