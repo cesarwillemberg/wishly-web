@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppShell, UserContext } from "@/components/app-shell";
+import { OnboardingProvider } from "@/components/onboarding/onboarding-provider";
 import type { SessionUser } from "@/lib/api/parse";
 
 export function PrivateChrome({ user, children }: { user: SessionUser; children: ReactNode }) {
@@ -16,7 +17,9 @@ export function PrivateChrome({ user, children }: { user: SessionUser; children:
   // Opacity only (no transform), so the fixed dialogs inside keep pinning to the window.
   return (
     <UserContext value={user}>
-      <div className="page-in">{frame}</div>
+      <OnboardingProvider userId={user.id}>
+        <div className="page-in">{frame}</div>
+      </OnboardingProvider>
     </UserContext>
   );
 }

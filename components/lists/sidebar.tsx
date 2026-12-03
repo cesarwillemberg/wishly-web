@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
+import { OnboardingMenuItems } from "@/components/onboarding/onboarding-menu-items";
 import { avatarSrc } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
@@ -169,6 +170,7 @@ export function ListSidebar({
                 Configurações
               </Link>
             </MenuItem>
+            <OnboardingMenuItems onLeave={onClose} />
             <MenuItem
               className="text-danger data-[highlighted]:bg-danger/10"
               onSelect={() => {

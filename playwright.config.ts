@@ -9,6 +9,7 @@ import {
   API_PYTHON,
   API_URL,
   DB_FILE,
+  ONBOARDING_OFF,
   WEB_PORT,
   WEB_URL,
   apiEnv,
@@ -43,6 +44,7 @@ export default defineConfig({
     // The service worker handles page loads, which would hide them from page.route(). Only
     // e2e/pwa.spec.ts turns it back on.
     serviceWorkers: "block",
+    storageState: ONBOARDING_OFF,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

@@ -27,6 +27,7 @@ import {
   preloadListSettings,
 } from "@/components/lists/lazy-dialogs";
 import { NotificationsBell } from "@/components/notifications-bell";
+import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-provider";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { setSidebarCollapsed } from "@/lib/sidebar";
 import { pageFrame } from "@/components/app-shell";
@@ -66,6 +67,7 @@ import {
   type WishItem,
 } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 import { pendingPollInterval, type PendingPollClock } from "@/lib/scrape";
 
 function useSavedSort(listId: string): [SortKey, (value: SortKey) => void] {
@@ -143,6 +145,25 @@ export function ListDetail({ listId }: { listId: string }) {
   );
   const reorderOk = canReorder({ canEdit, sort, query, priority, hidePurchased });
   const totals = snapshotTotals(items);
+
+  // The list tour waits for the role (it decides the steps) and for every dialog and drawer to close.
+  usePageTour(
+    "list",
+    list?.role ?? null,
+    Boolean(list) &&
+      snapshot.isSuccess &&
+      !drawer &&
+      editor == null &&
+      pendingDelete == null &&
+      !categoriesOpen &&
+      !settingsOpen &&
+      historyItem == null,
+  );
+  const { markCategoriesUsed } = useOnboarding();
+  const hasCategories = categories.length > 0;
+  useEffect(() => {
+    if (canEdit && hasCategories) markCategoriesUsed();
+  }, [canEdit, hasCategories, markCategoriesUsed]);
 
   function rememberSort(value: SortKey) {
     setSort(value);
@@ -349,6 +370,7 @@ export function ListDetail({ listId }: { listId: string }) {
                     className="px-2.5 sm:px-3"
                     aria-label="Categorias"
                     title="Categorias"
+                    data-tour={TOUR_TARGETS.categories}
                     onPointerEnter={preloadCategoryManager}
                     onFocus={preloadCategoryManager}
                     onClick={() => setCategoriesOpen(true)}
@@ -359,6 +381,7 @@ export function ListDetail({ listId }: { listId: string }) {
                   <Button
                     type="button"
                     size="sm"
+                    data-tour={TOUR_TARGETS.newItem}
                     onPointerEnter={preloadItemForm}
                     onFocus={preloadItemForm}
                     onClick={() => setEditor({ item: null, categoryId: null })}
@@ -375,6 +398,7 @@ export function ListDetail({ listId }: { listId: string }) {
                 className="px-2.5 sm:px-3"
                 aria-label="Gerenciar acesso"
                 title="Gerenciar acesso"
+                data-tour={TOUR_TARGETS.access}
               >
                 <Link href={`/list/${listId}/acesso`}>
                   <Users />
@@ -391,6 +415,7 @@ export function ListDetail({ listId }: { listId: string }) {
                   className="px-2.5 sm:px-3"
                   aria-label="Ajustes da lista"
                   title="Ajustes da lista"
+                  data-tour={TOUR_TARGETS.listSettings}
                   onPointerEnter={preloadListSettings}
                   onFocus={preloadListSettings}
                   onClick={() => setSettingsOpen(true)}
@@ -618,7 +643,7 @@ function Filters(props: {
     { value: "talvez", label: "Talvez" },
   ];
   return (
-    <div className="mt-4">
+    <div className="mt-4" data-tour={TOUR_TARGETS.filters}>
       {/* The selects and the switch wrap together below the search when the row gets narrow. */}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Input

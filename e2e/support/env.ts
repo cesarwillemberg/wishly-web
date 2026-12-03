@@ -18,6 +18,18 @@ export const JWT_SECRET = "e2e-only-secret-not-for-production";
 
 export const SEED_SCRIPT = path.resolve("e2e/support/seed.py");
 
+/**
+ * Browser state every test starts from: the onboarding tours and checklist turned off, so their
+ * overlay never covers what a test clicks. Contexts made with `browser.newContext()` do not get the
+ * config's `use` options, so pass it there too. Only e2e/onboarding.spec.ts turns onboarding on.
+ */
+export const ONBOARDING_OFF = {
+  cookies: [],
+  origins: [
+    { origin: WEB_URL, localStorage: [{ name: "wishly_onboarding_disabled", value: "1" }] },
+  ],
+};
+
 /** Environment shared by the API server and the Python seeding helper. */
 export function apiEnv(): Record<string, string> {
   return {

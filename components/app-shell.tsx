@@ -6,9 +6,11 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 import { Avatar } from "@/components/avatar";
 import { NotificationsBell } from "@/components/notifications-bell";
+import { OnboardingMenuItems } from "@/components/onboarding/onboarding-menu-items";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { avatarSrc } from "@/lib/account";
 import type { SessionUser } from "@/lib/api/parse";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 
 export const UserContext = createContext<SessionUser | null>(null);
 const HeaderActionsContext = createContext<{
@@ -65,6 +67,7 @@ export function NewListButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
+      data-tour={TOUR_TARGETS.newList}
       className="inline-flex h-10 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent"
     >
       <Plus className="size-4" />
@@ -79,6 +82,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
     <Menu>
       <MenuTrigger
         aria-label="Conta"
+        data-tour={TOUR_TARGETS.account}
         className="flex h-12 max-w-[12rem] cursor-pointer items-center gap-2 rounded-lg px-1.5 text-brand-cream outline-none hover:bg-white/10 focus-visible:ring-[1.4px] focus-visible:ring-accent"
       >
         <Avatar name={user.name} src={avatarSrc(user)} />
@@ -91,6 +95,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             Configurações
           </Link>
         </MenuItem>
+        <OnboardingMenuItems />
         <MenuItem
           onSelect={() => {
             const form = document.getElementById("logout-form");

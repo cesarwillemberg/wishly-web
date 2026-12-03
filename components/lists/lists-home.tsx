@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { NewListButton, useHeaderActions } from "@/components/app-shell";
+import { GettingStartedCard } from "@/components/onboarding/getting-started-card";
+import { usePageTour } from "@/components/onboarding/onboarding-provider";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,7 @@ import { ListGridSkeleton } from "@/components/lists/skeletons";
 import { ApiError, createList, deleteList, fetchLists, renameList } from "@/lib/client-api";
 import { roleLabel, type WishList } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 
 export function ListsHome() {
   const queryClient = useQueryClient();
@@ -50,6 +53,8 @@ export function ListsHome() {
     return () => setActions(null);
   }, [setActions]);
 
+  usePageTour("home", null, lists.isSuccess && editor == null && pendingDelete == null);
+
   const remove = useMutation({
     mutationFn: (id: string) => deleteList(id),
     onSuccess: async () => {
@@ -75,13 +80,28 @@ export function ListsHome() {
           onRetry={() => lists.refetch()}
         />
       ) : null}
+      {lists.data ? (
+        <GettingStartedCard
+          lists={lists.data}
+          onCreateList={() => {
+            setError(null);
+            setEditor({ mode: "create" });
+          }}
+        />
+      ) : null}
       {lists.data && lists.data.length === 0 ? (
-        <div className="mt-6 rounded-3xl bg-cream p-5 leading-[1.4] text-muted">
+        <div
+          data-tour={TOUR_TARGETS.lists}
+          className="mt-6 rounded-3xl bg-cream p-5 leading-[1.4] text-muted"
+        >
           Nenhuma lista ainda. Crie a primeira e comece a guardar o que você quer.
         </div>
       ) : null}
       {lists.data && lists.data.length > 0 ? (
-        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-4">
+        <ul
+          data-tour={TOUR_TARGETS.lists}
+          className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-4"
+        >
           {lists.data.map((list) => (
             <li key={list.id}>
               <ListCard
