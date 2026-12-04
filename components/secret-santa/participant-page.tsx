@@ -16,7 +16,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
-import { Modal } from "@/components/ui/modal";
+import { PlainDialog } from "@/components/ui/plain-dialog";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { PublicApiError } from "@/lib/public-client-api";
 import {
@@ -257,7 +257,7 @@ function ChooseName({
       ) : null}
       <Footer group={group} />
 
-      <Modal
+      <PlainDialog
         open={chosen !== null}
         title="Confirmar nome"
         onClose={() => !claim.isPending && setChosen(null)}
@@ -281,7 +281,7 @@ function ChooseName({
             </div>
           </div>
         ) : null}
-      </Modal>
+      </PlainDialog>
 
       <JoinDialog
         open={joining}
@@ -319,7 +319,7 @@ function JoinDialog({
   }
 
   return (
-    <Modal open={open} title="Entrar no grupo" onClose={() => !join.isPending && onClose()}>
+    <PlainDialog open={open} title="Entrar no grupo" onClose={() => !join.isPending && onClose()}>
       <form onSubmit={submit}>
         <h2 className="font-display text-2xl font-semibold">Entrar no grupo</h2>
         <Field
@@ -347,7 +347,7 @@ function JoinDialog({
           </Button>
         </div>
       </form>
-    </Modal>
+    </PlainDialog>
   );
 }
 

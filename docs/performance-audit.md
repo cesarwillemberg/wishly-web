@@ -78,8 +78,8 @@ Medição igual à das animações: todo o JavaScript de `/_next/static` baixado
 | ----------------------------------- | ------ | ------ |
 | `/offline` (só o layout raiz)       | 611 KB | 191 KB |
 | `/termos`                           | 626 KB | 197 KB |
-| `/g/[slug]` (escolher nome)         | 654 KB | 206 KB |
-| `/g/[slug]` (com nome, já sorteado) | 654 KB | 206 KB |
+| `/g/[slug]` (escolher nome)         | 652 KB | 206 KB |
+| `/g/[slug]` (com nome, já sorteado) | 652 KB | 206 KB |
 | `/entrar`                           | 671 KB | 213 KB |
 
-A rota do participante custa cerca de 15 KB gzip além do layout raiz. A meta de 100 KB gzip do plano do amigo secreto não cabe: só os providers do layout raiz (React Query, tema, consentimento, analytics adiados, service worker, Insights) já passam de 190 KB. A revelação é CSS puro (`.santa-reveal` em `globals.css`). O GSAP já chega pelo layout raiz (o aviso de nova versão em `components/service-worker.tsx` o usa), por isso o `Modal` comum na confirmação do nome não acrescenta a biblioteca. Não medido: tempo de execução, LCP e celular real.
+A rota do participante custa cerca de 15 KB gzip além do layout raiz. A meta de 100 KB gzip do plano do amigo secreto não cabe: só os providers do layout raiz (React Query, tema, consentimento, analytics adiados, service worker, Insights) já passam de 190 KB. A página do participante não importa GSAP nem `components/motion`: a revelação é CSS (`.santa-reveal`) e os diálogos usam `PlainDialog` (`components/ui/plain-dialog.tsx`, entrada em CSS, `.plain-sheet`), que divide com o `Modal` só o contador de rolagem (`components/ui/scroll-lock.ts`). O número quase não muda porque o GSAP já chega pelo layout raiz (o aviso de nova versão em `components/service-worker.tsx` o usa). Para baixar perto de 100 KB seria preciso tirar peso do layout raiz, fora deste trabalho. Não medido: tempo de execução, LCP e celular real.
