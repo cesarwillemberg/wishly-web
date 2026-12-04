@@ -308,6 +308,7 @@ export type SantaParticipantPayload = {
   claimed: boolean;
   viewed: boolean;
   has_wishlist: boolean;
+  is_me: boolean;
 };
 
 export type SantaGroupPayload = {

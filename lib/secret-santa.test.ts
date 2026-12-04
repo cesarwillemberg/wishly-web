@@ -27,6 +27,7 @@ import {
   remindMessage,
   slugOk,
   waMeHref,
+  withOrganizer,
   wishUrlOk,
 } from "./secret-santa.ts";
 
@@ -249,4 +250,26 @@ test("a price is checked against the group's range but never blocked", () => {
     "Fora do valor combinado (R$ 50,00 a R$ 100,00). Dá para salvar mesmo assim.",
   );
   assert.equal(budgetWarning({ min: null, max: null }), null);
+});
+
+test("the organizer joins their own group without being listed twice", () => {
+  assert.deepEqual(withOrganizer(["Ana", "Bia"], true, "Olga"), {
+    participants: ["Olga", "Ana", "Bia"],
+    organizerIndex: 0,
+    matched: false,
+  });
+  assert.deepEqual(withOrganizer(["Ana", "olga  "], true, " Olga"), {
+    participants: ["Ana", "olga  "],
+    organizerIndex: 1,
+    matched: true,
+  });
+  assert.deepEqual(withOrganizer(["Ana"], false, "Olga"), {
+    participants: ["Ana"],
+    organizerIndex: null,
+    matched: false,
+  });
+  assert.equal(withOrganizer(["Ana"], true, "  ").organizerIndex, null);
+  assert.equal(withOrganizer(["Ana"], true, "x".repeat(41)).organizerIndex, null);
+  const full = Array.from({ length: 100 }, (_, index) => `P${index}`);
+  assert.equal(withOrganizer(full, true, "Olga").organizerIndex, null);
 });

@@ -514,6 +514,29 @@ export function remindMessage(groupName: string, link: string, names: string[]):
   return `Quem ainda não viu quem tirou ${where}`;
 }
 
+export type WithOrganizer = {
+  participants: string[];
+  /** Position of the organizer in `participants`, or null when they do not take part. */
+  organizerIndex: number | null;
+  /** The organizer's name was already in the pasted list, so it was not added twice. */
+  matched: boolean;
+};
+
+/** The people of a new group, with the organizer in it when they take part ("Eu também participo"). */
+export function withOrganizer(names: string[], joinMe: boolean, myName: string): WithOrganizer {
+  const name = collapse(myName);
+  if (!joinMe || !name || name.length > MAX_NAME) {
+    return { participants: names, organizerIndex: null, matched: false };
+  }
+  const key = nameKey(name);
+  const found = names.findIndex((entry) => nameKey(entry) === key);
+  if (found >= 0) return { participants: names, organizerIndex: found, matched: true };
+  if (names.length >= MAX_PARTICIPANTS) {
+    return { participants: names, organizerIndex: null, matched: false };
+  }
+  return { participants: [name, ...names], organizerIndex: 0, matched: false };
+}
+
 export function participantStatus(person: OrganizerParticipant, drawn: boolean): string {
   if (drawn && person.viewed) return "Viu o resultado";
   if (person.claimed) return "Entrou";

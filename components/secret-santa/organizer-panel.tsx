@@ -1,11 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, MessageCircle, MoreVertical, Pencil, Plus, Shuffle } from "lucide-react";
+import {
+  ArrowLeft,
+  Copy,
+  Gift,
+  MessageCircle,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Shuffle,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 
+import { useSessionUser } from "@/components/app-shell";
 import { SANTA_GROUPS_KEY } from "@/components/secret-santa/groups-page";
 import { ExclusionsEditor, type ExclusionPair } from "@/components/secret-santa/exclusions-editor";
 import { GroupDetailsDialog } from "@/components/secret-santa/group-details-dialog";
@@ -30,6 +40,7 @@ import {
   renameSantaParticipant,
   reopenSantaGroup,
   replaceSantaExclusions,
+  setOwnSantaParticipant,
   updateSantaGroup,
 } from "@/lib/client-api";
 import {
@@ -40,6 +51,7 @@ import {
   formatEventDate,
   groupLink,
   inviteMessage,
+  nameKey,
   notViewed,
   participantStatus,
   remindMessage,
@@ -77,6 +89,7 @@ export function santaGroupKey(id: string) {
 export function OrganizerPanel({ groupId }: { groupId: string }) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const user = useSessionUser();
   const key = santaGroupKey(groupId);
   const query = useQuery({ queryKey: key, queryFn: () => fetchSantaGroup(groupId) });
   const origin = useSyncExternalStore(
@@ -164,6 +177,32 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
   const budget = budgetLabel(group.budgetMinCents, group.budgetMaxCents);
   const busy = act.isPending;
   const missing = notViewed(group);
+  const mine = group.participants.find((person) => person.isMe) ?? null;
+  const accountNameTaken = group.participants.some(
+    (person) => nameKey(person.name) === nameKey(user.name),
+  );
+
+  async function tie(participantId: string | null) {
+    await apply(() => setOwnSantaParticipant(group.id, participantId), {
+      success: participantId
+        ? "Pronto: você participa por esse nome."
+        : "Você não participa mais por esse nome.",
+      fallback: "Não foi possível salvar.",
+    });
+  }
+
+  async function includeMe() {
+    const name = user.name.trim();
+    if (!name) return;
+    await apply(
+      async () => {
+        const added = await addSantaParticipant(group.id, name);
+        const person = added.participants.find((entry) => nameKey(entry.name) === nameKey(name));
+        return person ? setOwnSantaParticipant(group.id, person.id) : added;
+      },
+      { success: "Pronto: você está no grupo.", fallback: "Não foi possível incluir você." },
+    );
+  }
 
   async function confirm() {
     if (!confirmation) return;
@@ -289,6 +328,45 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
         </FormAlert>
       ) : null}
 
+      <section aria-labelledby="santa-mine" className="mt-5 rounded-2xl bg-cream p-5">
+        <h2 id="santa-mine" className="text-lg font-semibold">
+          {mine ? "Sua parte" : "Você participa?"}
+        </h2>
+        {mine ? (
+          <>
+            <p className="mt-1 text-sm text-muted">
+              Você está no grupo como <strong className="text-ink">{mine.name}</strong> e entra pela
+              sua conta, sem link. O que você tirou aparece só para você.
+            </p>
+            <Button asChild variant="outline" className="mt-3 w-full sm:w-auto">
+              <Link href={`/g/${group.slug}`}>
+                <Gift />
+                {drawn ? "Ver quem eu tirei" : "Abrir minha parte"}
+              </Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted">
+              Se você também está no sorteio, toque em “Esse sou eu” no seu nome, nas opções de cada
+              pessoa.
+            </p>
+            {!drawn && !accountNameTaken && total < MAX_PARTICIPANTS ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3 w-full sm:w-auto"
+                disabled={busy}
+                onClick={() => void includeMe()}
+              >
+                <Plus />
+                Incluir meu nome ({user.name})
+              </Button>
+            ) : null}
+          </>
+        )}
+      </section>
+
       <section aria-labelledby="santa-invite" className="mt-5 rounded-2xl bg-cream p-5">
         <h2 id="santa-invite" className="text-lg font-semibold">
           Convide a turma
@@ -343,7 +421,14 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
             {group.participants.map((person) => (
               <li key={person.id} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{person.name}</p>
+                  <p className="truncate font-semibold">
+                    {person.name}
+                    {person.isMe ? (
+                      <span className="ms-2 rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">
+                        Você
+                      </span>
+                    ) : null}
+                  </p>
                   <p className="text-sm text-muted">
                     {participantStatus(person, drawn)}
                     {person.hasWishlist ? " · Tem lista" : ""}
@@ -358,7 +443,12 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
                   </MenuTrigger>
                   <MenuContent align="end">
                     <MenuItem onSelect={() => setRenaming(person)}>Renomear</MenuItem>
-                    {person.claimed ? (
+                    {person.isMe ? (
+                      <MenuItem onSelect={() => void tie(null)}>Não sou eu</MenuItem>
+                    ) : !person.claimed ? (
+                      <MenuItem onSelect={() => void tie(person.id)}>Esse sou eu</MenuItem>
+                    ) : null}
+                    {person.claimed && !person.isMe ? (
                       <MenuItem onSelect={() => setConfirmation({ kind: "release", person })}>
                         Liberar nome
                       </MenuItem>
