@@ -122,7 +122,7 @@ function PublicItemCard({
           {waiting.name ? (
             <PendingName name={item.name} />
           ) : (
-            <ItemTitle name={item.name} href={item.url} />
+            <ItemTitle name={item.name} href={item.buyUrl} itemId={item.id} source="public" />
           )}
         </h3>
         {waiting.price ? (
@@ -352,6 +352,9 @@ export function PublicList({ shareToken }: { shareToken: string }) {
                   </section>
                 ))
               )}
+              <p className="mt-8 text-center text-xs leading-[1.5] text-muted">
+                Alguns links podem gerar comissão para o Wishly, sem custo para você.
+              </p>
             </>
           )}
         </div>

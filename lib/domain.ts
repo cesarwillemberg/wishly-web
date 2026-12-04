@@ -19,6 +19,17 @@ export function productHref(url: string | null | undefined): string | null {
   }
 }
 
+/**
+ * What a click on an item opens: the API's `buy_url` (the link with the store's affiliate code),
+ * or the saved link when the API sends none. Both go through `productHref`.
+ */
+export function buyHref(buyUrl: unknown, url: unknown): string | null {
+  return (
+    productHref(typeof buyUrl === "string" ? buyUrl : null) ??
+    productHref(typeof url === "string" ? url : null)
+  );
+}
+
 export type ListMember = {
   userId: string;
   email: string;
@@ -84,6 +95,8 @@ export type PublicShareItem = {
   id: string;
   name: string;
   url: string | null;
+  /** What a click opens (`buyHref`). */
+  buyUrl: string | null;
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
@@ -104,6 +117,8 @@ export type WishItem = {
   id: string;
   name: string;
   url: string;
+  /** What a click on the title opens: the link with the store's affiliate code, or `url`. */
+  buyUrl: string | null;
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
@@ -328,6 +343,7 @@ export function parsePublicShareSnapshot(value: unknown): PublicShareSnapshot | 
             id: item.id,
             name: item.name,
             url: productHref(asString(item.url)),
+            buyUrl: buyHref(item.buy_url, item.url),
             imageUrl: asString(item.image_url),
             price: asNumber(item.price),
             currency: asString(item.currency),
@@ -373,6 +389,7 @@ export function parseItem(value: unknown): WishItem | null {
     id: record.id,
     name: record.name,
     url: asString(record.url) ?? "",
+    buyUrl: buyHref(record.buy_url, record.url),
     imageUrl: asString(record.image_url),
     price: asNumber(record.price),
     currency: asString(record.currency),

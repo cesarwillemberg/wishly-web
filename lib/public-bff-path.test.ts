@@ -24,6 +24,12 @@ test("allows only public share, reservation, image, and invite preview routes", 
   );
 });
 
+test("allows counting a click, and nothing under it", () => {
+  assert.equal(allowedPublicBackendPath(["clicks"]), "clicks");
+  assert.equal(allowedPublicBackendPath(["clicks", "x"]), null);
+  assert.equal(allowedPublicBackendPath(["debug", "clicks-report"]), null);
+});
+
 test("accepts seven-character invite codes", () => {
   assert.equal(
     allowedPublicBackendPath(["invites", "Ab12_-3", "preview"]),

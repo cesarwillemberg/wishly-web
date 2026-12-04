@@ -176,6 +176,8 @@ test("parses a public share snapshot into the normalized item contract", () => {
           id: "item-1",
           name: "Mala",
           url: "https://loja.example.com/mala",
+          // An API without `buy_url` (no affiliate code) opens the saved link.
+          buyUrl: "https://loja.example.com/mala",
           imageUrl: "https://example.com/mala.jpg",
           price: 99,
           currency: "BRL",

@@ -2689,6 +2689,38 @@
         }
       }
     },
+    "/api/clicks": {
+      "post": {
+        "summary": "Record Click",
+        "description": "A click on an item's product link. Stores only the store's domain and where it came from.",
+        "operationId": "record_click_api_clicks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClickBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cron/check-prices": {
       "post": {
         "summary": "Check Prices",
@@ -6223,6 +6255,34 @@
         "title": "ClaimResponse",
         "description": "`token` is shown only here. The API keeps only its SHA-256 digest."
       },
+      "ClickBody": {
+        "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "title": "ClickBody"
+      },
       "CodeBody": {
         "properties": {
           "code": {
@@ -7215,6 +7275,17 @@
               }
             ],
             "title": "Image"
+          },
+          "buy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Url"
           }
         },
         "type": "object",
@@ -8931,6 +9002,17 @@
               }
             ],
             "title": "Price Cents"
+          },
+          "buy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Url"
           }
         },
         "type": "object",

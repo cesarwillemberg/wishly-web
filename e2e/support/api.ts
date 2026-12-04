@@ -253,6 +253,11 @@ export function updateItem(id: string, fields: Record<string, unknown>) {
   seed("update_item", { id, fields });
 }
 
+/** Product-link clicks the API stored for a store domain and an origin (shared by every test). */
+export function clickCount(domain: string, source: "member" | "public" | "santa"): number {
+  return seed<{ count: number }>("click_count", { domain, source }).count;
+}
+
 /** Wishly Plus for `days` without Stripe; a negative number makes Plus already over. */
 export function setPlan(user: TestUser, days = 30) {
   seed("set_plan", { user_id: user.id, days });

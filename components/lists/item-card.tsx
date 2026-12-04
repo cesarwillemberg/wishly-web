@@ -11,7 +11,7 @@ import { ItemTitle } from "@/components/lists/item-title";
 import { PendingName, PendingPhoto, PendingPrice } from "@/components/lists/pending-item";
 import { pop, rise, tint, useOnChange } from "@/components/motion/feedback";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
-import { productHref, type WishItem } from "@/lib/domain";
+import type { WishItem } from "@/lib/domain";
 import { avatarSrc } from "@/lib/account";
 import { formatMoney } from "@/lib/money";
 import { pendingParts } from "@/lib/pending-item";
@@ -164,7 +164,7 @@ export function ItemCardView({
           {waiting.name ? (
             <PendingName name={item.name} />
           ) : (
-            <ItemTitle name={item.name} href={productHref(item.url)} />
+            <ItemTitle name={item.name} href={item.buyUrl} itemId={item.id} source="member" />
           )}
         </h3>
         {item.store ? (

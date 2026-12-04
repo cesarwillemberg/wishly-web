@@ -128,7 +128,9 @@ test("group lists, public groups and the participant view are parsed", () => {
   });
   assert.ok(me);
   assert.equal(me.me.hasEmail, true);
-  assert.deepEqual(me.me.wishes, [{ id: "w1", title: "Livro", url: null, priceCents: 4990 }]);
+  assert.deepEqual(me.me.wishes, [
+    { id: "w1", title: "Livro", url: null, buyUrl: null, priceCents: 4990 },
+  ]);
   assert.equal(me.seenPreviousVersion, true);
   assert.equal(me.viaAccount, true);
   assert.equal(me.receiver?.name, "Bia");

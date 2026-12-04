@@ -96,7 +96,18 @@ def set_plan(payload: dict) -> dict:
     return {}
 
 
+def click_count(payload: dict) -> dict:
+    """How many product-link clicks the API stored for a store domain and an origin."""
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM outbound_clicks WHERE domain = ? AND source = ?",
+            (payload["domain"], payload["source"]),
+        ).fetchone()
+    return {"count": int(row["n"])}
+
+
 OPERATIONS = {
+    "click_count": click_count,
     "set_plan": set_plan,
     "items": insert_items,
     "update_item": update_item,
