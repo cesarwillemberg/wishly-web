@@ -213,6 +213,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/secret-santa/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Groups */
+        get: operations["list_groups_api_secret_santa_groups_get"];
+        put?: never;
+        /** Create Group */
+        post: operations["create_group_api_secret_santa_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group */
+        get: operations["get_group_api_secret_santa_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Group */
+        delete: operations["delete_group_api_secret_santa_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Group */
+        patch: operations["update_group_api_secret_santa_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Participant */
+        post: operations["add_participant_api_secret_santa_groups__group_id__participants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/participants/{participant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Participant */
+        delete: operations["remove_participant_api_secret_santa_groups__group_id__participants__participant_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Participant */
+        patch: operations["rename_participant_api_secret_santa_groups__group_id__participants__participant_id__patch"];
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/exclusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Exclusions */
+        put: operations["replace_exclusions_api_secret_santa_groups__group_id__exclusions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw Group */
+        post: operations["draw_group_api_secret_santa_groups__group_id__draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Group */
+        post: operations["reopen_group_api_secret_santa_groups__group_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/groups/{group_id}/participants/{participant_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Participant */
+        post: operations["release_participant_api_secret_santa_groups__group_id__participants__participant_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View Group */
+        get: operations["view_group_api_secret_santa__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim Name */
+        post: operations["claim_name_api_secret_santa__slug__claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Group */
+        post: operations["join_group_api_secret_santa__slug__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My View */
+        get: operations["my_view_api_secret_santa__slug__me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/viewed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Viewed */
+        post: operations["mark_viewed_api_secret_santa__slug__me_viewed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/wishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Wishes */
+        get: operations["list_wishes_api_secret_santa__slug__me_wishes_get"];
+        put?: never;
+        /** Add Wish */
+        post: operations["add_wish_api_secret_santa__slug__me_wishes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/wishes/{wish_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Wish */
+        delete: operations["delete_wish_api_secret_santa__slug__me_wishes__wish_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Wish */
+        patch: operations["update_wish_api_secret_santa__slug__me_wishes__wish_id__patch"];
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link List
+         * @description Needs both the Wishly session (the list must be the account's own) and the participant token.
+         */
+        put: operations["link_list_api_secret_santa__slug__me_list_put"];
+        post?: never;
+        /** Unlink List */
+        delete: operations["unlink_list_api_secret_santa__slug__me_list_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Email */
+        put: operations["save_email_api_secret_santa__slug__me_email_put"];
+        post?: never;
+        /** Remove Email */
+        delete: operations["remove_email_api_secret_santa__slug__me_email_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/debug/fetch": {
         parameters: {
             query?: never;
@@ -1110,6 +1410,21 @@ export interface components {
             /** Parent Id */
             parent_id?: string | null;
         };
+        /** ClaimBody */
+        ClaimBody: {
+            /** Participant Id */
+            participant_id?: string | null;
+        };
+        /**
+         * ClaimResponse
+         * @description `token` is shown only here. The API keeps only its SHA-256 digest.
+         */
+        ClaimResponse: {
+            /** Token */
+            token: string;
+            /** Participant Id */
+            participant_id: string;
+        };
         /** CodeBody */
         CodeBody: {
             /** Code */
@@ -1119,6 +1434,50 @@ export interface components {
              * @default true
              */
             remember: boolean;
+        };
+        /** CreateGroupBody */
+        CreateGroupBody: {
+            /** Name */
+            name?: string | null;
+            /** Event At */
+            event_at?: string | null;
+            /** Budget Min Cents */
+            budget_min_cents?: number | null;
+            /** Budget Max Cents */
+            budget_max_cents?: number | null;
+            /**
+             * Allow Self Join
+             * @default true
+             */
+            allow_self_join: boolean;
+            /** Avoid Reciprocal */
+            avoid_reciprocal?: boolean | null;
+            /**
+             * Participants
+             * @default []
+             */
+            participants: string[];
+            /**
+             * Exclusions
+             * @default []
+             */
+            exclusions: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * DrawBody
+         * @description `expected_version` is the `draw_version` the organizer saw, so two clicks draw only once.
+         */
+        DrawBody: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Redo
+             * @default false
+             */
+            redo: boolean;
         };
         /** EmailBody */
         EmailBody: {
@@ -1191,6 +1550,53 @@ export interface components {
         /** EmailInviteResendResponse */
         EmailInviteResendResponse: {
             invite: components["schemas"]["EmailInvite"];
+        };
+        /** Exclusion */
+        Exclusion: {
+            /** Giver Id */
+            giver_id: string;
+            /** Receiver Id */
+            receiver_id: string;
+        };
+        /** ExclusionsBody */
+        ExclusionsBody: {
+            /**
+             * Pairs
+             * @default []
+             */
+            pairs: [
+                string,
+                string
+            ][];
+        };
+        /** GroupListResponse */
+        GroupListResponse: {
+            /** Groups */
+            groups: components["schemas"]["GroupSummary"][];
+        };
+        /** GroupSummary */
+        GroupSummary: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Event At */
+            event_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "drawn";
+            /** Delete After */
+            delete_after: string;
+            /** Joined */
+            joined: number;
+            /** Total */
+            total: number;
+            /** Created At */
+            created_at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1299,6 +1705,43 @@ export interface components {
             /** Quantity */
             quantity?: number | null;
         };
+        /** JoinBody */
+        JoinBody: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * LinkListBody
+         * @description Sent through the signed-in BFF, which cannot forward custom headers, so the token is in the body.
+         */
+        LinkListBody: {
+            /** Participant Token */
+            participant_token?: string | null;
+            /** List Id */
+            list_id?: string | null;
+        };
+        /** LinkedItem */
+        LinkedItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string | null;
+            /** Price */
+            price: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Image */
+            image: string | null;
+        };
+        /** LinkedList */
+        LinkedList: {
+            /** Name */
+            name: string;
+            /** Items */
+            items: components["schemas"]["LinkedItem"][];
+        };
         /** ListBody */
         ListBody: {
             /** Name */
@@ -1327,12 +1770,92 @@ export interface components {
              */
             remember: boolean;
         };
+        /** MeInfo */
+        MeInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Has Email */
+            has_email: boolean;
+            /** Wishes */
+            wishes: components["schemas"]["Wish"][];
+            list: components["schemas"]["LinkedList"] | null;
+            /** List Id */
+            list_id: string | null;
+        };
+        /** MeResponse */
+        MeResponse: {
+            me: components["schemas"]["MeInfo"];
+            group: components["schemas"]["PublicGroup"];
+            /** Viewed */
+            viewed: boolean;
+            /** Seen Previous Version */
+            seen_previous_version: boolean;
+            receiver: components["schemas"]["ReceiverInfo"] | null;
+        };
         /** MemberBody */
         MemberBody: {
             /** Email */
             email: string;
             /** Role */
             role: string;
+        };
+        /** OrganizerGroup */
+        OrganizerGroup: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Event At */
+            event_at: string | null;
+            /** Budget Min Cents */
+            budget_min_cents: number | null;
+            /** Budget Max Cents */
+            budget_max_cents: number | null;
+            /** Allow Self Join */
+            allow_self_join: boolean;
+            /** Avoid Reciprocal */
+            avoid_reciprocal: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "drawn";
+            /** Draw Version */
+            draw_version: number;
+            /** Relaxed */
+            relaxed: boolean;
+            /** Drawn At */
+            drawn_at: string | null;
+            /** Delete After */
+            delete_after: string;
+            /** Created At */
+            created_at: string;
+            /** Participants */
+            participants: components["schemas"]["OrganizerParticipant"][];
+            /** Exclusions */
+            exclusions: components["schemas"]["Exclusion"][];
+        };
+        /** OrganizerParticipant */
+        OrganizerParticipant: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Claimed */
+            claimed: boolean;
+            /** Viewed */
+            viewed: boolean;
+            /** Has Wishlist */
+            has_wishlist: boolean;
+        };
+        /** ParticipantBody */
+        ParticipantBody: {
+            /** Name */
+            name?: string | null;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1398,7 +1921,7 @@ export interface components {
         };
         /**
          * ProfileUpdate
-         * @description Only the fields sent change. A CPF change needs the current password.
+         * @description Only the fields sent change. The CPF can be set once, with the current password; never changed after.
          */
         ProfileUpdate: {
             /** Full Name */
@@ -1411,6 +1934,44 @@ export interface components {
             cpf?: string | null;
             /** Password */
             password?: string | null;
+        };
+        /**
+         * PublicGroup
+         * @description What anyone with the group link sees. Never pairs, tokens or e-mails.
+         */
+        PublicGroup: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Event At */
+            event_at: string | null;
+            /** Budget Min Cents */
+            budget_min_cents: number | null;
+            /** Budget Max Cents */
+            budget_max_cents: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "drawn";
+            /** Draw Version */
+            draw_version: number;
+            /** Delete After */
+            delete_after: string;
+            /** Allow Self Join */
+            allow_self_join: boolean;
+            /** Participants */
+            participants: components["schemas"]["PublicParticipant"][];
+        };
+        /** PublicParticipant */
+        PublicParticipant: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Claimed */
+            claimed: boolean;
         };
         /** PublicUser */
         PublicUser: {
@@ -1434,6 +1995,14 @@ export interface components {
             profile_complete: boolean;
             /** Pending Email */
             pending_email: string | null;
+        };
+        /** ReceiverInfo */
+        ReceiverInfo: {
+            /** Name */
+            name: string;
+            /** Wishes */
+            wishes: components["schemas"]["Wish"][];
+            list: components["schemas"]["LinkedList"] | null;
         };
         /**
          * RegisterBody
@@ -1505,6 +2074,31 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** SantaEmailBody */
+        SantaEmailBody: {
+            /** Email */
+            email?: string | null;
+            /** Consent */
+            consent?: boolean | null;
+        };
+        /**
+         * UpdateGroupBody
+         * @description Only the fields sent change. `event_at: null` removes the date.
+         */
+        UpdateGroupBody: {
+            /** Name */
+            name?: string | null;
+            /** Event At */
+            event_at?: string | null;
+            /** Budget Min Cents */
+            budget_min_cents?: number | null;
+            /** Budget Max Cents */
+            budget_max_cents?: number | null;
+            /** Allow Self Join */
+            allow_self_join?: boolean | null;
+            /** Avoid Reciprocal */
+            avoid_reciprocal?: boolean | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1533,6 +2127,34 @@ export interface components {
              * @default true
              */
             email_sent: boolean;
+        };
+        /** Wish */
+        Wish: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+            /** Price Cents */
+            price_cents: number | null;
+        };
+        /**
+         * WishBody
+         * @description On PATCH, only the fields sent change; `url` or `price_cents` null removes them.
+         */
+        WishBody: {
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Price Cents */
+            price_cents?: number | null;
+        };
+        /** WishListResponse */
+        WishListResponse: {
+            /** Wishes */
+            wishes: components["schemas"]["Wish"][];
         };
     };
     responses: never;
@@ -1998,6 +2620,872 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_secret_santa_groups_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_secret_santa_groups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGroupBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_api_secret_santa_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_api_secret_santa_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_api_secret_santa_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGroupBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_participant_api_secret_santa_groups__group_id__participants_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_participant_api_secret_santa_groups__group_id__participants__participant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_participant_api_secret_santa_groups__group_id__participants__participant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_exclusions_api_secret_santa_groups__group_id__exclusions_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusionsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draw_group_api_secret_santa_groups__group_id__draw_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_group_api_secret_santa_groups__group_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_participant_api_secret_santa_groups__group_id__participants__participant_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    view_group_api_secret_santa__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_name_api_secret_santa__slug__claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_group_api_secret_santa__slug__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_view_api_secret_santa__slug__me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_viewed_api_secret_santa__slug__me_viewed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_wishes_api_secret_santa__slug__me_wishes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_wish_api_secret_santa__slug__me_wishes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_wish_api_secret_santa__slug__me_wishes__wish_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_wish_api_secret_santa__slug__me_wishes__wish_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_list_api_secret_santa__slug__me_list_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkListBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_list_api_secret_santa__slug__me_list_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_email_api_secret_santa__slug__me_email_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SantaEmailBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_email_api_secret_santa__slug__me_email_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-participant-token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
                 };
             };
             /** @description Validation Error */

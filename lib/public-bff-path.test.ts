@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allowedPublicBackendPath } from "./public-bff-path.ts";
+import {
+  allowedPublicBackendPath,
+  santaImagePath,
+  santaMethodAllowed,
+  santaParticipantPath,
+} from "./public-bff-path.ts";
 
 test("allows only public share, reservation, image, and invite preview routes", () => {
   assert.equal(allowedPublicBackendPath(["share", "share-token"]), "share/share-token");
@@ -33,4 +38,57 @@ test("rejects traversal, encoded separators, and authenticated endpoints", () =>
   assert.equal(allowedPublicBackendPath(["share", "token", "items", "id", "delete"]), null);
   assert.equal(allowedPublicBackendPath(["lists", "id", "members"]), null);
   assert.equal(allowedPublicBackendPath(["invites", "token", "accept"]), null);
+});
+
+const SLUG = "AbCdEfGh2345";
+
+test("allows the public secret Santa routes only for a valid slug", () => {
+  const ok = [
+    ["secret-santa", SLUG],
+    ["secret-santa", SLUG, "claim"],
+    ["secret-santa", SLUG, "join"],
+    ["secret-santa", SLUG, "me"],
+    ["secret-santa", SLUG, "me", "viewed"],
+    ["secret-santa", SLUG, "me", "wishes"],
+    ["secret-santa", SLUG, "me", "wishes", "w1"],
+    ["secret-santa", SLUG, "me", "email"],
+    ["secret-santa", SLUG, "me", "list"],
+    ["secret-santa", SLUG, "items", "i1", "image"],
+  ];
+  for (const segments of ok) {
+    assert.equal(allowedPublicBackendPath(segments), segments.join("/"), segments.join("/"));
+  }
+  assert.equal(allowedPublicBackendPath(["secret-santa", "groups"]), null);
+  assert.equal(allowedPublicBackendPath(["secret-santa", "curto"]), null);
+  // 0, O, I and l are not in the slug alphabet.
+  assert.equal(allowedPublicBackendPath(["secret-santa", "AbCdEfGh234O"]), null);
+  assert.equal(allowedPublicBackendPath(["secret-santa", SLUG, "me", "secret"]), null);
+  assert.equal(allowedPublicBackendPath(["secret-santa", SLUG, "assignments"]), null);
+  assert.equal(allowedPublicBackendPath(["secret-santa", SLUG, "items", "i1"]), null);
+});
+
+test("each secret Santa path accepts only its methods", () => {
+  const base = `secret-santa/${SLUG}`;
+  assert.equal(santaMethodAllowed(base, "GET"), true);
+  assert.equal(santaMethodAllowed(base, "POST"), false);
+  assert.equal(santaMethodAllowed(`${base}/claim`, "POST"), true);
+  assert.equal(santaMethodAllowed(`${base}/claim`, "GET"), false);
+  assert.equal(santaMethodAllowed(`${base}/me`, "GET"), true);
+  assert.equal(santaMethodAllowed(`${base}/me`, "DELETE"), false);
+  assert.equal(santaMethodAllowed(`${base}/me/wishes`, "POST"), true);
+  assert.equal(santaMethodAllowed(`${base}/me/wishes/w1`, "PATCH"), true);
+  assert.equal(santaMethodAllowed(`${base}/me/wishes/w1`, "PUT"), false);
+  assert.equal(santaMethodAllowed(`${base}/me/email`, "PUT"), true);
+  assert.equal(santaMethodAllowed(`${base}/me/list`, "PUT"), false);
+  assert.equal(santaMethodAllowed(`${base}/me/list`, "DELETE"), true);
+  assert.equal(santaMethodAllowed(`${base}/items/i1/image`, "GET"), true);
+});
+
+test("only participant paths carry the token and only the photo takes a query", () => {
+  assert.equal(santaParticipantPath(`secret-santa/${SLUG}/me`), true);
+  assert.equal(santaParticipantPath(`secret-santa/${SLUG}/me/wishes/w1`), true);
+  assert.equal(santaParticipantPath(`secret-santa/${SLUG}`), false);
+  assert.equal(santaParticipantPath(`secret-santa/${SLUG}/claim`), false);
+  assert.equal(santaImagePath(`secret-santa/${SLUG}/items/i1/image`), true);
+  assert.equal(santaImagePath("share/token/items/i1/image"), false);
 });

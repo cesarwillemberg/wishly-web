@@ -30,3 +30,15 @@ test("public images are kept only for a few minutes", () => {
   assert.equal(publicImageCacheControl("share/tok/items/it/image", false), NO_STORE);
   assert.equal(publicImageCacheControl("share/tok", true), NO_STORE);
 });
+
+test("a secret Santa list photo gets the short public cache", () => {
+  assert.equal(
+    publicImageCacheControl("secret-santa/AbCdEfGh2345/items/i1/image", true),
+    PUBLIC_SHORT,
+  );
+  assert.equal(
+    publicImageCacheControl("secret-santa/AbCdEfGh2345/items/i1/image", false),
+    NO_STORE,
+  );
+  assert.equal(publicImageCacheControl("secret-santa/AbCdEfGh2345/me", true), NO_STORE);
+});

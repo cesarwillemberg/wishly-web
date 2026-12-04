@@ -26,6 +26,12 @@ import {
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
 import { fetchPublicInvitePreview } from "./public-client-api";
+import {
+  parseGroupList,
+  parseOrganizerGroup,
+  type GroupSummary,
+  type OrganizerGroup,
+} from "./secret-santa";
 
 export class ApiError extends Error {
   status: number;
@@ -413,3 +419,119 @@ function requireCategory(data: unknown): WishCategory {
 }
 
 export type { WishList };
+
+// --- Secret Santa (organizer) ---
+
+function santaGroup(data: unknown): OrganizerGroup {
+  const group = parseOrganizerGroup(data);
+  if (!group) throw new ApiError("Resposta inesperada do servidor.", 502);
+  return group;
+}
+
+const santaPath = (groupId: string, ...rest: string[]) =>
+  ["secret-santa", "groups", groupId, ...rest].map(encodeURIComponent).join("/");
+
+export type CreateSantaGroupBody = {
+  name: string;
+  event_at: string | null;
+  budget_min_cents: number | null;
+  budget_max_cents: number | null;
+  allow_self_join: boolean;
+  avoid_reciprocal: boolean;
+  participants: string[];
+  exclusions: [number, number][];
+};
+
+export type UpdateSantaGroupBody = Partial<
+  Pick<
+    CreateSantaGroupBody,
+    | "name"
+    | "event_at"
+    | "budget_min_cents"
+    | "budget_max_cents"
+    | "allow_self_join"
+    | "avoid_reciprocal"
+  >
+>;
+
+export function fetchSantaGroups(): Promise<GroupSummary[]> {
+  return bff("secret-santa/groups").then(parseGroupList);
+}
+
+export function createSantaGroup(body: CreateSantaGroupBody): Promise<OrganizerGroup> {
+  return bff("secret-santa/groups", { method: "POST", ...json(body) }).then(santaGroup);
+}
+
+export function fetchSantaGroup(groupId: string): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId)).then(santaGroup);
+}
+
+export function updateSantaGroup(
+  groupId: string,
+  body: UpdateSantaGroupBody,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId), { method: "PATCH", ...json(body) }).then(santaGroup);
+}
+
+export async function deleteSantaGroup(groupId: string): Promise<void> {
+  await bff(santaPath(groupId), { method: "DELETE" });
+}
+
+export function addSantaParticipant(groupId: string, name: string): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "participants"), { method: "POST", ...json({ name }) }).then(
+    santaGroup,
+  );
+}
+
+export function renameSantaParticipant(
+  groupId: string,
+  participantId: string,
+  name: string,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "participants", participantId), {
+    method: "PATCH",
+    ...json({ name }),
+  }).then(santaGroup);
+}
+
+export function removeSantaParticipant(
+  groupId: string,
+  participantId: string,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "participants", participantId), { method: "DELETE" }).then(
+    santaGroup,
+  );
+}
+
+export function releaseSantaParticipant(
+  groupId: string,
+  participantId: string,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "participants", participantId, "release"), {
+    method: "POST",
+  }).then(santaGroup);
+}
+
+export function replaceSantaExclusions(
+  groupId: string,
+  pairs: [string, string][],
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "exclusions"), { method: "PUT", ...json({ pairs }) }).then(
+    santaGroup,
+  );
+}
+
+export function drawSantaGroup(
+  groupId: string,
+  expectedVersion: number,
+  redo: boolean,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "draw"), {
+    method: "POST",
+    ...json({ expected_version: expectedVersion, redo }),
+  }).then(santaGroup);
+}
+
+export function reopenSantaGroup(groupId: string): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "reopen"), { method: "POST" }).then(santaGroup);
+}

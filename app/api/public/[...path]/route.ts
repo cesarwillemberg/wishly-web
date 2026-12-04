@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
-import { allowedPublicBackendPath } from "@/lib/public-bff-path";
+import {
+  allowedPublicBackendPath,
+  santaImagePath,
+  santaMethodAllowed,
+  santaParticipantPath,
+} from "@/lib/public-bff-path";
 import { rejectBots } from "@/lib/bot-check";
 import { isBotProtected } from "@/lib/bot-id";
 import { clientIpHeaders } from "@/lib/client-ip";
@@ -18,6 +23,8 @@ function notFound() {
 }
 
 function methodAllowed(path: string, method: string): boolean {
+  if (path.startsWith("secret-santa/")) return santaMethodAllowed(path, method);
+  if (method !== "GET" && method !== "POST" && method !== "DELETE") return false;
   if (method === "GET") {
     return (
       /^share\/[A-Za-z0-9_-]+$/.test(path) ||
@@ -56,14 +63,33 @@ async function proxy(request: Request, context: RouteContext, method: string) {
   if (method === "DELETE" && backendPath.endsWith("/reservation") && claimToken) {
     headers.set("x-claim-token", claimToken);
   }
+  const participantToken = request.headers.get("x-participant-token");
+  if (
+    santaParticipantPath(backendPath) &&
+    participantToken &&
+    /^[A-Za-z0-9_-]{1,200}$/.test(participantToken)
+  ) {
+    headers.set("x-participant-token", participantToken);
+  }
+  const hasBody = method === "POST" || method === "PUT" || method === "PATCH";
   const contentType = request.headers.get("content-type");
-  if (method === "POST" && contentType) headers.set("content-type", contentType);
+  if (hasBody && contentType) headers.set("content-type", contentType);
+  // Only the signed photo of a secret Santa list takes a query string: its version and signature.
+  let search = "";
+  if (santaImagePath(backendPath)) {
+    const incoming = new URL(request.url).searchParams;
+    const v = incoming.get("v") ?? "";
+    const sig = incoming.get("sig") ?? "";
+    if (/^[A-Za-z0-9]{1,64}$/.test(v) && /^[A-Za-z0-9]{1,64}$/.test(sig)) {
+      search = `?${new URLSearchParams({ v, sig }).toString()}`;
+    }
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    const body = method === "POST" ? await request.arrayBuffer() : undefined;
-    const response = await fetch(`${apiBaseUrl()}/api/${backendPath}`, {
+    const body = hasBody ? await request.arrayBuffer() : undefined;
+    const response = await fetch(`${apiBaseUrl()}/api/${backendPath}${search}`, {
       method,
       headers,
       body: body && body.byteLength > 0 ? body : undefined,
@@ -129,12 +155,12 @@ export function HEAD() {
   return notFound();
 }
 
-export function PUT() {
-  return notFound();
+export function PUT(request: Request, context: RouteContext) {
+  return proxy(request, context, "PUT");
 }
 
-export function PATCH() {
-  return notFound();
+export function PATCH(request: Request, context: RouteContext) {
+  return proxy(request, context, "PATCH");
 }
 
 export function OPTIONS() {
