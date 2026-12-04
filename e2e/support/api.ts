@@ -299,3 +299,74 @@ export async function ownerWithList(label = "dona") {
   );
   return { owner, list, items };
 }
+
+// --- Secret Santa ---
+
+export type SantaParticipantPayload = {
+  id: string;
+  name: string;
+  claimed: boolean;
+  viewed: boolean;
+  has_wishlist: boolean;
+};
+
+export type SantaGroupPayload = {
+  id: string;
+  slug: string;
+  name: string;
+  status: "draft" | "drawn";
+  draw_version: number;
+  delete_after: string;
+  participants: SantaParticipantPayload[];
+};
+
+export async function createSantaGroup(
+  owner: TestUser,
+  names: string[],
+  overrides: Record<string, unknown> = {},
+): Promise<SantaGroupPayload> {
+  const { status, data } = await api<SantaGroupPayload>(
+    owner.token,
+    "POST",
+    "/api/secret-santa/groups",
+    { name: "Família", participants: names, exclusions: [], ...overrides },
+  );
+  if (status !== 201) throw new Error(`create group failed: ${status} ${JSON.stringify(data)}`);
+  return data;
+}
+
+export async function drawSanta(owner: TestUser, group: SantaGroupPayload, redo = false) {
+  const { status, data } = await api<SantaGroupPayload>(
+    owner.token,
+    "POST",
+    `/api/secret-santa/groups/${group.id}/draw`,
+    { expected_version: group.draw_version, redo },
+  );
+  if (status !== 200) throw new Error(`draw failed: ${status} ${JSON.stringify(data)}`);
+  return data;
+}
+
+/** Claims a name straight through the API and returns the personal token. */
+export async function claimSanta(group: SantaGroupPayload, name: string): Promise<string> {
+  const person = group.participants.find((entry) => entry.name === name);
+  if (!person) throw new Error(`no ${name} in the group`);
+  const { status, data } = await api<{ token: string }>(
+    null,
+    "POST",
+    `/api/secret-santa/${group.slug}/claim`,
+    { participant_id: person.id },
+  );
+  if (status !== 200) throw new Error(`claim failed: ${status} ${JSON.stringify(data)}`);
+  return data.token;
+}
+
+export async function santaMe(slug: string, token: string) {
+  const { data } = await api<{ receiver: { name: string } | null; viewed: boolean }>(
+    null,
+    "GET",
+    `/api/secret-santa/${slug}/me`,
+    undefined,
+    { "x-participant-token": token },
+  );
+  return data;
+}

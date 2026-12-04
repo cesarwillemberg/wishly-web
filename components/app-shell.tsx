@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Settings } from "lucide-react";
+import { Gift, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
@@ -89,6 +89,12 @@ function AccountMenu({ user }: { user: SessionUser }) {
         <span className="hidden truncate text-sm font-semibold sm:inline">{user.name}</span>
       </MenuTrigger>
       <MenuContent>
+        <MenuItem asChild>
+          <Link href="/amigo-secreto">
+            <Gift className="size-5" />
+            Amigo secreto
+          </Link>
+        </MenuItem>
         <MenuItem asChild>
           <Link href="/configuracoes">
             <Settings className="size-5" />

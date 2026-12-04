@@ -420,6 +420,11 @@ export function deleteNotice(deleteAfter: string, hasEvent: boolean): string {
   )} (${reason}).`;
 }
 
+/** The API refuses an event date earlier than yesterday. */
+export function eventTooEarly(iso: string, now: Date = new Date()): boolean {
+  return new Date(iso).getTime() < now.getTime() - DAY_MS;
+}
+
 /** The deletion date the API will set, for the review step before the group exists. */
 export function expectedDeleteAfter(eventAt: string | null, now: Date = new Date()): string {
   const base = eventAt ? new Date(eventAt).getTime() + DAYS_AFTER_EVENT * DAY_MS : now.getTime();

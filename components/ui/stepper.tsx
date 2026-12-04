@@ -13,7 +13,16 @@ export type StepperStep = { id: string; label: string };
  * Where the person is in a form with a few steps: a bar that fills as they go, and the steps with
  * what is done. On a phone the labels shrink to "Etapa 2 de 3" and the current name.
  */
-export function Stepper({ steps, current }: { steps: readonly StepperStep[]; current: number }) {
+export function Stepper({
+  steps,
+  current,
+  label = "do cadastro",
+}: {
+  steps: readonly StepperStep[];
+  current: number;
+  /** Ends the accessible names: "Etapas {label}", "Progresso {label}". */
+  label?: string;
+}) {
   const fill = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const progress = (current + 1) / steps.length;
@@ -31,7 +40,7 @@ export function Stepper({ steps, current }: { steps: readonly StepperStep[]; cur
   }, [progress]);
 
   return (
-    <nav aria-label="Etapas do cadastro">
+    <nav aria-label={`Etapas ${label}`}>
       <p className="text-xs font-bold tracking-[1.2px] text-muted uppercase">
         Etapa {current + 1} de {steps.length}
         <span className="sr-only">: {steps[current]?.label}</span>
@@ -41,7 +50,7 @@ export function Stepper({ steps, current }: { steps: readonly StepperStep[]; cur
         aria-valuemin={1}
         aria-valuemax={steps.length}
         aria-valuenow={current + 1}
-        aria-label="Progresso do cadastro"
+        aria-label={`Progresso ${label}`}
         className="mt-3 h-1.5 overflow-hidden rounded-full bg-line"
       >
         <div

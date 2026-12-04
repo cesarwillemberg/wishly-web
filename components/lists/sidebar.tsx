@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronUp, List, LogOut, PanelLeftClose, Plus, Settings } from "lucide-react";
+import { ChevronUp, Gift, List, LogOut, PanelLeftClose, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
@@ -164,6 +164,12 @@ export function ListSidebar({
             align="start"
             className="w-[var(--radix-dropdown-menu-trigger-width)]"
           >
+            <MenuItem asChild>
+              <Link href="/amigo-secreto" onClick={onClose}>
+                <Gift className="size-5" />
+                Amigo secreto
+              </Link>
+            </MenuItem>
             <MenuItem asChild>
               <Link href="/configuracoes" onClick={onClose}>
                 <Settings className="size-5" />
