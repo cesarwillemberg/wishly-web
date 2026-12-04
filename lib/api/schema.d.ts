@@ -336,6 +336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/secret-santa/groups/{group_id}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Own Participant
+         * @description "Esse sou eu" / "Não sou eu": ties the organizer's account to a person of the group.
+         */
+        put: operations["set_own_participant_api_secret_santa_groups__group_id__me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/secret-santa/groups/{group_id}/participants/{participant_id}/release": {
         parameters: {
             query?: never;
@@ -484,7 +504,8 @@ export interface paths {
         get?: never;
         /**
          * Link List
-         * @description Needs both the Wishly session (the list must be the account's own) and the participant token.
+         * @description Needs the Wishly session (the list must be the account's own) and the participant token, or only
+         *     the session when the account is tied to a person of the group.
          */
         put: operations["link_list_api_secret_santa__slug__me_list_put"];
         post?: never;
@@ -1465,6 +1486,8 @@ export interface components {
                 number,
                 number
             ][];
+            /** Organizer Index */
+            organizer_index?: number | null;
         };
         /**
          * DrawBody
@@ -1793,6 +1816,8 @@ export interface components {
             /** Seen Previous Version */
             seen_previous_version: boolean;
             receiver: components["schemas"]["ReceiverInfo"] | null;
+            /** Via Account */
+            via_account: boolean;
         };
         /** MemberBody */
         MemberBody: {
@@ -1851,6 +1876,16 @@ export interface components {
             viewed: boolean;
             /** Has Wishlist */
             has_wishlist: boolean;
+            /** Is Me */
+            is_me: boolean;
+        };
+        /**
+         * OwnParticipantBody
+         * @description The person who is the organizer, or null to say none of them is.
+         */
+        OwnParticipantBody: {
+            /** Participant Id */
+            participant_id?: string | null;
         };
         /** ParticipantBody */
         ParticipantBody: {
@@ -3016,6 +3051,43 @@ export interface operations {
             };
         };
     };
+    set_own_participant_api_secret_santa_groups__group_id__me_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnParticipantBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerGroup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     release_participant_api_secret_santa_groups__group_id__participants__participant_id__release_post: {
         parameters: {
             query?: never;
@@ -3156,6 +3228,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3189,6 +3262,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3222,6 +3296,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3255,6 +3330,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3292,6 +3368,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3326,6 +3403,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3401,6 +3479,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3434,6 +3513,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;
@@ -3471,6 +3551,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-participant-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 slug: string;

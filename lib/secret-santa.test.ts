@@ -46,7 +46,7 @@ const organizerPayload = {
   delete_after: "2027-02-22T23:00:00+00:00",
   created_at: "2026-12-03T10:00:00+00:00",
   participants: [
-    { id: "p1", name: "Ana", claimed: true, viewed: true, has_wishlist: true },
+    { id: "p1", name: "Ana", claimed: true, viewed: true, has_wishlist: true, is_me: true },
     { id: "p2", name: "Bia", claimed: true, viewed: false, has_wishlist: false },
     { id: "p3", name: "Caio", claimed: false, viewed: false, has_wishlist: false },
     { bad: true },
@@ -69,7 +69,9 @@ test("organizer groups are parsed into camelCase and broken entries are dropped"
     claimed: true,
     viewed: true,
     hasWishlist: true,
+    isMe: true,
   });
+  assert.equal(group.participants[1].isMe, false);
   assert.deepEqual(group.exclusions, [{ giverId: "p1", receiverId: "p2" }]);
   assert.equal(parseOrganizerGroup({ id: "x" }), null);
   assert.deepEqual(notViewed(group), ["Bia", "Caio"]);
@@ -104,6 +106,7 @@ test("group lists, public groups and the participant view are parsed", () => {
     group: { ...organizerPayload, participants: [] },
     viewed: false,
     seen_previous_version: true,
+    via_account: true,
     receiver: {
       name: "Bia",
       wishes: [],
@@ -126,6 +129,7 @@ test("group lists, public groups and the participant view are parsed", () => {
   assert.equal(me.me.hasEmail, true);
   assert.deepEqual(me.me.wishes, [{ id: "w1", title: "Livro", url: null, priceCents: 4990 }]);
   assert.equal(me.seenPreviousVersion, true);
+  assert.equal(me.viaAccount, true);
   assert.equal(me.receiver?.name, "Bia");
   assert.equal(me.receiver?.list?.items[0].price, 19.9);
   assert.equal(parseSantaMe({ me: { id: "p1", name: "Ana" } })?.receiver ?? null, null);

@@ -22,6 +22,7 @@ import {
   unlinkList,
   updateWish,
   type WishInput,
+  type SantaAccess,
 } from "@/lib/santa-public-client";
 import {
   MAX_WISHES,
@@ -165,13 +166,13 @@ type Row = {
 
 export function MyWishes({
   slug,
-  token,
+  access,
   me,
   signedIn,
   onChange,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   me: SantaMe;
   signedIn: boolean;
   onChange: (next: SantaMe) => void;
@@ -184,12 +185,12 @@ export function MyWishes({
   const setWishes = (next: SantaWish[]) => onChange({ ...me, me: { ...me.me, wishes: next } });
 
   const remove = useMutation({
-    mutationFn: (wish: SantaWish) => deleteWish(slug, token, wish.id),
+    mutationFn: (wish: SantaWish) => deleteWish(slug, access, wish.id),
     onSuccess: setWishes,
     onError: (reason) => setError(errorText(reason, "Não foi possível tirar o item.")),
   });
   const unlink = useMutation({
-    mutationFn: () => unlinkList(slug, token),
+    mutationFn: () => unlinkList(slug, access),
     onSuccess: onChange,
     onError: (reason) => setError(errorText(reason, "Não foi possível desligar a lista.")),
   });
@@ -283,7 +284,7 @@ export function MyWishes({
 
       <WishDialog
         slug={slug}
-        token={token}
+        access={access}
         editing={editing}
         range={range}
         onClose={() => setEditing(null)}
@@ -295,7 +296,7 @@ export function MyWishes({
       <ChooseListDialog
         open={choosing}
         slug={slug}
-        token={token}
+        access={access}
         onClose={() => setChoosing(false)}
         onLinked={(next) => {
           onChange(next);
@@ -308,14 +309,14 @@ export function MyWishes({
 
 function WishDialog({
   slug,
-  token,
+  access,
   editing,
   range,
   onClose,
   onSaved,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   editing: SantaWish | "new" | null;
   range: BudgetRange;
   onClose: () => void;
@@ -328,7 +329,7 @@ function WishDialog({
         <WishForm
           key={editing === "new" ? "new" : editing.id}
           slug={slug}
-          token={token}
+          access={access}
           wish={editing === "new" ? null : editing}
           title={title}
           range={range}
@@ -342,7 +343,7 @@ function WishDialog({
 
 function WishForm({
   slug,
-  token,
+  access,
   wish,
   title,
   range,
@@ -350,7 +351,7 @@ function WishForm({
   onSaved,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   wish: SantaWish | null;
   title: string;
   range: BudgetRange;
@@ -365,7 +366,7 @@ function WishForm({
   const outside = typed.ok && budgetStatus(typed.cents, range) === "outside";
   const save = useMutation({
     mutationFn: (input: WishInput) =>
-      wish ? updateWish(slug, token, wish.id, input) : addWish(slug, token, input),
+      wish ? updateWish(slug, access, wish.id, input) : addWish(slug, access, input),
     onSuccess: onSaved,
   });
 
@@ -443,37 +444,39 @@ function WishForm({
 function ChooseListDialog({
   open,
   slug,
-  token,
+  access,
   onClose,
   onLinked,
 }: {
   open: boolean;
   slug: string;
-  token: string;
+  access: SantaAccess;
   onClose: () => void;
   onLinked: (next: SantaMe) => void;
 }) {
   return (
     <PlainDialog open={open} title="Usar uma lista minha" onClose={onClose}>
-      {open ? <ChooseList slug={slug} token={token} onClose={onClose} onLinked={onLinked} /> : null}
+      {open ? (
+        <ChooseList slug={slug} access={access} onClose={onClose} onLinked={onLinked} />
+      ) : null}
     </PlainDialog>
   );
 }
 
 function ChooseList({
   slug,
-  token,
+  access,
   onClose,
   onLinked,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   onClose: () => void;
   onLinked: (next: SantaMe) => void;
 }) {
   const lists = useQuery({ queryKey: ["santa-own-lists"], queryFn: fetchOwnLists, retry: false });
   const link = useMutation({
-    mutationFn: (listId: string) => linkList(slug, token, listId),
+    mutationFn: (listId: string) => linkList(slug, access, listId),
     onSuccess: onLinked,
   });
   return (

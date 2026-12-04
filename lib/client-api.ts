@@ -440,6 +440,8 @@ export type CreateSantaGroupBody = {
   avoid_reciprocal: boolean;
   participants: string[];
   exclusions: [number, number][];
+  /** Position in `participants` of the organizer, when they take part. */
+  organizer_index?: number | null;
 };
 
 export type UpdateSantaGroupBody = Partial<
@@ -529,6 +531,17 @@ export function drawSantaGroup(
   return bff(santaPath(groupId, "draw"), {
     method: "POST",
     ...json({ expected_version: expectedVersion, redo }),
+  }).then(santaGroup);
+}
+
+/** "Esse sou eu": ties the account to a person of the group, or unties it with null. */
+export function setOwnSantaParticipant(
+  groupId: string,
+  participantId: string | null,
+): Promise<OrganizerGroup> {
+  return bff(santaPath(groupId, "me"), {
+    method: "PUT",
+    ...json({ participant_id: participantId }),
   }).then(santaGroup);
 }
 

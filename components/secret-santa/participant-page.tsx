@@ -5,6 +5,7 @@ import { Copy, Gift, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -26,6 +27,7 @@ import {
   fetchPublicGroup,
   joinGroup,
   markViewed,
+  type SantaAccess,
 } from "@/lib/santa-public-client";
 import {
   MAX_NAME,
@@ -384,10 +386,11 @@ function MyDraw({
   onReleased: () => void;
 }) {
   const queryClient = useQueryClient();
+  const access = useMemo<SantaAccess>(() => ({ kind: "token", token }), [token]);
   const key = santaMeKey(slug, token);
   const query = useQuery({
     queryKey: key,
-    queryFn: () => fetchMe(slug, token),
+    queryFn: () => fetchMe(slug, access),
     // Before the draw, check now and then (only while the tab is visible) so the result shows up by itself.
     refetchInterval: (current) => (current.state.data?.group.status === "drawn" ? false : POLL_MS),
     retry: (count, reason) =>
@@ -441,7 +444,7 @@ function MyDraw({
             range={{ min: me.group.budgetMinCents, max: me.group.budgetMaxCents }}
             onReveal={() => {
               if (me.viewed) return;
-              markViewed(slug, token).then(update, () => undefined);
+              markViewed(slug, access).then(update, () => undefined);
             }}
           />
         ) : (
@@ -458,9 +461,9 @@ function MyDraw({
         )}
       </div>
 
-      <MyWishes slug={slug} token={token} me={me} signedIn={signedIn} onChange={update} />
+      <MyWishes slug={slug} access={access} me={me} signedIn={signedIn} onChange={update} />
       <PersonalLink slug={slug} token={token} highlight={justClaimed} />
-      <ParticipantEmail slug={slug} token={token} me={me} onChange={update} />
+      <ParticipantEmail slug={slug} access={access} me={me} onChange={update} />
       <Footer group={me.group} />
     </div>
   );

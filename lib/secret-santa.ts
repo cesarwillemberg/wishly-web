@@ -10,6 +10,8 @@ export type OrganizerParticipant = {
   claimed: boolean;
   viewed: boolean;
   hasWishlist: boolean;
+  /** The organizer's own person, tied to their account. */
+  isMe: boolean;
 };
 
 export type SantaExclusion = { giverId: string; receiverId: string };
@@ -90,6 +92,8 @@ export type SantaMe = {
   group: PublicGroup;
   viewed: boolean;
   seenPreviousVersion: boolean;
+  /** Came in through the Wishly session, not a personal link. */
+  viaAccount: boolean;
   receiver: { name: string; wishes: SantaWish[]; list: LinkedList | null } | null;
 };
 
@@ -146,6 +150,7 @@ function parseOrganizerParticipant(value: unknown): OrganizerParticipant | null 
     claimed: raw.claimed === true,
     viewed: raw.viewed === true,
     hasWishlist: raw.has_wishlist === true,
+    isMe: raw.is_me === true,
   };
 }
 
@@ -288,6 +293,7 @@ export function parseSantaMe(value: unknown): SantaMe | null {
     group,
     viewed: raw.viewed === true,
     seenPreviousVersion: raw.seen_previous_version === true,
+    viaAccount: raw.via_account === true,
     receiver:
       receiver && receiverName !== null
         ? {

@@ -10,7 +10,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { PublicApiError } from "@/lib/public-client-api";
-import { removeEmail, saveEmail } from "@/lib/santa-public-client";
+import { removeEmail, saveEmail, type SantaAccess } from "@/lib/santa-public-client";
 import type { SantaMe } from "@/lib/secret-santa";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -18,12 +18,12 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 /** Optional: the personal link and the draw notice by e-mail. The box starts unticked. */
 export function ParticipantEmail({
   slug,
-  token,
+  access,
   me,
   onChange,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   me: SantaMe;
   onChange: (next: SantaMe) => void;
 }) {
@@ -32,7 +32,7 @@ export function ParticipantEmail({
   const [errors, setErrors] = useState<{ email?: string; consent?: string }>({});
   const [sent, setSent] = useState(false);
   const save = useMutation({
-    mutationFn: () => saveEmail(slug, token, email.trim()),
+    mutationFn: () => saveEmail(slug, access, email.trim()),
     onSuccess: (next) => {
       setSent(true);
       setEmail("");
@@ -41,7 +41,7 @@ export function ParticipantEmail({
     },
   });
   const stop = useMutation({
-    mutationFn: () => removeEmail(slug, token),
+    mutationFn: () => removeEmail(slug, access),
     onSuccess: (next) => {
       setSent(false);
       onChange(next);

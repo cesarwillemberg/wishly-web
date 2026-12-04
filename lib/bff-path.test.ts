@@ -82,8 +82,30 @@ test("allows the organizer's secret Santa routes and linking a list, nothing els
     allowedBackendPath(["secret-santa", "abcdefghijkm", "me", "list"]),
     "secret-santa/abcdefghijkm/me/list",
   );
-  assert.equal(allowedBackendPath(["secret-santa", "abcdefghijkm", "me"]), null);
   assert.equal(allowedBackendPath(["secret-santa", "abcdefghijkm", "claim"]), null);
   assert.equal(allowedBackendPath(["secret-santa", "groups", "g1", "assignments"]), null);
   assert.equal(allowedBackendPath(["cron", "santa-cleanup"]), null);
+});
+
+test("the tied account reaches its own part through the signed-in BFF, never the e-mail", () => {
+  for (const tail of [
+    ["me"],
+    ["me", "viewed"],
+    ["me", "wishes"],
+    ["me", "wishes", "w1"],
+    ["me", "list"],
+  ]) {
+    const segments = ["secret-santa", "AbCdEfGh2345", ...tail];
+    assert.equal(allowedBackendPath(segments), segments.join("/"));
+  }
+  assert.equal(
+    allowedBackendPath(["secret-santa", "groups", "g1", "me"]),
+    "secret-santa/groups/g1/me",
+  );
+  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "me", "email"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "claim"]), null);
+  assert.equal(
+    allowedBackendPath(["secret-santa", "AbCdEfGh2345", "me", "wishes", "w1", "x"]),
+    null,
+  );
 });
