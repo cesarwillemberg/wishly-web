@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   budgetLabel,
+  budgetStatus,
+  budgetWarning,
   centsToInput,
+  linkedItemCents,
   deleteNotice,
   expectedDeleteAfter,
   formatEventDate,
@@ -219,4 +222,27 @@ test("wish links follow the API rules", () => {
   assert.equal(wishUrlOk("javascript:alert(1)"), false);
   assert.equal(wishUrlOk("loja.example"), false);
   assert.equal(wishUrlOk("https://loja.example/a b"), false);
+});
+
+test("a price is checked against the group's range but never blocked", () => {
+  const range = { min: 5000, max: 10000 };
+  assert.equal(budgetStatus(8000, range), "inside");
+  assert.equal(budgetStatus(5000, range), "inside");
+  assert.equal(budgetStatus(10000, range), "inside");
+  assert.equal(budgetStatus(4999, range), "outside");
+  assert.equal(budgetStatus(15000, range), "outside");
+  assert.equal(budgetStatus(null, range), "unknown");
+  assert.equal(budgetStatus(8000, { min: null, max: null }), "unknown");
+  assert.equal(budgetStatus(1000, { min: 5000, max: null }), "outside");
+  assert.equal(budgetStatus(90000, { min: 5000, max: null }), "inside");
+  assert.equal(budgetStatus(90000, { min: null, max: 10000 }), "outside");
+  assert.equal(linkedItemCents(599.9, "BRL"), 59990);
+  assert.equal(linkedItemCents(59, null), 5900);
+  assert.equal(linkedItemCents(20, "USD"), null);
+  assert.equal(linkedItemCents(null, "BRL"), null);
+  assert.equal(
+    budgetWarning(range),
+    "Fora do valor combinado (R$ 50,00 a R$ 100,00). Dá para salvar mesmo assim.",
+  );
+  assert.equal(budgetWarning({ min: null, max: null }), null);
 });

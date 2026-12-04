@@ -33,6 +33,7 @@ import {
   deleteNotice,
   formatEventDate,
   personalLink,
+  type BudgetRange,
   type PublicGroup,
   type PublicParticipant,
   type SantaMe,
@@ -437,6 +438,7 @@ function MyDraw({
           <RevealCard
             key={me.group.drawVersion}
             receiver={me.receiver}
+            range={{ min: me.group.budgetMinCents, max: me.group.budgetMaxCents }}
             onReveal={() => {
               if (me.viewed) return;
               markViewed(slug, token).then(update, () => undefined);
@@ -467,9 +469,11 @@ function MyDraw({
 /** "Você tirou": hidden until tapped, so nobody nearby sees it. */
 function RevealCard({
   receiver,
+  range,
   onReveal,
 }: {
   receiver: NonNullable<SantaMe["receiver"]>;
+  range: BudgetRange;
   onReveal: () => void;
 }) {
   const { name } = receiver;
@@ -491,7 +495,7 @@ function RevealCard({
             <LockKeyhole aria-hidden className="size-4" />
             Só você vê quem tirou.
           </p>
-          <ReceiverWishes name={name} wishes={receiver.wishes} list={receiver.list} />
+          <ReceiverWishes name={name} wishes={receiver.wishes} list={receiver.list} range={range} />
         </div>
       ) : (
         <button

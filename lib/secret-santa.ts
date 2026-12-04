@@ -379,6 +379,33 @@ export function centsToInput(cents: number | null): string {
   return cents === null ? "" : formatCents(cents).replace("R$ ", "");
 }
 
+export type BudgetRange = { min: number | null; max: number | null };
+export type BudgetStatus = "inside" | "outside" | "unknown";
+
+/** Whether a price in cents fits the group's range. Without a price or a range there is nothing to say. */
+export function budgetStatus(cents: number | null, range: BudgetRange): BudgetStatus {
+  if (cents === null || (range.min === null && range.max === null)) return "unknown";
+  if (range.min !== null && cents < range.min) return "outside";
+  if (range.max !== null && cents > range.max) return "outside";
+  return "inside";
+}
+
+/** A linked Wishly item's price in cents, only when it is in reais (or has no currency). */
+export function linkedItemCents(price: number | null, currency: string | null): number | null {
+  if (price === null) return null;
+  const code = (currency ?? "").toUpperCase();
+  if (code && code !== "BRL") return null;
+  return Math.round(price * 100);
+}
+
+export const OUTSIDE_BUDGET = "Fora do valor combinado";
+
+/** Shown under the price field while it is outside the range. Saving is still allowed. */
+export function budgetWarning(range: BudgetRange): string | null {
+  const label = budgetLabel(range.min, range.max);
+  return label ? `${OUTSIDE_BUDGET} (${label}). Dá para salvar mesmo assim.` : null;
+}
+
 export function budgetLabel(min: number | null, max: number | null): string | null {
   if (min !== null && max !== null) return `${formatCents(min)} a ${formatCents(max)}`;
   if (max !== null) return `até ${formatCents(max)}`;

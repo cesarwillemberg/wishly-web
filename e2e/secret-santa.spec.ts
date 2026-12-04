@@ -534,3 +534,71 @@ test("the participant page offers to create your own group and links the privacy
   await expect(page.getByText(/grupos de amigo secreto, com os nomes/)).toBeVisible();
   await context.close();
 });
+
+test("a wish outside the agreed value is marked, never blocked", async ({ browser }) => {
+  const owner = await registerUser("santa-range", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"], {
+    budget_min_cents: 5000,
+    budget_max_cents: 10000,
+  });
+  const tokens = {
+    Ana: await claimSanta(group, "Ana"),
+    Bia: await claimSanta(group, "Bia"),
+    Caio: await claimSanta(group, "Caio"),
+  };
+  const ana = await registerUser("santa-range-ana", "Ana");
+  const list = await createList(ana, "Casa nova");
+  seedItems(list.id, [{ name: "Cafeteira", price: 599.9 }]);
+  await api(ana.token, "PUT", `/api/secret-santa/${group.slug}/me/list`, {
+    participant_token: tokens.Ana,
+    list_id: list.id,
+  });
+
+  const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+  const page = await context.newPage();
+  await page.goto(`/g/${group.slug}#p=${tokens.Ana}`);
+  for (const wish of [
+    { title: "Perfume", price: "150" },
+    { title: "Livro", price: "80" },
+  ]) {
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+    await dialog.getByLabel("O que você quer").fill(wish.title);
+    await dialog.getByLabel(/Preço aproximado/).fill(wish.price);
+    const warning = dialog.getByText(
+      "Fora do valor combinado (R$ 50,00 a R$ 100,00). Dá para salvar mesmo assim.",
+    );
+    if (wish.price === "150") await expect(warning).toBeVisible();
+    else await expect(warning).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("list", { name: "Meus desejos" })).toContainText(wish.title);
+  }
+  const mine = page.getByRole("list", { name: "Meus desejos" });
+  await expect(mine.getByRole("listitem").filter({ hasText: "Perfume" })).toContainText(
+    "Fora do valor combinado",
+  );
+  await expect(mine.getByRole("listitem").filter({ hasText: "Livro" })).not.toContainText(
+    "Fora do valor combinado",
+  );
+
+  await drawSanta(owner, group);
+  let drawerToken = "";
+  for (const token of [tokens.Bia, tokens.Caio]) {
+    if ((await santaMe(group.slug, token)).receiver?.name === "Ana") drawerToken = token;
+  }
+  await page.goto("about:blank");
+  await page.goto(`/g/${group.slug}#p=${drawerToken}`);
+  await page.getByRole("button", { name: "Toque para revelar" }).click();
+  // Three rows: all of them show without "Ver mais".
+  const wishes = page.getByRole("list", { name: "Desejos de Ana" });
+  for (const [title, outside] of [
+    ["Perfume", true],
+    ["Livro", false],
+    ["Cafeteira", true],
+  ] as const) {
+    const row = wishes.getByRole("listitem").filter({ hasText: title });
+    if (outside) await expect(row).toContainText("Fora do valor combinado");
+    else await expect(row).not.toContainText("Fora do valor combinado");
+  }
+  await context.close();
+});
