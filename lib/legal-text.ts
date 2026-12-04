@@ -116,7 +116,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Conta e segurança: a senha (guardada só como um código irreversível, nunca em texto), a data de confirmação do e-mail, as versões dos Termos e da Política que você aceitou e quando, e o número IP usado para limitar tentativas abusivas.",
         "Uso: listas, itens, categorias, notas, reservas, avisos de preço, foto de perfil e as suas preferências (por exemplo, receber e-mails de queda de preço).",
         "Dados técnicos: um cookie de sessão que mantém você conectado e preferências guardadas no navegador, como o tema e o andamento do tour de boas-vindas.",
-        "Amigo secreto: o organizador informa o nome do grupo, a data, o valor do presente, os nomes das pessoas e as restrições do sorteio. Quem participa não precisa de conta: usa o nome que está no grupo (ou o digita ao entrar), pode montar uma lista de desejos (o que quer, um link e um preço aproximado) e, se quiser, informa um e-mail para receber o link pessoal e o aviso do sorteio.",
+        "Amigo secreto: o organizador informa o nome do grupo, a data, o valor do presente, os nomes das pessoas e as restrições do sorteio. Quem participa não precisa de conta: usa o nome que está no grupo (ou o digita ao entrar); o organizador que também participa fica ligado à própria conta e entra por ela, sem link pessoal. Cada participante pode montar uma lista de desejos (o que quer, um link e um preço aproximado) e, se quiser, informa um e-mail para receber o link pessoal e o aviso do sorteio.",
       ],
     },
     {

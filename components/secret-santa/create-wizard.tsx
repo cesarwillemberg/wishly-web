@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import { useSessionUser } from "@/components/app-shell";
 import { SANTA_GROUPS_KEY } from "@/components/secret-santa/groups-page";
 import { ExclusionsEditor, type ExclusionPair } from "@/components/secret-santa/exclusions-editor";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   collapse,
   deleteNotice,
   eventTooEarly,
+  withOrganizer,
   expectedDeleteAfter,
   formatEventDate,
   localInputToIso,
@@ -49,6 +51,10 @@ type Draft = {
   allowSelfJoin: boolean;
   avoidReciprocal: boolean | null;
   pairs: ExclusionPair[];
+  /** "Eu também participo": the organizer takes part, tied to their account. */
+  joinMe: boolean;
+  /** The organizer's name in the group; null means the account's name. */
+  myName: string | null;
 };
 
 const EMPTY: Draft = {
@@ -61,6 +67,8 @@ const EMPTY: Draft = {
   allowSelfJoin: true,
   avoidReciprocal: null,
   pairs: [],
+  joinMe: true,
+  myName: null,
 };
 
 function readDraft(): Draft {
@@ -73,6 +81,8 @@ function readDraft(): Draft {
       ...value,
       names: Array.isArray(value.names) ? value.names.filter((n) => typeof n === "string") : [],
       pairs: Array.isArray(value.pairs) ? value.pairs : [],
+      joinMe: value.joinMe !== false,
+      myName: typeof value.myName === "string" ? value.myName : null,
       step: typeof value.step === "number" ? Math.min(Math.max(value.step, 0), 2) : 0,
     };
   } catch {
@@ -107,6 +117,7 @@ export function CreateSantaWizard() {
 }
 
 function Wizard() {
+  const user = useSessionUser();
   const router = useRouter();
   const queryClient = useQueryClient();
   // Mounted only in the browser (see CreateSantaWizard), so the saved draft can be read at once.
@@ -126,8 +137,12 @@ function Wizard() {
   }, [draft]);
 
   const update = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
-  const people = draft.names.map((name) => ({ id: nameKey(name), name }));
-  const avoid = draft.avoidReciprocal ?? draft.names.length >= 4;
+  const myName = draft.myName ?? user.name;
+  const group = withOrganizer(draft.names, draft.joinMe, myName);
+  const everyone = group.participants;
+  const me = group.organizerIndex === null ? null : everyone[group.organizerIndex];
+  const people = everyone.map((name) => ({ id: nameKey(name), name }));
+  const avoid = draft.avoidReciprocal ?? everyone.length >= 4;
   const eventAt = localInputToIso(draft.eventLocal);
   const low = parseBudgetInput(draft.budgetMin);
   const high = parseBudgetInput(draft.budgetMax);
@@ -142,7 +157,8 @@ function Wizard() {
         budget_max_cents: high.ok ? high.cents : null,
         allow_self_join: draft.allowSelfJoin,
         avoid_reciprocal: avoid,
-        participants: draft.names,
+        participants: everyone,
+        organizer_index: group.organizerIndex,
         exclusions: draft.pairs
           .map(([giver, receiver]) => [index.get(giver), index.get(receiver)])
           .filter((pair): pair is [number, number] => pair.every((value) => value !== undefined)),
@@ -206,6 +222,7 @@ function Wizard() {
 
   function submitPeople(event: FormEvent) {
     event.preventDefault();
+    if (draft.joinMe && !collapse(myName)) return;
     if (paste.trim()) {
       addNames(paste);
       setPaste("");
@@ -360,19 +377,57 @@ function Wizard() {
           </div>
           {notice ? <FormAlert kind="info">{notice}</FormAlert> : null}
 
+          <div className="rounded-2xl bg-cream p-4">
+            <Checkbox
+              checked={draft.joinMe}
+              onChange={(event) => update({ joinMe: event.target.checked })}
+            >
+              Eu também participo
+            </Checkbox>
+            {draft.joinMe ? (
+              <Field
+                id="santa-my-name"
+                label="Seu nome no grupo"
+                className="mt-3"
+                error={!collapse(myName) ? "Informe o seu nome." : null}
+                hint={
+                  group.matched
+                    ? `Você já está na lista como ${me}.`
+                    : "Você entra pela sua conta, sem precisar do link."
+                }
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    value={myName}
+                    maxLength={MAX_NAME}
+                    autoComplete="off"
+                    onChange={(event) => update({ myName: event.target.value })}
+                  />
+                )}
+              </Field>
+            ) : null}
+          </div>
+
           <div>
             <p className="text-sm font-semibold">
-              {draft.names.length === 1 ? "1 pessoa" : `${draft.names.length} pessoas`}
+              {everyone.length === 1 ? "1 pessoa" : `${everyone.length} pessoas`}
               <span className="font-normal text-muted"> (até {MAX_PARTICIPANTS})</span>
             </p>
-            {draft.names.length > 0 ? (
+            {everyone.length > 0 ? (
               <ul className="mt-2 flex flex-wrap gap-2" aria-label="Pessoas no grupo">
+                {me && !group.matched ? (
+                  <li className="flex h-12 items-center rounded-full bg-accent/10 px-4 text-sm font-semibold">
+                    {me} (você)
+                  </li>
+                ) : null}
                 {draft.names.map((name) => (
                   <li
                     key={name}
                     className="flex items-center rounded-full bg-cream ps-4 text-sm font-semibold"
                   >
                     {name}
+                    {group.matched && name === me ? " (você)" : ""}
                     <button
                       type="button"
                       aria-label={`Tirar ${name}`}
@@ -394,7 +449,7 @@ function Wizard() {
             Deixar entrar pelo link quem não está na lista
           </Checkbox>
 
-          {draft.names.length >= 4 ? (
+          {everyone.length >= 4 ? (
             <>
               <Checkbox
                 checked={avoid}
@@ -446,10 +501,16 @@ function Wizard() {
             <div>
               <dt className="text-sm text-muted">Pessoas</dt>
               <dd>
-                {draft.names.length > 0 ? draft.names.join(", ") : "Ninguém ainda"}
+                {everyone.length > 0 ? everyone.join(", ") : "Ninguém ainda"}
                 {draft.allowSelfJoin ? " · outras podem entrar pelo link" : ""}
               </dd>
             </div>
+            {me ? (
+              <div>
+                <dt className="text-sm text-muted">Você</dt>
+                <dd>Você participa como {me}</dd>
+              </div>
+            ) : null}
             {draft.pairs.length > 0 ? (
               <div>
                 <dt className="text-sm text-muted">Restrições</dt>

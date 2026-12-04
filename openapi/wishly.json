@@ -1316,6 +1316,72 @@
         }
       }
     },
+    "/api/secret-santa/groups/{group_id}/me": {
+      "put": {
+        "summary": "Set Own Participant",
+        "description": "\"Esse sou eu\" / \"Não sou eu\": ties the organizer's account to a person of the group.",
+        "operationId": "set_own_participant_api_secret_santa_groups__group_id__me_put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnParticipantBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizerGroup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/secret-santa/groups/{group_id}/participants/{participant_id}/release": {
       "post": {
         "summary": "Release Participant",
@@ -1546,6 +1612,22 @@
               ],
               "title": "X-Participant-Token"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -1600,6 +1682,22 @@
                 }
               ],
               "title": "X-Participant-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -1656,6 +1754,22 @@
               ],
               "title": "X-Participant-Token"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -1708,6 +1822,22 @@
                 }
               ],
               "title": "X-Participant-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -1783,6 +1913,22 @@
               ],
               "title": "X-Participant-Token"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "requestBody": {
@@ -1855,6 +2001,22 @@
               ],
               "title": "X-Participant-Token"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -1884,7 +2046,7 @@
     "/api/secret-santa/{slug}/me/list": {
       "put": {
         "summary": "Link List",
-        "description": "Needs both the Wishly session (the list must be the account's own) and the participant token.",
+        "description": "Needs the Wishly session (the list must be the account's own) and the participant token, or only\nthe session when the account is tied to a person of the group.",
         "operationId": "link_list_api_secret_santa__slug__me_list_put",
         "parameters": [
           {
@@ -1974,6 +2136,22 @@
               ],
               "title": "X-Participant-Token"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -2028,6 +2206,22 @@
                 }
               ],
               "title": "X-Participant-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -2091,6 +2285,22 @@
                 }
               ],
               "title": "X-Participant-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -5773,6 +5983,17 @@
             "type": "array",
             "title": "Exclusions",
             "default": []
+          },
+          "organizer_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizer Index"
           }
         },
         "type": "object",
@@ -6830,6 +7051,10 @@
                 "type": "null"
               }
             ]
+          },
+          "via_account": {
+            "type": "boolean",
+            "title": "Via Account"
           }
         },
         "type": "object",
@@ -6838,7 +7063,8 @@
           "group",
           "viewed",
           "seen_previous_version",
-          "receiver"
+          "receiver",
+          "via_account"
         ],
         "title": "MeResponse"
       },
@@ -7007,6 +7233,10 @@
           "has_wishlist": {
             "type": "boolean",
             "title": "Has Wishlist"
+          },
+          "is_me": {
+            "type": "boolean",
+            "title": "Is Me"
           }
         },
         "type": "object",
@@ -7015,9 +7245,28 @@
           "name",
           "claimed",
           "viewed",
-          "has_wishlist"
+          "has_wishlist",
+          "is_me"
         ],
         "title": "OrganizerParticipant"
+      },
+      "OwnParticipantBody": {
+        "properties": {
+          "participant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Id"
+          }
+        },
+        "type": "object",
+        "title": "OwnParticipantBody",
+        "description": "The person who is the organizer, or null to say none of them is."
       },
       "ParticipantBody": {
         "properties": {

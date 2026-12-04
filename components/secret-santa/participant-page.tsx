@@ -22,10 +22,12 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { PublicApiError } from "@/lib/public-client-api";
 import {
   claimName,
+  fetchAccountMe,
   fetchMe,
   fetchPublicGroup,
   joinGroup,
   markViewed,
+  type SantaAccess,
 } from "@/lib/santa-public-client";
 import {
   MAX_NAME,
@@ -33,6 +35,7 @@ import {
   deleteNotice,
   formatEventDate,
   personalLink,
+  type BudgetRange,
   type PublicGroup,
   type PublicParticipant,
   type SantaMe,
@@ -44,6 +47,8 @@ import { cn } from "@/lib/utils";
 
 const noSubscription = () => () => {};
 const POLL_MS = 15_000;
+// Query key for the part opened through the account (tokens never look like this).
+const ACCOUNT_KEY = "account";
 
 export function santaMeKey(slug: string, token: string) {
   return ["santa-me", slug, token] as const;
@@ -77,33 +82,54 @@ export function ParticipantShell({ children }: { children: ReactNode }) {
  * (`#p=`), which is stored and then removed from the address bar.
  */
 export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: boolean }) {
-  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const queryClient = useQueryClient();
+  const [access, setAccess] = useState<SantaAccess | null | undefined>(undefined);
   const [justClaimed, setJustClaimed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const start = useRef((value: string | null) => setToken(value));
+  const start = useRef((value: SantaAccess | null) => setAccess(value));
   useEffect(() => {
+    let live = true;
     const fromLink = takeTokenFromHash(window.location.hash);
     if (fromLink) {
       writeToken(window.localStorage, slug, fromLink);
       // The token must not stay in the address bar, history or a screenshot.
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
-    start.current(fromLink ?? readToken(window.localStorage, slug));
-  }, [slug]);
+    // A personal link or a token saved in this browser always wins over the account.
+    const token = fromLink ?? readToken(window.localStorage, slug);
+    if (token) {
+      start.current({ kind: "token", token });
+    } else if (!signedIn) {
+      start.current(null);
+    } else {
+      // Signed in to Wishly: the organizer taking part comes in through the account, without a link.
+      fetchAccountMe(slug).then(
+        (found) => {
+          if (!live) return;
+          if (found) queryClient.setQueryData(santaMeKey(slug, ACCOUNT_KEY), found);
+          start.current(found ? { kind: "account" } : null);
+        },
+        () => live && start.current(null),
+      );
+    }
+    return () => {
+      live = false;
+    };
+  }, [slug, signedIn, queryClient]);
 
-  function forget(message: string) {
-    removeToken(window.localStorage, slug);
-    setToken(null);
+  function forget(message: string | null) {
+    if (access?.kind === "token") removeToken(window.localStorage, slug);
+    setAccess(null);
     setJustClaimed(false);
     setNotice(message);
   }
 
   return (
     <ParticipantShell>
-      {token === undefined ? (
+      {access === undefined ? (
         <PageSkeleton />
-      ) : token === null ? (
+      ) : access === null ? (
         <ChooseName
           slug={slug}
           notice={notice}
@@ -111,16 +137,18 @@ export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: bo
             writeToken(window.localStorage, slug, value);
             setNotice(null);
             setJustClaimed(true);
-            setToken(value);
+            setAccess({ kind: "token", token: value });
           }}
         />
       ) : (
         <MyDraw
           slug={slug}
-          token={token}
+          access={access}
           signedIn={signedIn}
           justClaimed={justClaimed}
-          onReleased={() => forget("Seu nome foi liberado. Escolha de novo.")}
+          onReleased={() =>
+            forget(access.kind === "token" ? "Seu nome foi liberado. Escolha de novo." : null)
+          }
         />
       )}
     </ParticipantShell>
@@ -371,28 +399,31 @@ function JoinDialog({
 
 function MyDraw({
   slug,
-  token,
+  access,
   signedIn,
   justClaimed,
   onReleased,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   signedIn: boolean;
   justClaimed: boolean;
   onReleased: () => void;
 }) {
   const queryClient = useQueryClient();
-  const key = santaMeKey(slug, token);
+  const key = santaMeKey(slug, access.kind === "token" ? access.token : ACCOUNT_KEY);
   const query = useQuery({
     queryKey: key,
-    queryFn: () => fetchMe(slug, token),
+    queryFn: () => fetchMe(slug, access),
     // Before the draw, check now and then (only while the tab is visible) so the result shows up by itself.
     refetchInterval: (current) => (current.state.data?.group.status === "drawn" ? false : POLL_MS),
     retry: (count, reason) =>
       !(reason instanceof PublicApiError && reason.status < 500) && count < 1,
   });
-  const released = query.error instanceof PublicApiError && query.error.status === 403;
+  // 403: the name was released or untied. Through the account, a lost session means the same.
+  const released =
+    query.error instanceof PublicApiError &&
+    (query.error.status === 403 || (access.kind === "account" && query.error.status === 401));
   useEffect(() => {
     if (released) onReleased();
   }, [released, onReleased]);
@@ -437,9 +468,10 @@ function MyDraw({
           <RevealCard
             key={me.group.drawVersion}
             receiver={me.receiver}
+            range={{ min: me.group.budgetMinCents, max: me.group.budgetMaxCents }}
             onReveal={() => {
               if (me.viewed) return;
-              markViewed(slug, token).then(update, () => undefined);
+              markViewed(slug, access).then(update, () => undefined);
             }}
           />
         ) : (
@@ -456,9 +488,18 @@ function MyDraw({
         )}
       </div>
 
-      <MyWishes slug={slug} token={token} me={me} signedIn={signedIn} onChange={update} />
-      <PersonalLink slug={slug} token={token} highlight={justClaimed} />
-      <ParticipantEmail slug={slug} token={token} me={me} onChange={update} />
+      <MyWishes slug={slug} access={access} me={me} signedIn={signedIn} onChange={update} />
+      {access.kind === "token" ? (
+        <>
+          <PersonalLink slug={slug} token={access.token} highlight={justClaimed} />
+          <ParticipantEmail slug={slug} access={access} me={me} onChange={update} />
+        </>
+      ) : (
+        <p className="mt-5 rounded-2xl bg-cream/60 p-5 text-sm text-muted">
+          Você entra pela sua conta do Wishly. Não precisa de link: é só abrir este grupo logado, em
+          qualquer aparelho.
+        </p>
+      )}
       <Footer group={me.group} />
     </div>
   );
@@ -467,9 +508,11 @@ function MyDraw({
 /** "Você tirou": hidden until tapped, so nobody nearby sees it. */
 function RevealCard({
   receiver,
+  range,
   onReveal,
 }: {
   receiver: NonNullable<SantaMe["receiver"]>;
+  range: BudgetRange;
   onReveal: () => void;
 }) {
   const { name } = receiver;
@@ -491,7 +534,7 @@ function RevealCard({
             <LockKeyhole aria-hidden className="size-4" />
             Só você vê quem tirou.
           </p>
-          <ReceiverWishes name={name} wishes={receiver.wishes} list={receiver.list} />
+          <ReceiverWishes name={name} wishes={receiver.wishes} list={receiver.list} range={range} />
         </div>
       ) : (
         <button

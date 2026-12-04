@@ -40,7 +40,10 @@ test("the organizer creates a group of ten with a couple in under 90 seconds", a
 
   await page.getByLabel("Quem participa").fill(TEN.join("\n"));
   await page.getByRole("button", { name: "Adicionar nomes" }).click();
-  await expect(page.getByText("10 pessoas")).toBeVisible();
+  await expect(page.getByLabel("Eu também participo")).toBeChecked();
+  await expect(page.getByLabel("Seu nome no grupo")).toHaveValue("Olga");
+  await expect(page.getByText("Olga (você)")).toBeVisible();
+  await expect(page.getByText("11 pessoas")).toBeVisible();
   await page.getByText(/^Restrições/).click();
   const people = page.getByRole("group", { name: "Pessoas do grupo" });
   await people.getByRole("button", { name: "Ana", exact: true }).click();
@@ -50,6 +53,7 @@ test("the organizer creates a group of ten with a couple in under 90 seconds", a
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page.getByText("até R$ 100,00")).toBeVisible();
+  await expect(page.getByText("Você participa como Olga")).toBeVisible();
   await expect(
     page.getByText(/serão apagados em .* \(120 dias depois da criação\)\./),
   ).toBeVisible();
@@ -57,11 +61,12 @@ test("the organizer creates a group of ten with a couple in under 90 seconds", a
 
   await expect(page).toHaveURL(/\/amigo-secreto\/[\w-]+$/);
   await expect(page.getByRole("heading", { name: "Natal da família", level: 1 })).toBeVisible();
-  await expect(page.getByText("0 de 10 já entraram")).toBeVisible();
+  await expect(page.getByText("1 de 11 já entraram")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir minha parte" })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(90_000);
   await page.getByRole("link", { name: "Amigo secreto" }).click();
   const row = page.locator("section").filter({ hasText: "Natal da família" });
-  await expect(row.getByText("0 de 10 já entraram · Aguardando o sorteio")).toBeVisible();
+  await expect(row.getByText("1 de 11 já entraram · Aguardando o sorteio")).toBeVisible();
 
   const { data } = await api<{ groups: { id: string }[] }>(
     owner.token,
@@ -73,7 +78,10 @@ test("the organizer creates a group of ten with a couple in under 90 seconds", a
     "GET",
     `/api/secret-santa/groups/${data.groups[0]!.id}`,
   );
-  expect(group.data.participants).toHaveLength(10);
+  expect(group.data.participants).toHaveLength(11);
+  expect(
+    group.data.participants.filter((person) => person.is_me).map((person) => person.name),
+  ).toEqual(["Olga"]);
   expect(group.data.exclusions).toHaveLength(2);
   expect(group.data.budget_max_cents).toBe(10000);
 });
@@ -94,7 +102,8 @@ test("the wizard keeps what was typed when going back", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel("Nome do grupo")).toHaveValue("Firma");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText("2 pessoas")).toBeVisible();
+  await expect(page.getByText("3 pessoas")).toBeVisible();
+  await expect(page.getByText("Olga (você)")).toBeVisible();
 });
 
 test("the group list needs an account", async ({ page }) => {
@@ -533,4 +542,195 @@ test("the participant page offers to create your own group and links the privacy
   await page.getByRole("link", { name: "Privacidade" }).click();
   await expect(page.getByText(/grupos de amigo secreto, com os nomes/)).toBeVisible();
   await context.close();
+});
+
+test("a wish outside the agreed value is marked, never blocked", async ({ browser }) => {
+  const owner = await registerUser("santa-range", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"], {
+    budget_min_cents: 5000,
+    budget_max_cents: 10000,
+  });
+  const tokens = {
+    Ana: await claimSanta(group, "Ana"),
+    Bia: await claimSanta(group, "Bia"),
+    Caio: await claimSanta(group, "Caio"),
+  };
+  const ana = await registerUser("santa-range-ana", "Ana");
+  const list = await createList(ana, "Casa nova");
+  seedItems(list.id, [{ name: "Cafeteira", price: 599.9 }]);
+  await api(ana.token, "PUT", `/api/secret-santa/${group.slug}/me/list`, {
+    participant_token: tokens.Ana,
+    list_id: list.id,
+  });
+
+  const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+  const page = await context.newPage();
+  await page.goto(`/g/${group.slug}#p=${tokens.Ana}`);
+  for (const wish of [
+    { title: "Perfume", price: "150" },
+    { title: "Livro", price: "80" },
+  ]) {
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+    await dialog.getByLabel("O que você quer").fill(wish.title);
+    await dialog.getByLabel(/Preço aproximado/).fill(wish.price);
+    const warning = dialog.getByText(
+      "Fora do valor combinado (R$ 50,00 a R$ 100,00). Dá para salvar mesmo assim.",
+    );
+    if (wish.price === "150") await expect(warning).toBeVisible();
+    else await expect(warning).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("list", { name: "Meus desejos" })).toContainText(wish.title);
+  }
+  const mine = page.getByRole("list", { name: "Meus desejos" });
+  await expect(mine.getByRole("listitem").filter({ hasText: "Perfume" })).toContainText(
+    "Fora do valor combinado",
+  );
+  await expect(mine.getByRole("listitem").filter({ hasText: "Livro" })).not.toContainText(
+    "Fora do valor combinado",
+  );
+
+  await drawSanta(owner, group);
+  let drawerToken = "";
+  for (const token of [tokens.Bia, tokens.Caio]) {
+    if ((await santaMe(group.slug, token)).receiver?.name === "Ana") drawerToken = token;
+  }
+  await page.goto("about:blank");
+  await page.goto(`/g/${group.slug}#p=${drawerToken}`);
+  await page.getByRole("button", { name: "Toque para revelar" }).click();
+  // Three rows: all of them show without "Ver mais".
+  const wishes = page.getByRole("list", { name: "Desejos de Ana" });
+  for (const [title, outside] of [
+    ["Perfume", true],
+    ["Livro", false],
+    ["Cafeteira", true],
+  ] as const) {
+    const row = wishes.getByRole("listitem").filter({ hasText: title });
+    if (outside) await expect(row).toContainText("Fora do valor combinado");
+    else await expect(row).not.toContainText("Fora do valor combinado");
+  }
+  await context.close();
+});
+
+test("in a group made without them, the organizer says which person they are", async ({ page }) => {
+  const owner = await registerUser("santa-sou-eu", "Olga");
+  const group = await createSantaGroup(owner, ["Olga", "Bia", "Caio", "Duda"]);
+  await claimSanta(group, "Bia");
+  await loginQuick(page, owner);
+  await page.goto(`/amigo-secreto/${group.id}`);
+  await expect(page.getByRole("heading", { name: "Você participa?" })).toBeVisible();
+  await expect(page.getByText("1 de 4 já entraram")).toBeVisible();
+
+  await page.getByRole("button", { name: "Opções de Olga" }).click();
+  await page.getByRole("menuitem", { name: "Esse sou eu" }).click();
+  await expect(page.getByText("Pronto: você participa por esse nome.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sua parte" })).toBeVisible();
+  await expect(page.getByText("2 de 4 já entraram")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir minha parte" })).toHaveAttribute(
+    "href",
+    `/g/${group.slug}`,
+  );
+
+  // Someone who already joined by link cannot be taken over.
+  await page.getByRole("button", { name: "Opções de Bia" }).click();
+  await expect(page.getByRole("menuitem", { name: "Esse sou eu" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Opções de Olga" }).click();
+  await page.getByRole("menuitem", { name: "Não sou eu" }).click();
+  await expect(page.getByRole("heading", { name: "Você participa?" })).toBeVisible();
+  await expect(page.getByText("1 de 4 já entraram")).toBeVisible();
+
+  const refused = await api<{ detail: string }>(
+    owner.token,
+    "PUT",
+    `/api/secret-santa/groups/${group.id}/me`,
+    { participant_id: group.participants.find((person) => person.name === "Bia")!.id },
+  );
+  expect(refused.status).toBe(409);
+  expect(refused.data.detail).toBe(
+    "Essa pessoa já entrou pelo link. Se for você, libere o nome antes.",
+  );
+});
+
+test("the organizer adds their own name to a group from the panel", async ({ page }) => {
+  const owner = await registerUser("santa-incluir", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await page.goto(`/amigo-secreto/${group.id}`);
+  await page.getByRole("button", { name: "Incluir meu nome (Olga)" }).click();
+  await expect(page.getByText("Pronto: você está no grupo.")).toBeVisible();
+  await expect(page.getByText("1 de 4 já entraram")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sua parte" })).toBeVisible();
+});
+
+test.describe("organizer taking part through the account", () => {
+  test("opens their own part signed in, without choosing a name or a link", async ({ browser }) => {
+    const owner = await registerUser("santa-conta", "Olga");
+    const group = await createSantaGroup(owner, ["Olga", "Bia", "Caio"], { organizer_index: 0 });
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await loginQuick(page, owner);
+    await page.goto(`/g/${group.slug}`);
+    await expect(page.getByText("Você está como")).toContainText("Olga");
+    await expect(page.getByRole("heading", { name: "Quem é você?" })).toHaveCount(0);
+    await expect(page.getByText(/Você entra pela sua conta do Wishly/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Guarde este link" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Receber meu link por e-mail" })).toHaveCount(0);
+    const stored = await page.evaluate(() => localStorage.getItem("wishly_secret_santa_v1"));
+    expect(stored).toBeNull();
+
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+    await dialog.getByLabel("O que você quer").fill("Livro");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("list", { name: "Meus desejos" })).toContainText("Livro");
+
+    await drawSanta(owner, group);
+    await page.reload();
+    await page.getByRole("button", { name: "Toque para revelar" }).click();
+    await expect(page.getByTestId("santa-receiver")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const { data } = await api<SantaGroupPayload>(
+          owner.token,
+          "GET",
+          `/api/secret-santa/groups/${group.id}`,
+        );
+        return data.participants.find((person) => person.name === "Olga")?.viewed;
+      })
+      .toBe(true);
+
+    // Someone without a session sees the name as taken.
+    const anonymous = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const visitor = await anonymous.newPage();
+    await visitor.goto(`/g/${group.slug}`);
+    await expect(visitor.getByText(/Já entraram: .*Olga/)).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "Olga", exact: true })).toHaveCount(0);
+    await Promise.all([context.close(), anonymous.close()]);
+  });
+
+  test("after 'Não sou eu' the page asks again, and a personal link wins over the account", async ({
+    browser,
+  }) => {
+    const owner = await registerUser("santa-conta2", "Olga");
+    const group = await createSantaGroup(owner, ["Olga", "Bia", "Caio"], { organizer_index: 0 });
+    const bia = await claimSanta(group, "Bia");
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await loginQuick(page, owner);
+
+    await page.goto(`/g/${group.slug}#p=${bia}`);
+    await expect(page.getByText("Você está como")).toContainText("Bia");
+    await page.evaluate(() => localStorage.removeItem("wishly_secret_santa_v1"));
+
+    await api(owner.token, "PUT", `/api/secret-santa/groups/${group.id}/me`, {
+      participant_id: null,
+    });
+    await page.goto("about:blank");
+    await page.goto(`/g/${group.slug}`);
+    await expect(page.getByRole("heading", { name: "Quem é você?" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Olga", exact: true })).toBeVisible();
+    await context.close();
+  });
 });

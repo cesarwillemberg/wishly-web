@@ -22,16 +22,22 @@ import {
   unlinkList,
   updateWish,
   type WishInput,
+  type SantaAccess,
 } from "@/lib/santa-public-client";
 import {
   MAX_WISHES,
   MAX_WISH_TITLE,
+  OUTSIDE_BUDGET,
+  budgetStatus,
+  budgetWarning,
   centsToInput,
   collapse,
   formatCents,
   linkedImageSrc,
+  linkedItemCents,
   parseBudgetInput,
   wishUrlOk,
+  type BudgetRange,
   type LinkedList,
   type SantaMe,
   type SantaWish,
@@ -43,6 +49,16 @@ function errorText(reason: unknown, fallback: string): string {
 
 const PREVIEW = 3;
 
+/** The mark on an item whose price is outside the range the group agreed on. */
+function OutsideBudget({ cents, range }: { cents: number | null; range: BudgetRange }) {
+  if (budgetStatus(cents, range) !== "outside") return null;
+  return (
+    <span className="mt-1 inline-flex rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger">
+      {OUTSIDE_BUDGET}
+    </span>
+  );
+}
+
 // --- What the person who was drawn wants ---
 
 /** The drawn person's wishes and linked list, the first few at once and the rest on request. */
@@ -50,10 +66,12 @@ export function ReceiverWishes({
   name,
   wishes,
   list,
+  range,
 }: {
   name: string;
   wishes: SantaWish[];
   list: LinkedList | null;
+  range: BudgetRange;
 }) {
   const [all, setAll] = useState(false);
   const rows: Row[] = [
@@ -62,6 +80,7 @@ export function ReceiverWishes({
       title: wish.title,
       href: productHref(wish.url),
       price: wish.priceCents === null ? null : `cerca de ${formatCents(wish.priceCents)}`,
+      cents: wish.priceCents,
       image: null,
     })),
     ...(list?.items ?? []).map((item): Row => ({
@@ -69,6 +88,7 @@ export function ReceiverWishes({
       title: item.name,
       href: productHref(item.url),
       price: item.price === null ? null : formatMoney(item.price, item.currency),
+      cents: linkedItemCents(item.price, item.currency),
       image: linkedImageSrc(item.image),
     })),
   ];
@@ -113,6 +133,7 @@ export function ReceiverWishes({
                 <span className="font-semibold break-words">{row.title}</span>
               )}
               {row.price ? <p className="text-sm text-muted">{row.price}</p> : null}
+              <OutsideBudget cents={row.cents} range={range} />
             </div>
           </li>
         ))}
@@ -137,6 +158,7 @@ type Row = {
   title: string;
   href: string | null;
   price: string | null;
+  cents: number | null;
   image: string | null;
 };
 
@@ -144,13 +166,13 @@ type Row = {
 
 export function MyWishes({
   slug,
-  token,
+  access,
   me,
   signedIn,
   onChange,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   me: SantaMe;
   signedIn: boolean;
   onChange: (next: SantaMe) => void;
@@ -159,15 +181,16 @@ export function MyWishes({
   const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wishes = me.me.wishes;
+  const range: BudgetRange = { min: me.group.budgetMinCents, max: me.group.budgetMaxCents };
   const setWishes = (next: SantaWish[]) => onChange({ ...me, me: { ...me.me, wishes: next } });
 
   const remove = useMutation({
-    mutationFn: (wish: SantaWish) => deleteWish(slug, token, wish.id),
+    mutationFn: (wish: SantaWish) => deleteWish(slug, access, wish.id),
     onSuccess: setWishes,
     onError: (reason) => setError(errorText(reason, "Não foi possível tirar o item.")),
   });
   const unlink = useMutation({
-    mutationFn: () => unlinkList(slug, token),
+    mutationFn: () => unlinkList(slug, access),
     onSuccess: onChange,
     onError: (reason) => setError(errorText(reason, "Não foi possível desligar a lista.")),
   });
@@ -189,6 +212,7 @@ export function MyWishes({
                 {wish.priceCents !== null ? (
                   <p className="text-sm text-muted">cerca de {formatCents(wish.priceCents)}</p>
                 ) : null}
+                <OutsideBudget cents={wish.priceCents} range={range} />
               </div>
               <button
                 type="button"
@@ -260,8 +284,9 @@ export function MyWishes({
 
       <WishDialog
         slug={slug}
-        token={token}
+        access={access}
         editing={editing}
+        range={range}
         onClose={() => setEditing(null)}
         onSaved={(next) => {
           setWishes(next);
@@ -271,7 +296,7 @@ export function MyWishes({
       <ChooseListDialog
         open={choosing}
         slug={slug}
-        token={token}
+        access={access}
         onClose={() => setChoosing(false)}
         onLinked={(next) => {
           onChange(next);
@@ -284,14 +309,16 @@ export function MyWishes({
 
 function WishDialog({
   slug,
-  token,
+  access,
   editing,
+  range,
   onClose,
   onSaved,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   editing: SantaWish | "new" | null;
+  range: BudgetRange;
   onClose: () => void;
   onSaved: (wishes: SantaWish[]) => void;
 }) {
@@ -302,9 +329,10 @@ function WishDialog({
         <WishForm
           key={editing === "new" ? "new" : editing.id}
           slug={slug}
-          token={token}
+          access={access}
           wish={editing === "new" ? null : editing}
           title={title}
+          range={range}
           onClose={onClose}
           onSaved={onSaved}
         />
@@ -315,16 +343,18 @@ function WishDialog({
 
 function WishForm({
   slug,
-  token,
+  access,
   wish,
   title,
+  range,
   onClose,
   onSaved,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   wish: SantaWish | null;
   title: string;
+  range: BudgetRange;
   onClose: () => void;
   onSaved: (wishes: SantaWish[]) => void;
 }) {
@@ -332,9 +362,11 @@ function WishForm({
   const [url, setUrl] = useState(wish?.url ?? "");
   const [price, setPrice] = useState(centsToInput(wish?.priceCents ?? null));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const typed = parseBudgetInput(price);
+  const outside = typed.ok && budgetStatus(typed.cents, range) === "outside";
   const save = useMutation({
     mutationFn: (input: WishInput) =>
-      wish ? updateWish(slug, token, wish.id, input) : addWish(slug, token, input),
+      wish ? updateWish(slug, access, wish.id, input) : addWish(slug, access, input),
     onSuccess: onSaved,
   });
 
@@ -380,7 +412,13 @@ function WishForm({
           />
         )}
       </Field>
-      <Field id="santa-wish-price" label="Preço aproximado" optional error={errors.price}>
+      <Field
+        id="santa-wish-price"
+        label="Preço aproximado"
+        optional
+        error={errors.price}
+        hint={outside ? budgetWarning(range) : null}
+      >
         {(control) => (
           <Input
             {...control}
@@ -406,37 +444,39 @@ function WishForm({
 function ChooseListDialog({
   open,
   slug,
-  token,
+  access,
   onClose,
   onLinked,
 }: {
   open: boolean;
   slug: string;
-  token: string;
+  access: SantaAccess;
   onClose: () => void;
   onLinked: (next: SantaMe) => void;
 }) {
   return (
     <PlainDialog open={open} title="Usar uma lista minha" onClose={onClose}>
-      {open ? <ChooseList slug={slug} token={token} onClose={onClose} onLinked={onLinked} /> : null}
+      {open ? (
+        <ChooseList slug={slug} access={access} onClose={onClose} onLinked={onLinked} />
+      ) : null}
     </PlainDialog>
   );
 }
 
 function ChooseList({
   slug,
-  token,
+  access,
   onClose,
   onLinked,
 }: {
   slug: string;
-  token: string;
+  access: SantaAccess;
   onClose: () => void;
   onLinked: (next: SantaMe) => void;
 }) {
   const lists = useQuery({ queryKey: ["santa-own-lists"], queryFn: fetchOwnLists, retry: false });
   const link = useMutation({
-    mutationFn: (listId: string) => linkList(slug, token, listId),
+    mutationFn: (listId: string) => linkList(slug, access, listId),
     onSuccess: onLinked,
   });
   return (

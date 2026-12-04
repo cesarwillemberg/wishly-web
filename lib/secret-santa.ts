@@ -10,6 +10,8 @@ export type OrganizerParticipant = {
   claimed: boolean;
   viewed: boolean;
   hasWishlist: boolean;
+  /** The organizer's own person, tied to their account. */
+  isMe: boolean;
 };
 
 export type SantaExclusion = { giverId: string; receiverId: string };
@@ -90,6 +92,8 @@ export type SantaMe = {
   group: PublicGroup;
   viewed: boolean;
   seenPreviousVersion: boolean;
+  /** Came in through the Wishly session, not a personal link. */
+  viaAccount: boolean;
   receiver: { name: string; wishes: SantaWish[]; list: LinkedList | null } | null;
 };
 
@@ -146,6 +150,7 @@ function parseOrganizerParticipant(value: unknown): OrganizerParticipant | null 
     claimed: raw.claimed === true,
     viewed: raw.viewed === true,
     hasWishlist: raw.has_wishlist === true,
+    isMe: raw.is_me === true,
   };
 }
 
@@ -288,6 +293,7 @@ export function parseSantaMe(value: unknown): SantaMe | null {
     group,
     viewed: raw.viewed === true,
     seenPreviousVersion: raw.seen_previous_version === true,
+    viaAccount: raw.via_account === true,
     receiver:
       receiver && receiverName !== null
         ? {
@@ -377,6 +383,33 @@ export function formatCents(cents: number): string {
 
 export function centsToInput(cents: number | null): string {
   return cents === null ? "" : formatCents(cents).replace("R$ ", "");
+}
+
+export type BudgetRange = { min: number | null; max: number | null };
+export type BudgetStatus = "inside" | "outside" | "unknown";
+
+/** Whether a price in cents fits the group's range. Without a price or a range there is nothing to say. */
+export function budgetStatus(cents: number | null, range: BudgetRange): BudgetStatus {
+  if (cents === null || (range.min === null && range.max === null)) return "unknown";
+  if (range.min !== null && cents < range.min) return "outside";
+  if (range.max !== null && cents > range.max) return "outside";
+  return "inside";
+}
+
+/** A linked Wishly item's price in cents, only when it is in reais (or has no currency). */
+export function linkedItemCents(price: number | null, currency: string | null): number | null {
+  if (price === null) return null;
+  const code = (currency ?? "").toUpperCase();
+  if (code && code !== "BRL") return null;
+  return Math.round(price * 100);
+}
+
+export const OUTSIDE_BUDGET = "Fora do valor combinado";
+
+/** Shown under the price field while it is outside the range. Saving is still allowed. */
+export function budgetWarning(range: BudgetRange): string | null {
+  const label = budgetLabel(range.min, range.max);
+  return label ? `${OUTSIDE_BUDGET} (${label}). Dá para salvar mesmo assim.` : null;
 }
 
 export function budgetLabel(min: number | null, max: number | null): string | null {
@@ -479,6 +512,29 @@ export function remindMessage(groupName: string, link: string, names: string[]):
   if (names.length === 1) return `${names[0]}, você ainda não viu quem tirou ${where}`;
   if (names.length > 1) return `${joinNames(names)}, vocês ainda não viram quem tiraram ${where}`;
   return `Quem ainda não viu quem tirou ${where}`;
+}
+
+export type WithOrganizer = {
+  participants: string[];
+  /** Position of the organizer in `participants`, or null when they do not take part. */
+  organizerIndex: number | null;
+  /** The organizer's name was already in the pasted list, so it was not added twice. */
+  matched: boolean;
+};
+
+/** The people of a new group, with the organizer in it when they take part ("Eu também participo"). */
+export function withOrganizer(names: string[], joinMe: boolean, myName: string): WithOrganizer {
+  const name = collapse(myName);
+  if (!joinMe || !name || name.length > MAX_NAME) {
+    return { participants: names, organizerIndex: null, matched: false };
+  }
+  const key = nameKey(name);
+  const found = names.findIndex((entry) => nameKey(entry) === key);
+  if (found >= 0) return { participants: names, organizerIndex: found, matched: true };
+  if (names.length >= MAX_PARTICIPANTS) {
+    return { participants: names, organizerIndex: null, matched: false };
+  }
+  return { participants: [name, ...names], organizerIndex: 0, matched: false };
 }
 
 export function participantStatus(person: OrganizerParticipant, drawn: boolean): string {

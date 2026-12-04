@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   budgetLabel,
+  budgetStatus,
+  budgetWarning,
   centsToInput,
+  linkedItemCents,
   deleteNotice,
   expectedDeleteAfter,
   formatEventDate,
@@ -24,6 +27,7 @@ import {
   remindMessage,
   slugOk,
   waMeHref,
+  withOrganizer,
   wishUrlOk,
 } from "./secret-santa.ts";
 
@@ -43,7 +47,7 @@ const organizerPayload = {
   delete_after: "2027-02-22T23:00:00+00:00",
   created_at: "2026-12-03T10:00:00+00:00",
   participants: [
-    { id: "p1", name: "Ana", claimed: true, viewed: true, has_wishlist: true },
+    { id: "p1", name: "Ana", claimed: true, viewed: true, has_wishlist: true, is_me: true },
     { id: "p2", name: "Bia", claimed: true, viewed: false, has_wishlist: false },
     { id: "p3", name: "Caio", claimed: false, viewed: false, has_wishlist: false },
     { bad: true },
@@ -66,7 +70,9 @@ test("organizer groups are parsed into camelCase and broken entries are dropped"
     claimed: true,
     viewed: true,
     hasWishlist: true,
+    isMe: true,
   });
+  assert.equal(group.participants[1].isMe, false);
   assert.deepEqual(group.exclusions, [{ giverId: "p1", receiverId: "p2" }]);
   assert.equal(parseOrganizerGroup({ id: "x" }), null);
   assert.deepEqual(notViewed(group), ["Bia", "Caio"]);
@@ -101,6 +107,7 @@ test("group lists, public groups and the participant view are parsed", () => {
     group: { ...organizerPayload, participants: [] },
     viewed: false,
     seen_previous_version: true,
+    via_account: true,
     receiver: {
       name: "Bia",
       wishes: [],
@@ -123,6 +130,7 @@ test("group lists, public groups and the participant view are parsed", () => {
   assert.equal(me.me.hasEmail, true);
   assert.deepEqual(me.me.wishes, [{ id: "w1", title: "Livro", url: null, priceCents: 4990 }]);
   assert.equal(me.seenPreviousVersion, true);
+  assert.equal(me.viaAccount, true);
   assert.equal(me.receiver?.name, "Bia");
   assert.equal(me.receiver?.list?.items[0].price, 19.9);
   assert.equal(parseSantaMe({ me: { id: "p1", name: "Ana" } })?.receiver ?? null, null);
@@ -219,4 +227,49 @@ test("wish links follow the API rules", () => {
   assert.equal(wishUrlOk("javascript:alert(1)"), false);
   assert.equal(wishUrlOk("loja.example"), false);
   assert.equal(wishUrlOk("https://loja.example/a b"), false);
+});
+
+test("a price is checked against the group's range but never blocked", () => {
+  const range = { min: 5000, max: 10000 };
+  assert.equal(budgetStatus(8000, range), "inside");
+  assert.equal(budgetStatus(5000, range), "inside");
+  assert.equal(budgetStatus(10000, range), "inside");
+  assert.equal(budgetStatus(4999, range), "outside");
+  assert.equal(budgetStatus(15000, range), "outside");
+  assert.equal(budgetStatus(null, range), "unknown");
+  assert.equal(budgetStatus(8000, { min: null, max: null }), "unknown");
+  assert.equal(budgetStatus(1000, { min: 5000, max: null }), "outside");
+  assert.equal(budgetStatus(90000, { min: 5000, max: null }), "inside");
+  assert.equal(budgetStatus(90000, { min: null, max: 10000 }), "outside");
+  assert.equal(linkedItemCents(599.9, "BRL"), 59990);
+  assert.equal(linkedItemCents(59, null), 5900);
+  assert.equal(linkedItemCents(20, "USD"), null);
+  assert.equal(linkedItemCents(null, "BRL"), null);
+  assert.equal(
+    budgetWarning(range),
+    "Fora do valor combinado (R$ 50,00 a R$ 100,00). Dá para salvar mesmo assim.",
+  );
+  assert.equal(budgetWarning({ min: null, max: null }), null);
+});
+
+test("the organizer joins their own group without being listed twice", () => {
+  assert.deepEqual(withOrganizer(["Ana", "Bia"], true, "Olga"), {
+    participants: ["Olga", "Ana", "Bia"],
+    organizerIndex: 0,
+    matched: false,
+  });
+  assert.deepEqual(withOrganizer(["Ana", "olga  "], true, " Olga"), {
+    participants: ["Ana", "olga  "],
+    organizerIndex: 1,
+    matched: true,
+  });
+  assert.deepEqual(withOrganizer(["Ana"], false, "Olga"), {
+    participants: ["Ana"],
+    organizerIndex: null,
+    matched: false,
+  });
+  assert.equal(withOrganizer(["Ana"], true, "  ").organizerIndex, null);
+  assert.equal(withOrganizer(["Ana"], true, "x".repeat(41)).organizerIndex, null);
+  const full = Array.from({ length: 100 }, (_, index) => `P${index}`);
+  assert.equal(withOrganizer(full, true, "Olga").organizerIndex, null);
 });

@@ -11,9 +11,14 @@ import {
 } from "./secret-santa";
 
 /**
- * Browser calls for the secret Santa participant page. They go through the public BFF without
- * cookies; the personal token travels in `x-participant-token`, never in the URL.
+ * Browser calls for the secret Santa participant page. A participant comes in one of two ways:
+ * - `token`: through the public BFF without cookies; the personal token travels in
+ *   `x-participant-token`, never in the URL.
+ * - `account`: the person tied to a Wishly account (the organizer taking part), through the
+ *   signed-in BFF with the session cookie and no token.
+ * None of these calls sends the person to `/api/auth/clear` on a 401: the page works without a session.
  */
+export type SantaAccess = { kind: "token"; token: string } | { kind: "account" };
 
 async function call(path: string, init?: RequestInit): Promise<unknown> {
   const headers = new Headers(init?.headers);
@@ -43,14 +48,27 @@ async function call(path: string, init?: RequestInit): Promise<unknown> {
   return data;
 }
 
-function publicPath(slug: string, ...rest: string[]): string {
-  return `/api/public/${["secret-santa", slug, ...rest].map(encodeURIComponent).join("/")}`;
+function segments(slug: string, rest: string[]): string {
+  return ["secret-santa", slug, ...rest].map(encodeURIComponent).join("/");
 }
 
-function asParticipant(token: string, init: RequestInit = {}): RequestInit {
+function publicPath(slug: string, ...rest: string[]): string {
+  return `/api/public/${segments(slug, rest)}`;
+}
+
+/** Path and request options for a call that acts as the participant. */
+function asParticipant(
+  access: SantaAccess,
+  slug: string,
+  rest: string[],
+  init: RequestInit = {},
+): [string, RequestInit] {
+  if (access.kind === "account") {
+    return [`/api/bff/${segments(slug, rest)}`, { ...init, credentials: "same-origin" }];
+  }
   const headers = new Headers(init.headers);
-  headers.set("x-participant-token", token);
-  return { ...init, headers, credentials: "omit" };
+  headers.set("x-participant-token", access.token);
+  return [publicPath(slug, ...rest), { ...init, headers, credentials: "omit" }];
 }
 
 function unexpected(): never {
@@ -83,79 +101,93 @@ export async function joinGroup(slug: string, name: string) {
   return parseClaim(data) ?? unexpected();
 }
 
-export async function fetchMe(slug: string, token: string): Promise<SantaMe> {
-  return me(await call(publicPath(slug, "me"), asParticipant(token)));
+export async function fetchMe(slug: string, access: SantaAccess): Promise<SantaMe> {
+  return me(await call(...asParticipant(access, slug, ["me"])));
 }
 
-export async function markViewed(slug: string, token: string): Promise<SantaMe> {
-  return me(await call(publicPath(slug, "me", "viewed"), asParticipant(token, { method: "POST" })));
+/**
+ * The part of the signed-in account in this group, or null when it is not tied to anyone there
+ * (or there is no session). Used before showing "Quem é você?".
+ */
+export async function fetchAccountMe(slug: string): Promise<SantaMe | null> {
+  try {
+    return await fetchMe(slug, { kind: "account" });
+  } catch (reason) {
+    if (reason instanceof PublicApiError && [401, 403, 404].includes(reason.status)) return null;
+    throw reason;
+  }
+}
+
+export async function markViewed(slug: string, access: SantaAccess): Promise<SantaMe> {
+  return me(await call(...asParticipant(access, slug, ["me", "viewed"], { method: "POST" })));
 }
 
 export type WishInput = { title: string; url: string | null; price_cents: number | null };
 
-export async function addWish(slug: string, token: string, wish: WishInput): Promise<SantaWish[]> {
-  const data = await call(
-    publicPath(slug, "me", "wishes"),
-    asParticipant(token, { method: "POST", body: JSON.stringify(wish) }),
-  );
-  return parseWishes(data);
+export async function addWish(
+  slug: string,
+  access: SantaAccess,
+  wish: WishInput,
+): Promise<SantaWish[]> {
+  const init = { method: "POST", body: JSON.stringify(wish) };
+  return parseWishes(await call(...asParticipant(access, slug, ["me", "wishes"], init)));
 }
 
 export async function updateWish(
   slug: string,
-  token: string,
+  access: SantaAccess,
   wishId: string,
   wish: WishInput,
 ): Promise<SantaWish[]> {
-  const data = await call(
-    publicPath(slug, "me", "wishes", wishId),
-    asParticipant(token, { method: "PATCH", body: JSON.stringify(wish) }),
-  );
-  return parseWishes(data);
+  const init = { method: "PATCH", body: JSON.stringify(wish) };
+  return parseWishes(await call(...asParticipant(access, slug, ["me", "wishes", wishId], init)));
 }
 
 export async function deleteWish(
   slug: string,
-  token: string,
+  access: SantaAccess,
   wishId: string,
 ): Promise<SantaWish[]> {
-  const data = await call(
-    publicPath(slug, "me", "wishes", wishId),
-    asParticipant(token, { method: "DELETE" }),
-  );
-  return parseWishes(data);
+  const init = { method: "DELETE" };
+  return parseWishes(await call(...asParticipant(access, slug, ["me", "wishes", wishId], init)));
 }
 
-export async function saveEmail(slug: string, token: string, email: string): Promise<SantaMe> {
-  const data = await call(
-    publicPath(slug, "me", "email"),
-    asParticipant(token, { method: "PUT", body: JSON.stringify({ email, consent: true }) }),
-  );
-  return me(data);
+export async function saveEmail(
+  slug: string,
+  access: SantaAccess,
+  email: string,
+): Promise<SantaMe> {
+  const init = { method: "PUT", body: JSON.stringify({ email, consent: true }) };
+  return me(await call(...asParticipant(access, slug, ["me", "email"], init)));
 }
 
-export async function removeEmail(slug: string, token: string): Promise<SantaMe> {
-  return me(
-    await call(publicPath(slug, "me", "email"), asParticipant(token, { method: "DELETE" })),
-  );
+export async function removeEmail(slug: string, access: SantaAccess): Promise<SantaMe> {
+  return me(await call(...asParticipant(access, slug, ["me", "email"], { method: "DELETE" })));
 }
 
-export async function unlinkList(slug: string, token: string): Promise<SantaMe> {
-  return me(await call(publicPath(slug, "me", "list"), asParticipant(token, { method: "DELETE" })));
+export async function unlinkList(slug: string, access: SantaAccess): Promise<SantaMe> {
+  return me(await call(...asParticipant(access, slug, ["me", "list"], { method: "DELETE" })));
 }
 
-// --- With a Wishly session (signed-in BFF). A 401 here must not leave the page. ---
+// --- With a Wishly session (signed-in BFF). ---
 
 export async function fetchOwnLists(): Promise<WishList[]> {
   const data = await call("/api/bff/lists");
   return parseListsPayload(data).filter((list) => list.role === "owner");
 }
 
-export async function linkList(slug: string, token: string, listId: string): Promise<SantaMe> {
-  const path = `/api/bff/${["secret-santa", slug, "me", "list"].map(encodeURIComponent).join("/")}`;
-  const data = await call(path, {
+/** Always through the signed-in BFF: the list must be the account's own. */
+export async function linkList(
+  slug: string,
+  access: SantaAccess,
+  listId: string,
+): Promise<SantaMe> {
+  const data = await call(`/api/bff/${segments(slug, ["me", "list"])}`, {
     method: "PUT",
-    body: JSON.stringify({ participant_token: token, list_id: listId }),
+    body: JSON.stringify({
+      participant_token: access.kind === "token" ? access.token : null,
+      list_id: listId,
+    }),
   });
   return me(data);
 }
