@@ -29,3 +29,8 @@ test("only campaign tags survive in the query and the hash is dropped", () => {
 test("a value that is not a URL is returned unchanged", () => {
   assert.equal(redactInsightsUrl("not a url"), "not a url");
 });
+
+test("secret Santa slugs are replaced and the personal token in the hash is dropped", () => {
+  assert.equal(redactInsightsUrl(`${SITE}/g/AbCdEfGh2345#p=segredo`), `${SITE}/g/[slug]`);
+  assert.equal(redactInsightsUrl(`${SITE}/amigo-secreto/abc`), `${SITE}/amigo-secreto/abc`);
+});

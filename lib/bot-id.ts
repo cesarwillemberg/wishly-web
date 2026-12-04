@@ -17,6 +17,10 @@ export const BOT_PROTECTED_ROUTES: { path: string; method: string }[] = [
   { path: "/api/cep/*", method: "GET" },
   // Anonymous reservations on a public list: a bot could otherwise reserve every gift.
   { path: "/api/public/share/*/items/*/reservation", method: "POST" },
+  // Secret Santa: a bot could take every name, fill a group or send e-mails.
+  { path: "/api/public/secret-santa/*/claim", method: "POST" },
+  { path: "/api/public/secret-santa/*/join", method: "POST" },
+  { path: "/api/public/secret-santa/*/me/email", method: "PUT" },
 ];
 
 function pattern(path: string): RegExp {

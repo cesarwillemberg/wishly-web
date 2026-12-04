@@ -26,3 +26,12 @@ test("reads, releases and other auth routes are not", () => {
   assert.equal(isBotProtected("POST", "/api/bff/items/42/reservation"), false);
   assert.equal(isBotProtected("POST", "/api/auth/login/extra"), false);
 });
+
+test("claiming or adding a secret Santa name and saving an e-mail are protected", () => {
+  assert.equal(isBotProtected("POST", "/api/public/secret-santa/AbCdEfGh2345/claim"), true);
+  assert.equal(isBotProtected("POST", "/api/public/secret-santa/AbCdEfGh2345/join"), true);
+  assert.equal(isBotProtected("PUT", "/api/public/secret-santa/AbCdEfGh2345/me/email"), true);
+  assert.equal(isBotProtected("GET", "/api/public/secret-santa/AbCdEfGh2345/me"), false);
+  assert.equal(isBotProtected("POST", "/api/public/secret-santa/AbCdEfGh2345/me/wishes"), false);
+  assert.equal(isBotProtected("DELETE", "/api/public/secret-santa/AbCdEfGh2345/me/email"), false);
+});

@@ -10,6 +10,7 @@ const PRIVATE = [
   /^\/list(?:\/|$)/,
   /^\/compartilhar(?:\/|$)/,
   /^\/notificacoes(?:\/|$)/,
+  /^\/amigo-secreto(?:\/|$)/,
 ];
 
 // Pages for people who are not signed in: with a session they go on to where they were headed.

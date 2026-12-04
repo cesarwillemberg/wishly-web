@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // A secret Santa group page may carry the personal token in its fragment and has the group
+        // slug in its path: no referrer at all leaves it, not even the origin. Later entries win.
+        source: "/g/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
         // The browser must always ask for the worker file, or a bad one could stay for a day.
         source: "/sw.js",
         headers: [

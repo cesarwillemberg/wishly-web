@@ -64,3 +64,26 @@ test("does not allow unrelated or malformed collaboration paths", () => {
   assert.equal(allowedBackendPath(["lists", "list-id", "admin"]), null);
   assert.equal(allowedBackendPath(["lists", "%2e%2e", "items"]), null);
 });
+
+test("allows the organizer's secret Santa routes and linking a list, nothing else", () => {
+  assert.equal(allowedBackendPath(["secret-santa", "groups"]), "secret-santa/groups");
+  assert.equal(allowedBackendPath(["secret-santa", "groups", "g1"]), "secret-santa/groups/g1");
+  for (const tail of ["participants", "exclusions", "draw", "reopen"]) {
+    assert.equal(
+      allowedBackendPath(["secret-santa", "groups", "g1", tail]),
+      `secret-santa/groups/g1/${tail}`,
+    );
+  }
+  assert.equal(
+    allowedBackendPath(["secret-santa", "groups", "g1", "participants", "p1", "release"]),
+    "secret-santa/groups/g1/participants/p1/release",
+  );
+  assert.equal(
+    allowedBackendPath(["secret-santa", "abcdefghijkm", "me", "list"]),
+    "secret-santa/abcdefghijkm/me/list",
+  );
+  assert.equal(allowedBackendPath(["secret-santa", "abcdefghijkm", "me"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "abcdefghijkm", "claim"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "groups", "g1", "assignments"]), null);
+  assert.equal(allowedBackendPath(["cron", "santa-cleanup"]), null);
+});

@@ -1,12 +1,13 @@
 /**
  * Address sent to Vercel Web Analytics and Speed Insights.
  *
- * Public share tokens (`/l/{token}`) and invite codes (`/c/{code}`) open a list or a membership to
- * whoever holds them, so they are replaced by the route name. The query string can carry a shared
+ * Public share tokens (`/l/{token}`), invite codes (`/c/{code}`) and secret Santa group slugs
+ * (`/g/{slug}`) open a list, a membership or a group to whoever holds them, so they are replaced
+ * by the route name. The query string can carry a shared
  * product link (`/compartilhar?url=`) or a return path (`/entrar?next=`), so only campaign tags
  * (`utm_*`) are kept. The hash is dropped (old Flutter links carry the token there).
  */
-const SECRET_SEGMENTS: Record<string, string> = { l: "[token]", c: "[code]" };
+const SECRET_SEGMENTS: Record<string, string> = { l: "[token]", c: "[code]", g: "[slug]" };
 
 export function redactInsightsUrl(raw: string): string {
   let url: URL;

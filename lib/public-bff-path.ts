@@ -16,6 +16,7 @@ export function allowedPublicBackendPath(segments: string[]): string | null {
   ) {
     return segments.join("/");
   }
+  if (segments[0] === "secret-santa") return secretSantaPath(segments);
   if (
     segments.length === 5 &&
     segments[0] === "share" &&
@@ -27,4 +28,49 @@ export function allowedPublicBackendPath(segments: string[]): string | null {
     return segments.join("/");
   }
   return null;
+}
+
+// Group slugs are 12 base58 characters (`santa_rules.SLUG_ALPHABET` in the API).
+const SLUG = /^[1-9A-HJ-NP-Za-km-z]{12}$/;
+
+const SANTA_PATHS = [
+  /^secret-santa\/[^/]+$/,
+  /^secret-santa\/[^/]+\/(?:claim|join)$/,
+  /^secret-santa\/[^/]+\/me(?:\/(?:viewed|wishes|email|list))?$/,
+  /^secret-santa\/[^/]+\/me\/wishes\/[^/]+$/,
+  /^secret-santa\/[^/]+\/items\/[^/]+\/image$/,
+];
+
+function secretSantaPath(segments: string[]): string | null {
+  if (!SLUG.test(segments[1] ?? "")) return null;
+  if (segments.slice(2).some((segment) => !TOKEN.test(segment))) return null;
+  const path = segments.join("/");
+  return SANTA_PATHS.some((pattern) => pattern.test(path)) ? path : null;
+}
+
+/** Methods each public secret Santa path accepts. */
+export function santaMethodAllowed(path: string, method: string): boolean {
+  const rest = path.replace(/^secret-santa\/[^/]+/, "");
+  const rules: Record<string, string[]> = {
+    "": ["GET"],
+    "/claim": ["POST"],
+    "/join": ["POST"],
+    "/me": ["GET"],
+    "/me/viewed": ["POST"],
+    "/me/wishes": ["GET", "POST"],
+    "/me/email": ["PUT", "DELETE"],
+    "/me/list": ["DELETE"],
+  };
+  if (/^\/me\/wishes\/[^/]+$/.test(rest)) return method === "PATCH" || method === "DELETE";
+  if (/^\/items\/[^/]+\/image$/.test(rest)) return method === "GET";
+  return (rules[rest] ?? []).includes(method);
+}
+
+/** Paths that act as a participant and so carry `x-participant-token`. */
+export function santaParticipantPath(path: string): boolean {
+  return /^secret-santa\/[^/]+\/me(?:\/|$)/.test(path);
+}
+
+export function santaImagePath(path: string): boolean {
+  return /^secret-santa\/[^/]+\/items\/[^/]+\/image$/.test(path);
 }
