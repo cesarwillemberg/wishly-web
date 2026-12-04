@@ -6,6 +6,7 @@
  * a text changes, so everyone accepts the new one.
  */
 import { LEGAL_DETAILS } from "./legal.ts";
+import { PASS_PRICES, PLUS_PRICES } from "./plans.ts";
 
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[] };
 
@@ -48,7 +49,17 @@ export function termsSections(details: Details = LEGAL_DETAILS): LegalSection[] 
       ],
     },
     {
-      title: "6. Uso permitido",
+      title: "6. Planos, assinatura e pagamentos",
+      paragraphs: [
+        "O Wishly tem um plano grátis e uma assinatura, o Wishly Plus. No plano grátis você pode ter 2 listas suas (contando a “Minha lista”), compartilhar 1 delas, participar de 1 lista de outra pessoa e organizar 1 amigo secreto por vez, com até 8 pessoas. O Wishly Plus tira esses limites, e o amigo secreto pode ter até 100 pessoas. Quem só abre o link de uma lista, reserva um presente ou entra num amigo secreto pelo link não precisa de conta nem de plano.",
+        `O Wishly Plus custa ${PLUS_PRICES.monthly.label} por mês ou ${PLUS_PRICES.yearly.label} por ano, cobrados no início de cada período por cartão ou Pix Automático. O pagamento é feito na página da Stripe, que processa a cobrança; o Wishly não vê nem guarda o número do cartão. A assinatura renova sozinha até você cancelar. O cancelamento é feito em Configurações, em “Gerenciar assinatura”, vale no fim do período já pago e não tem multa.`,
+        `Você pode desistir da compra em até 7 dias depois do pagamento e receber o valor de volta, como prevê o Código de Defesa do Consumidor (art. 49). Para isso, escreva para ${details.contactEmail}. Se o preço mudar, avisaremos com pelo menos 30 dias de antecedência, e o novo valor só vale a partir da renovação seguinte.`,
+        `Quem não quer assinar pode liberar um evento com um pagamento único, por cartão ou Pix: ${PASS_PRICES.list.label} tiram uma lista dos limites por 12 meses, e ${PASS_PRICES.santa.label} tiram um amigo secreto dos limites até ele ser apagado (até 100 pessoas). O passe vale só para aquela lista ou aquele grupo, não é renovado e segue o mesmo direito de desistência de 7 dias.`,
+        "Quando o Wishly Plus termina, nada é apagado: as listas que passam dos limites do plano grátis ficam só para leitura. Você continua vendo, compartilhando, esvaziando e excluindo essas listas, e escolhe em Configurações quais continuam editáveis. Contas criadas antes do início dos planos mantêm o que já tinham, mas não criam nada além dos limites.",
+      ],
+    },
+    {
+      title: "7. Uso permitido",
       paragraphs: ["Você concorda em não:"],
       items: [
         "usar o Wishly para fins ilegais, para enganar ou assediar outras pessoas;",
@@ -58,43 +69,43 @@ export function termsSections(details: Details = LEGAL_DETAILS): LegalSection[] 
       ],
     },
     {
-      title: "7. Conteúdo e propriedade intelectual",
+      title: "8. Conteúdo e propriedade intelectual",
       paragraphs: [
         "O que você cadastra (nomes de listas, itens, notas, foto de perfil) continua sendo seu. Você nos autoriza a guardar e exibir esse conteúdo para prestar o serviço, inclusive para as pessoas com quem você compartilhar. A marca, o visual e o código do Wishly pertencem aos seus titulares e não podem ser copiados sem autorização.",
       ],
     },
     {
-      title: "8. Disponibilidade e mudanças no serviço",
+      title: "9. Disponibilidade e mudanças no serviço",
       paragraphs: [
         "Trabalhamos para manter o Wishly no ar, mas ele pode ficar indisponível por manutenção, falhas de terceiros ou por motivos fora do nosso controle. Podemos mudar ou encerrar funcionalidades, avisando com antecedência razoável quando a mudança afetar o uso de forma relevante.",
       ],
     },
     {
-      title: "9. Encerramento",
+      title: "10. Encerramento",
       paragraphs: [
         `Você pode parar de usar o Wishly quando quiser. Para excluir a conta e os dados ligados a ela, escreva para ${details.contactEmail}. Podemos suspender ou encerrar contas que violem estes Termos, com aviso quando possível.`,
       ],
     },
     {
-      title: "10. Responsabilidade",
+      title: "11. Responsabilidade",
       paragraphs: [
         "O Wishly é oferecido como está. Na medida permitida pela lei, não respondemos por danos indiretos, perda de oportunidades, ou por atos de lojas e de outras pessoas que usem o serviço. Nada nestes Termos limita direitos que a lei garante a você como consumidor.",
       ],
     },
     {
-      title: "11. Mudanças nestes Termos",
+      title: "12. Mudanças nestes Termos",
       paragraphs: [
         "Podemos atualizar estes Termos. Cada versão tem uma data e um número. Quando houver mudança relevante, pediremos que você aceite a nova versão para continuar.",
       ],
     },
     {
-      title: "12. Lei aplicável e foro",
+      title: "13. Lei aplicável e foro",
       paragraphs: [
         `Estes Termos seguem as leis do Brasil. Fica eleito o foro de ${details.forum} para resolver conflitos, ressalvado o direito do consumidor de acionar o foro do seu domicílio.`,
       ],
     },
     {
-      title: "13. Contato",
+      title: "14. Contato",
       paragraphs: [`Dúvidas sobre estes Termos: ${details.contactEmail}.`],
     },
   ];
@@ -115,6 +126,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Cadastro: nome completo, e-mail, data de nascimento, gênero, endereço e, para quem mora no Brasil, o CPF.",
         "Conta e segurança: a senha (guardada só como um código irreversível, nunca em texto), a data de confirmação do e-mail, as versões dos Termos e da Política que você aceitou e quando, e o número IP usado para limitar tentativas abusivas.",
         "Uso: listas, itens, categorias, notas, reservas, avisos de preço, foto de perfil e as suas preferências (por exemplo, receber e-mails de queda de preço).",
+        "Assinatura: se você assinar o Wishly Plus, os identificadores de cliente e de assinatura na Stripe, a situação da assinatura, até quando ela vale e quais listas você escolheu manter editáveis. Os dados do cartão ficam só com a Stripe.",
         "Dados técnicos: um cookie de sessão que mantém você conectado e preferências guardadas no navegador, como o tema e o andamento do tour de boas-vindas.",
         "Amigo secreto: o organizador informa o nome do grupo, a data, o valor do presente, os nomes das pessoas e as restrições do sorteio. Quem participa não precisa de conta: usa o nome que está no grupo (ou o digita ao entrar); o organizador que também participa fica ligado à própria conta e entra por ela, sem link pessoal. Cada participante pode montar uma lista de desejos (o que quer, um link e um preço aproximado) e, se quiser, informa um e-mail para receber o link pessoal e o aviso do sorteio.",
       ],
@@ -125,6 +137,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Criar e manter a sua conta, confirmar o e-mail e permitir o acesso: execução do contrato (art. 7º, V).",
         "Mostrar as suas listas, calcular totais, ler preços e fotos das lojas e enviar avisos de preço que você ativou: execução do contrato.",
         "Enviar os e-mails necessários à conta (código de confirmação, recuperação e troca de senha, aviso de troca de e-mail): execução do contrato e segurança.",
+        "Cobrar a assinatura do Wishly Plus e aplicar os limites de cada plano: execução do contrato. Guardar os registros de pagamento: cumprimento de obrigação legal.",
         "Evitar fraudes, contas duplicadas e abuso (o CPF, por exemplo, impede mais de uma conta pela mesma pessoa; o IP limita tentativas): legítimo interesse (art. 7º, IX).",
         "Guardar o aceite dos Termos e da Política e cumprir obrigações legais: cumprimento de obrigação legal e exercício regular de direitos.",
         "Medir o uso do site e a eficácia de anúncios com ferramentas de terceiros (estatísticas e marketing): consentimento (art. 7º, I), que você dá ou recusa no aviso de cookies e pode retirar quando quiser.",
@@ -145,6 +158,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Render: hospedagem da API do Wishly.",
         "Neon: banco de dados onde as informações ficam guardadas.",
         "Resend: envio dos e-mails da conta, dos avisos de preço e do amigo secreto (recebe o e-mail do destinatário e o conteúdo da mensagem).",
+        "Stripe: processa os pagamentos do Wishly Plus (recebe o seu e-mail e os dados de pagamento que você digitar na página dela).",
         "ViaCEP e BrasilAPI: consulta de endereço pelo CEP digitado (recebem só o CEP).",
         "ScraperAPI: leitura de páginas de lojas que bloqueiam a leitura direta (recebe só o endereço do produto, sem dados da sua conta).",
       ],

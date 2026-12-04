@@ -3,19 +3,54 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { ManageSubscriptionButton } from "@/components/plans/manage-subscription";
 import { plusUntilText } from "@/components/plans/plan-section";
 import { Button } from "@/components/ui/button";
-import { fetchPlan } from "@/lib/client-api";
-import { PLAN_FEATURES, PLUS_PRICES, planLabel, yearlySavingsPercent } from "@/lib/plans";
+import { ApiError, fetchOffers, fetchPlan, startCheckout } from "@/lib/client-api";
+import {
+  formatCents,
+  PLAN_FEATURES,
+  PLUS_PRICES,
+  planLabel,
+  yearlySavingsPercent,
+  type PlusKind,
+} from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 /** The free plan next to Wishly Plus, with the prices. Subscribing opens in a later step. */
 export function PlansPage() {
   const plan = useQuery({ queryKey: ["plan"], queryFn: fetchPlan, staleTime: 30_000 });
+  const offers = useQuery({
+    queryKey: ["billing-offers"],
+    queryFn: fetchOffers,
+    staleTime: 5 * 60_000,
+  });
+  const [busy, setBusy] = useState<PlusKind | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const current = plan.data?.plan ?? null;
   const until = plan.data ? plusUntilText(plan.data) : null;
+  const available = offers.data?.available ?? false;
+  const priceOf = (kind: PlusKind, fallback: string) => {
+    const offer = offers.data?.offers.find((entry) => entry.kind === kind);
+    return offer ? formatCents(offer.priceCents) : fallback;
+  };
+  const monthly = priceOf("plus_monthly", PLUS_PRICES.monthly.label);
+  const yearly = priceOf("plus_yearly", PLUS_PRICES.yearly.label);
+
+  async function subscribe(kind: PlusKind) {
+    setBusy(kind);
+    setError(null);
+    try {
+      window.location.assign(await startCheckout(kind));
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError ? reason.message : "Não foi possível abrir o pagamento agora.",
+      );
+      setBusy(null);
+    }
+  }
 
   return (
     <section className="mx-auto w-full max-w-[880px] pb-8">
@@ -44,22 +79,48 @@ export function PlansPage() {
         />
         <PlanCard
           title="Wishly Plus"
-          price={PLUS_PRICES.monthly.label}
+          price={monthly}
           period={PLUS_PRICES.monthly.period}
-          note={`ou ${PLUS_PRICES.yearly.label} ${PLUS_PRICES.yearly.period} (economia de ${yearlySavingsPercent()}%)`}
+          note={`ou ${yearly} ${PLUS_PRICES.yearly.period} (economia de ${yearlySavingsPercent()}%)`}
           current={current === "plus"}
           highlight
           features={PLAN_FEATURES.map((feature) => `${feature.label}: ${feature.plus}`)}
         >
-          {current === "plus" ? null : (
+          {current === "plus" ? (
+            plan.data?.plusStatus ? (
+              <ManageSubscriptionButton className="mt-5" />
+            ) : null
+          ) : (
             <div className="mt-5 grid gap-2">
-              <Button type="button" disabled>
-                Assinar por mês
+              <Button
+                type="button"
+                disabled={!available || busy !== null}
+                loading={busy === "plus_monthly"}
+                onClick={() => void subscribe("plus_monthly")}
+              >
+                Assinar por mês · {monthly}
               </Button>
-              <Button type="button" variant="outline" disabled>
-                Assinar por ano
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!available || busy !== null}
+                loading={busy === "plus_yearly"}
+                onClick={() => void subscribe("plus_yearly")}
+              >
+                Assinar por ano · {yearly}
               </Button>
-              <p className="text-sm text-muted">A assinatura abre em breve.</p>
+              {error ? (
+                <p className="text-sm text-danger" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <p className="text-sm leading-[1.5] text-muted">
+                {available
+                  ? "O pagamento é feito na página segura da Stripe, por cartão ou Pix. Cancele quando quiser; em até 7 dias da compra você recebe o valor de volta."
+                  : offers.isPending
+                    ? "\u00a0"
+                    : "A assinatura abre em breve."}
+              </p>
             </div>
           )}
         </PlanCard>

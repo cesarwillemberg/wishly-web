@@ -1,6 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 import {
+  api,
+  createList,
   createSantaGroup,
   ownerWithList,
   registerUser,
@@ -123,6 +125,90 @@ test("the settings show the plan and its usage once the plans are on", async ({ 
   await expect(section.getByRole("link", { name: "Conhecer o Wishly Plus" })).toBeVisible();
 });
 
+const PLUS_PLAN = {
+  plan: "plus",
+  enforced: true,
+  legacy: false,
+  plus_status: "active",
+  plus_until: "2027-01-10T00:00:00+00:00",
+  limits: {
+    own_lists: null,
+    shared_lists: null,
+    memberships: null,
+    santa_groups: null,
+    santa_people: 100,
+  },
+  usage: { own_lists: 1, shared_lists: 1, memberships: 0, santa_groups: 0 },
+};
+
+test("subscribing goes to Stripe and back, and waits for the payment", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-assinar");
+  await loginQuick(page, owner);
+  await page.route("**/api/bff/billing/offers", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        available: true,
+        offers: [
+          { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+          { kind: "plus_yearly", price_cents: 9190, currency: "brl", interval: "year" },
+        ],
+      }),
+    }),
+  );
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }),
+    });
+  });
+  // Stripe's page stands in as a redirect straight back, as after a payment.
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<script>location.replace(${JSON.stringify(`${new URL(page.url()).origin}/plano/obrigado?session_id=cs_test_e2e`)})</script>`,
+    }),
+  );
+  let syncs = 0;
+  await page.route("**/api/bff/billing/sync", (route) => {
+    syncs += 1;
+    // The first answer is a Pix still settling.
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(
+        syncs === 1 ? { pending: true, plan: null } : { pending: false, plan: PLUS_PLAN },
+      ),
+    });
+  });
+
+  await page.goto("/plano");
+  const yearly = page.getByRole("button", { name: "Assinar por ano · R$ 91,90" });
+  await ready(yearly);
+  await yearly.click();
+  await expect(page).toHaveURL(/\/plano\/obrigado\?session_id=cs_test_e2e$/);
+  await expect(page.getByText(/Um Pix pode levar alguns instantes/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wishly Plus ativo" })).toBeVisible();
+  expect(chosen).toEqual({ kind: "plus_yearly" });
+  expect(syncs).toBeGreaterThanOrEqual(2);
+});
+
+test("without Stripe switched on, the plans page cannot subscribe yet", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-sem-stripe");
+  await loginQuick(page, owner);
+  await page.goto("/plano");
+  await expect(page.getByText("A assinatura abre em breve.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Assinar por mês/ })).toBeDisabled();
+});
+
+test("a return address without a payment says so", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-sem-sessao");
+  await loginQuick(page, owner);
+  await page.goto("/plano/obrigado?session_id=x");
+  await expect(page.getByRole("heading", { name: "Pagamento não encontrado" })).toBeVisible();
+});
+
 test("a Plus account sees its plan in the settings and on the plans page", async ({ page }) => {
   const { owner } = await ownerWithList("plano-plus");
   setPlan(owner, 30);
@@ -133,5 +219,223 @@ test("a Plus account sees its plan in the settings and on the plans page", async
   await expect(section.getByText(/Ativo até/)).toBeVisible();
   await section.getByRole("link", { name: "Ver o seu plano" }).click();
   await expect(page.getByTestId("current-plan")).toHaveText(/Wishly Plus/);
-  await expect(page.getByRole("button", { name: "Assinar por mês" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Assinar por mês/ })).toHaveCount(0);
+
+  await page.route("**/api/bff/billing/portal", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://billing.stripe.com/p/session/e2e" }),
+    }),
+  );
+  await page.route("https://billing.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Portal</title><h1>Portal da Stripe</h1>",
+    }),
+  );
+  const manage = page.getByRole("button", { name: "Gerenciar assinatura" });
+  await ready(manage);
+  await manage.click();
+  await expect(page).toHaveURL("https://billing.stripe.com/p/session/e2e");
+});
+
+test("a read-only list explains itself and hides the editing buttons", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-leitura");
+  await loginQuick(page, owner);
+  // The real API has the plans off; the answers are marked read-only in the browser. The list is
+  // opened from the home page so its data comes through the browser, not the server prefetch.
+  const readOnly = async (route: Route, pick: (data: Record<string, unknown>) => void) => {
+    try {
+      const response = await route.fetch();
+      const data = (await response.json()) as Record<string, unknown>;
+      pick(data);
+      await route.fulfill({ response, json: data });
+    } catch {
+      // The page moved on while this answer was on its way: nobody reads it any more.
+    }
+  };
+  await page.route("**/api/bff/lists", (route) =>
+    readOnly(route, (data) => {
+      for (const entry of data.lists as { id: string; writable: boolean }[]) {
+        if (entry.id === list.id) entry.writable = false;
+      }
+    }),
+  );
+  await page.route(`**/api/bff/lists/${list.id}/items`, (route) =>
+    readOnly(route, (data) => {
+      (data.list as { writable: boolean }).writable = false;
+    }),
+  );
+  // A page load starts the lists on the server; moving inside the app asks from the browser.
+  await page.goto("/configuracoes");
+  await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+  await page.getByRole("link", { name: "Wishly" }).first().click();
+  await expect(page.getByText("Só leitura")).toBeVisible();
+  const link = page.getByRole("link", { name: /Casa nova/ });
+  await ready(link);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/list/${list.id}$`));
+  await expect(page.getByText(/Esta lista está só para leitura no plano grátis/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Novo item" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ajustes da lista" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Escolher listas" })).toBeVisible();
+});
+
+test("after Plus, the settings let the owner pick the lists that stay editable", async ({
+  page,
+}) => {
+  const { owner, list } = await ownerWithList("plano-escolha");
+  const third = await createList(owner, "Aniversário");
+  const { data } = await api<{ lists: { id: string; name: string }[] }>(
+    owner.token,
+    "GET",
+    "/api/lists",
+  );
+  const first = data.lists.find((entry) => entry.name === "Minha lista")!;
+  await loginQuick(page, owner);
+  const restricted = {
+    plan: "free",
+    enforced: true,
+    legacy: false,
+    plus_status: "canceled",
+    plus_until: null,
+    limits: { own_lists: 2, shared_lists: 1, memberships: 1, santa_groups: 1, santa_people: 8 },
+    usage: { own_lists: 3, shared_lists: 1, memberships: 0, santa_groups: 0 },
+    restricted: true,
+    editable_lists: [first.id, list.id],
+  };
+  let saved: unknown = null;
+  await page.route("**/api/bff/me/plan", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(restricted) }),
+  );
+  await page.route("**/api/bff/me/plan/editable-lists", async (route) => {
+    saved = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ ...restricted, editable_lists: [first.id, third.id] }),
+    });
+  });
+  await page.goto("/configuracoes");
+  const chooser = page.getByRole("group", { name: "Listas que continuam editáveis" });
+  await expect(chooser.getByLabel("Minha lista")).toBeChecked();
+  await expect(chooser.getByLabel("Casa nova")).toBeChecked();
+  await expect(chooser.getByLabel("Aniversário")).toBeDisabled();
+  await chooser.getByLabel("Casa nova").uncheck();
+  await chooser.getByLabel("Aniversário").check();
+  await chooser.getByRole("button", { name: "Salvar escolha" }).click();
+  await expect(chooser.getByText("Listas editáveis salvas.")).toBeVisible();
+  expect(saved).toEqual({ list_ids: [first.id, third.id] });
+});
+
+const FREE_ON = {
+  plan: "free",
+  enforced: true,
+  legacy: false,
+  plus_status: null,
+  plus_until: null,
+  limits: { own_lists: 2, shared_lists: 1, memberships: 1, santa_groups: 1, santa_people: 8 },
+  usage: { own_lists: 2, shared_lists: 1, memberships: 0, santa_groups: 1 },
+  restricted: false,
+  editable_lists: [],
+  passes: [] as { kind: string; target_id: string; expires_at: string }[],
+};
+
+const PASS_OFFERS = {
+  available: true,
+  offers: [
+    { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+    { kind: "pass_list", price_cents: 3190, currency: "brl", interval: null },
+    { kind: "pass_santa", price_cents: 1690, currency: "brl", interval: null },
+  ],
+};
+
+async function plansOn(page: Page, plan: typeof FREE_ON = FREE_ON) {
+  await page.route("**/api/bff/me/plan", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(plan) }),
+  );
+  await page.route("**/api/bff/billing/offers", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(PASS_OFFERS) }),
+  );
+}
+
+test("a free organizer buys the pass of a group and comes back to it", async ({ page }) => {
+  const owner = await registerUser("plano-passe", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page);
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_pass" }),
+    });
+  });
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<script>location.replace(${JSON.stringify(`${new URL(page.url()).origin}/plano/obrigado?session_id=cs_test_pass`)})</script>`,
+    }),
+  );
+  await page.route("**/api/bff/billing/sync", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        pending: false,
+        plan: FREE_ON,
+        purchase: "pass_santa",
+        target_id: group.id,
+      }),
+    }),
+  );
+
+  await page.goto(`/amigo-secreto/${group.id}`);
+  const buy = page.getByRole("button", { name: "Liberar este grupo · R$ 16,90" });
+  await ready(buy);
+  await buy.click();
+  await expect(page.getByRole("heading", { name: "Evento liberado" })).toBeVisible();
+  expect(chosen).toEqual({ kind: "pass_santa", target_id: group.id });
+  await page.getByRole("link", { name: "Voltar ao grupo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/amigo-secreto/${group.id}$`));
+});
+
+test("a group or a list with a pass shows until when, and the offer is gone", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-passe-ativo");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page, {
+    ...FREE_ON,
+    passes: [
+      { kind: "santa", target_id: group.id, expires_at: "2027-02-10T12:00:00+00:00" },
+      { kind: "list", target_id: list.id, expires_at: "2027-12-04T12:00:00+00:00" },
+    ],
+  });
+  await page.goto(`/amigo-secreto/${group.id}`);
+  await expect(page.getByTestId("event-pass")).toHaveText(
+    /Evento liberado até 10 de fevereiro de 2027/,
+  );
+  await expect(page.getByRole("button", { name: /Liberar este grupo/ })).toHaveCount(0);
+
+  await page.goto(`/list/${list.id}`);
+  const settings = page.getByRole("button", { name: "Ajustes da lista" });
+  await ready(settings);
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  await expect(dialog.getByTestId("event-pass")).toHaveText(
+    /Evento liberado até 4 de dezembro de 2027/,
+  );
+});
+
+test("the list settings offer the pass to a free account", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-passe-lista");
+  await loginQuick(page, owner);
+  await plansOn(page);
+  await page.goto(`/list/${list.id}`);
+  const settings = page.getByRole("button", { name: "Ajustes da lista" });
+  await ready(settings);
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  await expect(
+    dialog.getByRole("button", { name: "Liberar este evento · R$ 31,90" }),
+  ).toBeVisible();
 });

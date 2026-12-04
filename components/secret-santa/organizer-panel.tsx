@@ -27,6 +27,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
+import { EventPass } from "@/components/plans/event-pass";
 import { isPlanLimit, PlanLimitNotice } from "@/components/plans/plan-limit";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
@@ -323,6 +324,7 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
       <p className="mt-3 text-sm text-muted">
         {deleteNotice(group.deleteAfter, Boolean(group.eventAt))}
       </p>
+      <EventPass kind="santa" targetId={group.id} className="mt-3" />
 
       {feedback?.plan ? (
         <PlanLimitNotice message={feedback.text} className="mt-4" />

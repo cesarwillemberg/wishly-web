@@ -213,6 +213,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/plan/editable-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Editable Lists
+         * @description Which own lists stay editable on the free plan. Only own lists, at most the free limit.
+         */
+        put: operations["put_editable_lists_api_me_plan_editable_lists_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/plan": {
         parameters: {
             query?: never;
@@ -224,6 +244,77 @@ export interface paths {
         get: operations["get_plan_api_me_plan_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Offers */
+        get: operations["offers_api_billing_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["checkout_api_billing_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync
+         * @description Back from Checkout: asks Stripe directly, in case the webhook is late or was blocked.
+         */
+        post: operations["sync_api_billing_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Portal */
+        post: operations["portal_api_billing_portal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1421,6 +1512,11 @@ export interface components {
             token: string;
             user: components["schemas"]["PublicUser"];
         };
+        /** BillingRedirect */
+        BillingRedirect: {
+            /** Url */
+            url: string;
+        };
         /** CategoryBody */
         CategoryBody: {
             /** Name */
@@ -1447,6 +1543,13 @@ export interface components {
             name?: string | null;
             /** Parent Id */
             parent_id?: string | null;
+        };
+        /** CheckoutBody */
+        CheckoutBody: {
+            /** Kind */
+            kind?: string | null;
+            /** Target Id */
+            target_id?: string | null;
         };
         /** ClaimBody */
         ClaimBody: {
@@ -1518,6 +1621,14 @@ export interface components {
              * @default false
              */
             redo: boolean;
+        };
+        /** EditableListsBody */
+        EditableListsBody: {
+            /**
+             * List Ids
+             * @default []
+             */
+            list_ids: string[];
         };
         /** EmailBody */
         EmailBody: {
@@ -1843,6 +1954,24 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** Offer */
+        Offer: {
+            /** Kind */
+            kind: string;
+            /** Price Cents */
+            price_cents: number;
+            /** Currency */
+            currency: string;
+            /** Interval */
+            interval: string | null;
+        };
+        /** OffersResponse */
+        OffersResponse: {
+            /** Available */
+            available: boolean;
+            /** Offers */
+            offers: components["schemas"]["Offer"][];
+        };
         /** OrganizerGroup */
         OrganizerGroup: {
             /** Id */
@@ -1951,6 +2080,18 @@ export interface components {
             /** Santa People */
             santa_people: number;
         };
+        /** PlanPass */
+        PlanPass: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "list" | "santa";
+            /** Target Id */
+            target_id: string;
+            /** Expires At */
+            expires_at: string;
+        };
         /** PlanResponse */
         PlanResponse: {
             /**
@@ -1968,6 +2109,21 @@ export interface components {
             plus_until: string | null;
             limits: components["schemas"]["PlanLimits"];
             usage: components["schemas"]["PlanUsage"];
+            /**
+             * Restricted
+             * @default false
+             */
+            restricted: boolean;
+            /**
+             * Editable Lists
+             * @default []
+             */
+            editable_lists: string[];
+            /**
+             * Passes
+             * @default []
+             */
+            passes: components["schemas"]["PlanPass"][];
         };
         /** PlanUsage */
         PlanUsage: {
@@ -2180,6 +2336,24 @@ export interface components {
             email?: string | null;
             /** Consent */
             consent?: boolean | null;
+        };
+        /** SyncBody */
+        SyncBody: {
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /** SyncResponse */
+        SyncResponse: {
+            /** Pending */
+            pending: boolean;
+            plan: components["schemas"]["PlanResponse"];
+            /**
+             * Purchase
+             * @default plus
+             */
+            purchase: string;
+            /** Target Id */
+            target_id?: string | null;
         };
         /**
          * UpdateGroupBody
@@ -2733,6 +2907,41 @@ export interface operations {
             };
         };
     };
+    put_editable_lists_api_me_plan_editable_lists_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditableListsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_plan_api_me_plan_get: {
         parameters: {
             query?: never;
@@ -2751,6 +2960,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offers_api_billing_offers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_api_billing_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingRedirect"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_api_billing_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_api_billing_portal_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingRedirect"];
                 };
             };
             /** @description Validation Error */

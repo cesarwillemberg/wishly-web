@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { EventPass } from "@/components/plans/event-pass";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -188,6 +189,7 @@ export function ListSettingsDialog({
           </Button>
         </div>
       </form>
+      <EventPass kind="list" targetId={list.id} className="mt-5" />
     </Modal>
   );
 }

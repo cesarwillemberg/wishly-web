@@ -2,10 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  checkoutSessionId,
+  formatCents,
+  isStripeUrl,
+  offerPass,
+  PASS_PRICES,
+  passFor,
+  passTargetHref,
+  parseCheckoutResult,
+  parseOffers,
   parsePlan,
   planLabel,
   PLUS_PRICES,
   showPlanSection,
+  toggleEditable,
   usageRows,
   yearlySavingsPercent,
 } from "./plans.ts";
@@ -80,4 +90,117 @@ test("the prices match the ones registered in Stripe", () => {
   assert.equal(PLUS_PRICES.monthly.label, "R$ 11,90");
   assert.equal(PLUS_PRICES.yearly.label, "R$ 91,90");
   assert.equal(yearlySavingsPercent(), 35);
+});
+
+test("offers keep only the known plans with a price", () => {
+  assert.deepEqual(parseOffers(null), { available: false, offers: [] });
+  const offers = parseOffers({
+    available: true,
+    offers: [
+      { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+      { kind: "gold", price_cents: 100 },
+      { kind: "plus_yearly", price_cents: 0 },
+    ],
+  });
+  assert.deepEqual(offers, {
+    available: true,
+    offers: [{ kind: "plus_monthly", priceCents: 1190, interval: "month" }],
+  });
+  assert.equal(parseOffers({ available: true, offers: [] }).available, false);
+});
+
+test("prices in cents read like the labels", () => {
+  assert.equal(formatCents(1190), "R$ 11,90");
+  assert.equal(formatCents(9190), "R$ 91,90");
+  assert.equal(formatCents(123456), "R$ 1.234,56");
+  assert.equal(formatCents(5), "R$ 0,05");
+});
+
+test("only a Stripe session id and Stripe pages are trusted", () => {
+  assert.equal(checkoutSessionId("cs_test_a1B2"), "cs_test_a1B2");
+  assert.equal(checkoutSessionId(["cs_live_x", "cs_other"]), "cs_live_x");
+  for (const bad of [undefined, "", "pi_123", "cs_<script>", "cs_" + "a".repeat(300)]) {
+    assert.equal(checkoutSessionId(bad), null);
+  }
+  assert.equal(isStripeUrl("https://checkout.stripe.com/c/pay/cs_1"), true);
+  assert.equal(isStripeUrl("https://billing.stripe.com/p/session/1"), true);
+  for (const bad of [
+    "http://checkout.stripe.com/c",
+    "https://checkout.stripe.com.evil.example/c",
+    "https://evil.example/?checkout.stripe.com",
+    "javascript:alert(1)",
+    42,
+  ]) {
+    assert.equal(isStripeUrl(bad), false);
+  }
+});
+
+test("the checkout result says whether the payment is still settling", () => {
+  assert.deepEqual(parseCheckoutResult({ pending: true, plan: null }), {
+    pending: true,
+    plan: null,
+    purchase: "plus",
+    targetId: null,
+  });
+  assert.equal(parseCheckoutResult({ pending: false, plan: FREE })?.plan?.plan, "free");
+  assert.equal(parseCheckoutResult({}), null);
+});
+
+test("a restricted plan names the lists that stay editable, and the choice stops at the limit", () => {
+  const plan = parsePlan({ ...FREE, restricted: true, editable_lists: ["a", "b", 3] });
+  assert.ok(plan);
+  assert.equal(plan.restricted, true);
+  assert.deepEqual(plan.editableLists, ["a", "b"]);
+  assert.equal(parsePlan(FREE)?.restricted, false);
+  assert.deepEqual(toggleEditable(["a"], "b", 2), ["a", "b"]);
+  assert.deepEqual(toggleEditable(["a", "b"], "c", 2), ["a", "b"]);
+  assert.deepEqual(toggleEditable(["a", "b"], "a", 2), ["b"]);
+});
+
+test("passes are read from the plan, and offered only to free accounts once the plans are on", () => {
+  const plan = parsePlan({
+    ...FREE,
+    passes: [
+      { kind: "list", target_id: "l1", expires_at: "2027-12-04T00:00:00+00:00" },
+      { kind: "other", target_id: "x", expires_at: "2027-01-01" },
+    ],
+  });
+  assert.ok(plan);
+  assert.deepEqual(plan.passes, [
+    { kind: "list", targetId: "l1", expiresAt: "2027-12-04T00:00:00+00:00" },
+  ]);
+  assert.equal(passFor(plan, "list", "l1")?.expiresAt, "2027-12-04T00:00:00+00:00");
+  assert.equal(passFor(plan, "santa", "l1"), null);
+  assert.equal(offerPass(plan, "list", "l1"), false);
+  assert.equal(offerPass(plan, "list", "l2"), true);
+  assert.equal(offerPass(parsePlan({ ...FREE, enforced: false }), "list", "l2"), false);
+  assert.equal(offerPass(parsePlan({ ...FREE, plan: "plus" }), "list", "l2"), false);
+  assert.equal(PASS_PRICES.list.label, "R$ 31,90");
+  assert.equal(PASS_PRICES.santa.label, "R$ 16,90");
+});
+
+test("after a pass the return page leads back to what it freed", () => {
+  const list = parseCheckoutResult({
+    pending: false,
+    plan: FREE,
+    purchase: "pass_list",
+    target_id: "l1",
+  });
+  assert.ok(list);
+  assert.equal(passTargetHref(list), "/list/l1");
+  const santa = parseCheckoutResult({
+    pending: false,
+    plan: FREE,
+    purchase: "pass_santa",
+    target_id: "g1",
+  });
+  assert.ok(santa);
+  assert.equal(passTargetHref(santa), "/amigo-secreto/g1");
+  const plus = parseCheckoutResult({ pending: false, plan: FREE });
+  assert.ok(plus);
+  assert.equal(plus.purchase, "plus");
+  assert.equal(passTargetHref(plus), null);
+  const odd = parseCheckoutResult({ pending: false, purchase: "pass_list", target_id: "../x" });
+  assert.ok(odd);
+  assert.equal(passTargetHref(odd), null);
 });
