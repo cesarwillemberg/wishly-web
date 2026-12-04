@@ -1548,6 +1548,8 @@ export interface components {
         CheckoutBody: {
             /** Kind */
             kind?: string | null;
+            /** Target Id */
+            target_id?: string | null;
         };
         /** ClaimBody */
         ClaimBody: {
@@ -2078,6 +2080,18 @@ export interface components {
             /** Santa People */
             santa_people: number;
         };
+        /** PlanPass */
+        PlanPass: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "list" | "santa";
+            /** Target Id */
+            target_id: string;
+            /** Expires At */
+            expires_at: string;
+        };
         /** PlanResponse */
         PlanResponse: {
             /**
@@ -2105,6 +2119,11 @@ export interface components {
              * @default []
              */
             editable_lists: string[];
+            /**
+             * Passes
+             * @default []
+             */
+            passes: components["schemas"]["PlanPass"][];
         };
         /** PlanUsage */
         PlanUsage: {
@@ -2328,6 +2347,13 @@ export interface components {
             /** Pending */
             pending: boolean;
             plan: components["schemas"]["PlanResponse"];
+            /**
+             * Purchase
+             * @default plus
+             */
+            purchase: string;
+            /** Target Id */
+            target_id?: string | null;
         };
         /**
          * UpdateGroupBody

@@ -6171,6 +6171,17 @@
               }
             ],
             "title": "Kind"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
           }
         },
         "type": "object",
@@ -7812,6 +7823,33 @@
         ],
         "title": "PlanLimits"
       },
+      "PlanPass": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "list",
+              "santa"
+            ],
+            "title": "Kind"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "target_id",
+          "expires_at"
+        ],
+        "title": "PlanPass"
+      },
       "PlanResponse": {
         "properties": {
           "plan": {
@@ -7869,6 +7907,14 @@
             },
             "type": "array",
             "title": "Editable Lists",
+            "default": []
+          },
+          "passes": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPass"
+            },
+            "type": "array",
+            "title": "Passes",
             "default": []
           }
         },
@@ -8683,6 +8729,22 @@
           },
           "plan": {
             "$ref": "#/components/schemas/PlanResponse"
+          },
+          "purchase": {
+            "type": "string",
+            "title": "Purchase",
+            "default": "plus"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
           }
         },
         "type": "object",

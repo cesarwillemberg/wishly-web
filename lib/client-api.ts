@@ -28,10 +28,10 @@ import {
   parseCheckoutResult,
   parseOffers,
   parsePlan,
+  type CheckoutKind,
   type CheckoutResult,
   type Offers,
   type PlanInfo,
-  type PlusKind,
 } from "./plans";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
@@ -167,8 +167,9 @@ function stripeUrl(data: unknown): string {
 }
 
 /** Stripe's Checkout page for Wishly Plus. The caller sends the browser there. */
-export function startCheckout(kind: PlusKind): Promise<string> {
-  return bff("billing/checkout", { method: "POST", ...json({ kind }) }).then(stripeUrl);
+export function startCheckout(kind: CheckoutKind, targetId?: string): Promise<string> {
+  const body = targetId ? { kind, target_id: targetId } : { kind };
+  return bff("billing/checkout", { method: "POST", ...json(body) }).then(stripeUrl);
 }
 
 /** Stripe's customer portal: cancel, change the card, see the receipts. */

@@ -6,7 +6,7 @@
  * a text changes, so everyone accepts the new one.
  */
 import { LEGAL_DETAILS } from "./legal.ts";
-import { PLUS_PRICES } from "./plans.ts";
+import { PASS_PRICES, PLUS_PRICES } from "./plans.ts";
 
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[] };
 
@@ -54,6 +54,7 @@ export function termsSections(details: Details = LEGAL_DETAILS): LegalSection[] 
         "O Wishly tem um plano grátis e uma assinatura, o Wishly Plus. No plano grátis você pode ter 2 listas suas (contando a “Minha lista”), compartilhar 1 delas, participar de 1 lista de outra pessoa e organizar 1 amigo secreto por vez, com até 8 pessoas. O Wishly Plus tira esses limites, e o amigo secreto pode ter até 100 pessoas. Quem só abre o link de uma lista, reserva um presente ou entra num amigo secreto pelo link não precisa de conta nem de plano.",
         `O Wishly Plus custa ${PLUS_PRICES.monthly.label} por mês ou ${PLUS_PRICES.yearly.label} por ano, cobrados no início de cada período por cartão ou Pix Automático. O pagamento é feito na página da Stripe, que processa a cobrança; o Wishly não vê nem guarda o número do cartão. A assinatura renova sozinha até você cancelar. O cancelamento é feito em Configurações, em “Gerenciar assinatura”, vale no fim do período já pago e não tem multa.`,
         `Você pode desistir da compra em até 7 dias depois do pagamento e receber o valor de volta, como prevê o Código de Defesa do Consumidor (art. 49). Para isso, escreva para ${details.contactEmail}. Se o preço mudar, avisaremos com pelo menos 30 dias de antecedência, e o novo valor só vale a partir da renovação seguinte.`,
+        `Quem não quer assinar pode liberar um evento com um pagamento único, por cartão ou Pix: ${PASS_PRICES.list.label} tiram uma lista dos limites por 12 meses, e ${PASS_PRICES.santa.label} tiram um amigo secreto dos limites até ele ser apagado (até 100 pessoas). O passe vale só para aquela lista ou aquele grupo, não é renovado e segue o mesmo direito de desistência de 7 dias.`,
         "Quando o Wishly Plus termina, nada é apagado: as listas que passam dos limites do plano grátis ficam só para leitura. Você continua vendo, compartilhando, esvaziando e excluindo essas listas, e escolhe em Configurações quais continuam editáveis. Contas criadas antes do início dos planos mantêm o que já tinham, mas não criam nada além dos limites.",
       ],
     },

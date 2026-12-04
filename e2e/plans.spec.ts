@@ -326,3 +326,116 @@ test("after Plus, the settings let the owner pick the lists that stay editable",
   await expect(chooser.getByText("Listas editáveis salvas.")).toBeVisible();
   expect(saved).toEqual({ list_ids: [first.id, third.id] });
 });
+
+const FREE_ON = {
+  plan: "free",
+  enforced: true,
+  legacy: false,
+  plus_status: null,
+  plus_until: null,
+  limits: { own_lists: 2, shared_lists: 1, memberships: 1, santa_groups: 1, santa_people: 8 },
+  usage: { own_lists: 2, shared_lists: 1, memberships: 0, santa_groups: 1 },
+  restricted: false,
+  editable_lists: [],
+  passes: [] as { kind: string; target_id: string; expires_at: string }[],
+};
+
+const PASS_OFFERS = {
+  available: true,
+  offers: [
+    { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+    { kind: "pass_list", price_cents: 3190, currency: "brl", interval: null },
+    { kind: "pass_santa", price_cents: 1690, currency: "brl", interval: null },
+  ],
+};
+
+async function plansOn(page: Page, plan: typeof FREE_ON = FREE_ON) {
+  await page.route("**/api/bff/me/plan", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(plan) }),
+  );
+  await page.route("**/api/bff/billing/offers", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(PASS_OFFERS) }),
+  );
+}
+
+test("a free organizer buys the pass of a group and comes back to it", async ({ page }) => {
+  const owner = await registerUser("plano-passe", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page);
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_pass" }),
+    });
+  });
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<script>location.replace(${JSON.stringify(`${new URL(page.url()).origin}/plano/obrigado?session_id=cs_test_pass`)})</script>`,
+    }),
+  );
+  await page.route("**/api/bff/billing/sync", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        pending: false,
+        plan: FREE_ON,
+        purchase: "pass_santa",
+        target_id: group.id,
+      }),
+    }),
+  );
+
+  await page.goto(`/amigo-secreto/${group.id}`);
+  const buy = page.getByRole("button", { name: "Liberar este grupo · R$ 16,90" });
+  await ready(buy);
+  await buy.click();
+  await expect(page.getByRole("heading", { name: "Evento liberado" })).toBeVisible();
+  expect(chosen).toEqual({ kind: "pass_santa", target_id: group.id });
+  await page.getByRole("link", { name: "Voltar ao grupo" }).click();
+  await expect(page).toHaveURL(new RegExp(`/amigo-secreto/${group.id}$`));
+});
+
+test("a group or a list with a pass shows until when, and the offer is gone", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-passe-ativo");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page, {
+    ...FREE_ON,
+    passes: [
+      { kind: "santa", target_id: group.id, expires_at: "2027-02-10T12:00:00+00:00" },
+      { kind: "list", target_id: list.id, expires_at: "2027-12-04T12:00:00+00:00" },
+    ],
+  });
+  await page.goto(`/amigo-secreto/${group.id}`);
+  await expect(page.getByTestId("event-pass")).toHaveText(
+    /Evento liberado até 10 de fevereiro de 2027/,
+  );
+  await expect(page.getByRole("button", { name: /Liberar este grupo/ })).toHaveCount(0);
+
+  await page.goto(`/list/${list.id}`);
+  const settings = page.getByRole("button", { name: "Ajustes da lista" });
+  await ready(settings);
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  await expect(dialog.getByTestId("event-pass")).toHaveText(
+    /Evento liberado até 4 de dezembro de 2027/,
+  );
+});
+
+test("the list settings offer the pass to a free account", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-passe-lista");
+  await loginQuick(page, owner);
+  await plansOn(page);
+  await page.goto(`/list/${list.id}`);
+  const settings = page.getByRole("button", { name: "Ajustes da lista" });
+  await ready(settings);
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Ajustes da lista" });
+  await expect(
+    dialog.getByRole("button", { name: "Liberar este evento · R$ 31,90" }),
+  ).toBeVisible();
+});

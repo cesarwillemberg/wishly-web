@@ -28,6 +28,7 @@ import {
 } from "@/components/lists/lazy-dialogs";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-provider";
+import { EventPass } from "@/components/plans/event-pass";
 import { PlanLimitNotice } from "@/components/plans/plan-limit";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { MobileSidebar } from "@/components/lists/mobile-sidebar";
@@ -477,6 +478,9 @@ export function ListDetail({ listId }: { listId: string }) {
                   : null
               }
             />
+          ) : null}
+          {readOnly && list?.role === "owner" ? (
+            <EventPass kind="list" targetId={list.id} className="mb-4" />
           ) : null}
           {snapshot.isPending ? (
             <div aria-hidden className="loading-in">

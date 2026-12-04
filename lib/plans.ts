@@ -34,7 +34,45 @@ export type PlanInfo = {
   restricted: boolean;
   /** The own lists that stay editable while restricted. */
   editableLists: string[];
+  /** Live event passes: a list or a secret Santa group out of the limits until `expiresAt`. */
+  passes: EventPass[];
 };
+
+export type PassTarget = "list" | "santa";
+
+export type EventPass = { kind: PassTarget; targetId: string; expiresAt: string };
+
+export const PASS_PRICES = {
+  list: { kind: "pass_list", cents: 3190, label: "R$ 31,90" },
+  santa: { kind: "pass_santa", cents: 1690, label: "R$ 16,90" },
+} as const;
+
+/** The live pass of a list or a group, if it has one. */
+export function passFor(
+  info: PlanInfo | null | undefined,
+  kind: PassTarget,
+  targetId: string,
+): EventPass | null {
+  return info?.passes.find((entry) => entry.kind === kind && entry.targetId === targetId) ?? null;
+}
+
+/** A pass is worth offering to a free account once the plans are on, for a target without one. */
+export function offerPass(info: PlanInfo | null | undefined, kind: PassTarget, targetId: string) {
+  return Boolean(info && info.enforced && info.plan === "free" && !passFor(info, kind, targetId));
+}
+
+function parsePasses(value: unknown): EventPass[] {
+  if (!Array.isArray(value)) return [];
+  const passes: EventPass[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const record = entry as Record<string, unknown>;
+    if (record.kind !== "list" && record.kind !== "santa") continue;
+    if (typeof record.target_id !== "string" || typeof record.expires_at !== "string") continue;
+    passes.push({ kind: record.kind, targetId: record.target_id, expiresAt: record.expires_at });
+  }
+  return passes;
+}
 
 /** Prices charged in Stripe (BRL). The site only shows them; Stripe decides what is charged. */
 export const PLUS_PRICES = {
@@ -95,6 +133,7 @@ export function parsePlan(value: unknown): PlanInfo | null {
     editableLists: Array.isArray(record.editable_lists)
       ? record.editable_lists.filter((id): id is string => typeof id === "string")
       : [],
+    passes: parsePasses(record.passes),
   };
 }
 
@@ -152,7 +191,18 @@ export function planLabel(plan: PlanName): string {
 
 export type PlusKind = "plus_monthly" | "plus_yearly";
 
-export type Offer = { kind: PlusKind; priceCents: number; interval: string | null };
+export type PassKind = "pass_list" | "pass_santa";
+
+export type CheckoutKind = PlusKind | PassKind;
+
+const CHECKOUT_KINDS: readonly string[] = [
+  "plus_monthly",
+  "plus_yearly",
+  "pass_list",
+  "pass_santa",
+];
+
+export type Offer = { kind: CheckoutKind; priceCents: number; interval: string | null };
 
 /** What Stripe sells right now. `available` is false until payments are switched on. */
 export type Offers = { available: boolean; offers: Offer[] };
@@ -164,10 +214,10 @@ export function parseOffers(value: unknown): Offers {
   for (const entry of Array.isArray(record.offers) ? record.offers : []) {
     if (!entry || typeof entry !== "object") continue;
     const offer = entry as Record<string, unknown>;
-    if (offer.kind !== "plus_monthly" && offer.kind !== "plus_yearly") continue;
+    if (typeof offer.kind !== "string" || !CHECKOUT_KINDS.includes(offer.kind)) continue;
     if (typeof offer.price_cents !== "number" || offer.price_cents <= 0) continue;
     offers.push({
-      kind: offer.kind,
+      kind: offer.kind as CheckoutKind,
       priceCents: offer.price_cents,
       interval: text(offer.interval),
     });
@@ -184,13 +234,34 @@ export function formatCents(cents: number): string {
 }
 
 /** The answer to "did the payment go through?" after coming back from Stripe. */
-export type CheckoutResult = { pending: boolean; plan: PlanInfo | null };
+export type CheckoutResult = {
+  pending: boolean;
+  plan: PlanInfo | null;
+  /** What was bought. A pass also names the list or group it freed. */
+  purchase: "plus" | PassKind;
+  targetId: string | null;
+};
 
 export function parseCheckoutResult(value: unknown): CheckoutResult | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   if (typeof record.pending !== "boolean") return null;
-  return { pending: record.pending, plan: parsePlan(record.plan) };
+  const purchase =
+    record.purchase === "pass_list" || record.purchase === "pass_santa" ? record.purchase : "plus";
+  return {
+    pending: record.pending,
+    plan: parsePlan(record.plan),
+    purchase,
+    targetId: text(record.target_id),
+  };
+}
+
+/** Where to go after a pass: the list or the group it freed. */
+export function passTargetHref(result: CheckoutResult): string | null {
+  if (!result.targetId || !/^[A-Za-z0-9_-]+$/.test(result.targetId)) return null;
+  if (result.purchase === "pass_list") return `/list/${result.targetId}`;
+  if (result.purchase === "pass_santa") return `/amigo-secreto/${result.targetId}`;
+  return null;
 }
 
 /** Stripe's Checkout session id, as it comes back in `?session_id=`. Anything else is ignored. */

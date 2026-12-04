@@ -5,6 +5,10 @@ import {
   checkoutSessionId,
   formatCents,
   isStripeUrl,
+  offerPass,
+  PASS_PRICES,
+  passFor,
+  passTargetHref,
   parseCheckoutResult,
   parseOffers,
   parsePlan,
@@ -135,6 +139,8 @@ test("the checkout result says whether the payment is still settling", () => {
   assert.deepEqual(parseCheckoutResult({ pending: true, plan: null }), {
     pending: true,
     plan: null,
+    purchase: "plus",
+    targetId: null,
   });
   assert.equal(parseCheckoutResult({ pending: false, plan: FREE })?.plan?.plan, "free");
   assert.equal(parseCheckoutResult({}), null);
@@ -149,4 +155,52 @@ test("a restricted plan names the lists that stay editable, and the choice stops
   assert.deepEqual(toggleEditable(["a"], "b", 2), ["a", "b"]);
   assert.deepEqual(toggleEditable(["a", "b"], "c", 2), ["a", "b"]);
   assert.deepEqual(toggleEditable(["a", "b"], "a", 2), ["b"]);
+});
+
+test("passes are read from the plan, and offered only to free accounts once the plans are on", () => {
+  const plan = parsePlan({
+    ...FREE,
+    passes: [
+      { kind: "list", target_id: "l1", expires_at: "2027-12-04T00:00:00+00:00" },
+      { kind: "other", target_id: "x", expires_at: "2027-01-01" },
+    ],
+  });
+  assert.ok(plan);
+  assert.deepEqual(plan.passes, [
+    { kind: "list", targetId: "l1", expiresAt: "2027-12-04T00:00:00+00:00" },
+  ]);
+  assert.equal(passFor(plan, "list", "l1")?.expiresAt, "2027-12-04T00:00:00+00:00");
+  assert.equal(passFor(plan, "santa", "l1"), null);
+  assert.equal(offerPass(plan, "list", "l1"), false);
+  assert.equal(offerPass(plan, "list", "l2"), true);
+  assert.equal(offerPass(parsePlan({ ...FREE, enforced: false }), "list", "l2"), false);
+  assert.equal(offerPass(parsePlan({ ...FREE, plan: "plus" }), "list", "l2"), false);
+  assert.equal(PASS_PRICES.list.label, "R$ 31,90");
+  assert.equal(PASS_PRICES.santa.label, "R$ 16,90");
+});
+
+test("after a pass the return page leads back to what it freed", () => {
+  const list = parseCheckoutResult({
+    pending: false,
+    plan: FREE,
+    purchase: "pass_list",
+    target_id: "l1",
+  });
+  assert.ok(list);
+  assert.equal(passTargetHref(list), "/list/l1");
+  const santa = parseCheckoutResult({
+    pending: false,
+    plan: FREE,
+    purchase: "pass_santa",
+    target_id: "g1",
+  });
+  assert.ok(santa);
+  assert.equal(passTargetHref(santa), "/amigo-secreto/g1");
+  const plus = parseCheckoutResult({ pending: false, plan: FREE });
+  assert.ok(plus);
+  assert.equal(plus.purchase, "plus");
+  assert.equal(passTargetHref(plus), null);
+  const odd = parseCheckoutResult({ pending: false, purchase: "pass_list", target_id: "../x" });
+  assert.ok(odd);
+  assert.equal(passTargetHref(odd), null);
 });

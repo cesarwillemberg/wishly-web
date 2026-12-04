@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiError, syncCheckout } from "@/lib/client-api";
+import { passTargetHref } from "@/lib/plans";
 
 /** A Pix can take a while to settle: ask again every few seconds, for about a minute. */
 const POLL_MS = 3000;
@@ -56,6 +57,28 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
             configurações.
           </p>
           <LinksBack />
+        </>
+      ) : done && result.data && result.data.purchase !== "plus" ? (
+        <>
+          <h1 className="mt-3 flex items-center gap-2 font-display text-[32px] leading-[1.05] font-semibold">
+            <CircleCheck aria-hidden className="size-8 text-forest" />
+            Evento liberado
+          </h1>
+          <p className="mt-3 leading-[1.5] text-muted" role="status">
+            {result.data.purchase === "pass_santa"
+              ? "Obrigado! Este amigo secreto pode ter até 100 pessoas e não ocupa a sua vaga de grupo."
+              : "Obrigado! Esta lista saiu dos limites do plano grátis por 12 meses."}{" "}
+            O recibo chega no seu e-mail.
+          </p>
+          {passTargetHref(result.data) ? (
+            <Button asChild className="mt-6">
+              <Link href={passTargetHref(result.data) ?? "/"}>
+                {result.data.purchase === "pass_santa" ? "Voltar ao grupo" : "Voltar à lista"}
+              </Link>
+            </Button>
+          ) : (
+            <LinksBack />
+          )}
         </>
       ) : done ? (
         <>
