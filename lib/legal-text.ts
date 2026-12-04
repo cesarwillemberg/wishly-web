@@ -126,7 +126,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Enviar os e-mails necessários à conta (código de confirmação, recuperação e troca de senha, aviso de troca de e-mail): execução do contrato e segurança.",
         "Evitar fraudes, contas duplicadas e abuso (o CPF, por exemplo, impede mais de uma conta pela mesma pessoa; o IP limita tentativas): legítimo interesse (art. 7º, IX).",
         "Guardar o aceite dos Termos e da Política e cumprir obrigações legais: cumprimento de obrigação legal e exercício regular de direitos.",
-        "Medir o uso e o desempenho do site para melhorá-lo: legítimo interesse, e consentimento quando a lei ou a ferramenta exigir.",
+        "Medir o uso do site e a eficácia de anúncios com ferramentas de terceiros (estatísticas e marketing): consentimento (art. 7º, I), que você dá ou recusa no aviso de cookies e pode retirar quando quiser.",
       ],
       paragraphs: [
         "Não usamos a sua data de nascimento nem o seu gênero para outra finalidade além de confirmar a idade mínima e conhecer o perfil geral de quem usa o Wishly. Não vendemos dados pessoais.",
@@ -186,7 +186,17 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
     {
       title: "10. Cookies e armazenamento no navegador",
       paragraphs: [
-        "Usamos um cookie essencial para manter a sua sessão (30 dias com “Manter conectado”, ou até fechar o navegador sem ele). Guardamos no navegador, sem enviar a ninguém, o tema escolhido e o andamento do tour. Ferramentas de medição, quando ativas, só carregam depois que você interage com a página.",
+        "Cookies necessários não dependem de consentimento e ficam sempre ativos. Cookies de estatísticas e de marketing só são usados se você permitir no aviso que aparece na primeira visita. Recusar não impede o uso do Wishly.",
+        "Você pode mudar a escolha a qualquer momento em Configurações ou no link “Preferências de cookies” no fim desta página. Ao retirar uma permissão, apagamos os cookies dessas ferramentas e recarregamos a página. Pedimos a sua escolha de novo a cada 12 meses ou quando mudarmos as ferramentas.",
+        "Também guardamos no navegador, sem enviar a ninguém, o tema escolhido, o andamento do tour de boas-vindas e os dados de reservas anônimas de presentes.",
+        "A medição de acessos e de desempenho do site feita pela Vercel (Vercel Web Analytics e Speed Insights) não usa cookies. Antes do envio, removemos dos endereços das páginas os códigos de convite e de listas compartilhadas.",
+      ],
+      items: [
+        "Necessários, wishly_session: mantém você conectado. Dura 30 dias com “Manter conectado”, ou até fechar o navegador sem ele.",
+        "Necessários, wishly_pending: guarda o cadastro enquanto você confirma o e-mail. Dura 1 hora.",
+        "Necessários, wishly_consent: lembra a sua escolha sobre cookies. Dura 12 meses.",
+        "Estatísticas, Google Analytics 4 (_ga e _ga_*) e Microsoft Clarity (_clck e _clsk): mostram como o site é usado. Duram até 13 meses, conforme a ferramenta.",
+        "Marketing, Google Ads (_gcl_*) e Meta Pixel (_fbp): medem anúncios e a chegada de visitantes por eles. Duram até 3 meses, conforme a ferramenta.",
       ],
     },
     {

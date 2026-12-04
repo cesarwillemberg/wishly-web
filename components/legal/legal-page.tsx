@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ConsentPreferencesLink } from "@/components/consent/preferences-link";
 import { FormAlert } from "@/components/ui/form-alert";
 import { LEGAL_UPDATED, legalPlaceholders } from "@/lib/legal";
 import type { LegalSection } from "@/lib/legal-text";
@@ -77,6 +78,8 @@ export function LegalPage({
           >
             {other.label}
           </Link>
+          {" · "}
+          <ConsentPreferencesLink />
         </p>
       </main>
     </div>

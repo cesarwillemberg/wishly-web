@@ -96,6 +96,12 @@ export default defineConfig({
       command: `npm run build && npx next start --hostname 127.0.0.1 --port ${WEB_PORT}`,
       env: {
         API_BASE_URL: API_URL,
+        // Fake ids, so e2e/consent.spec.ts can see which tools the cookie notice lets through.
+        // Their scripts are answered by the test itself and never reach the real vendors.
+        NEXT_PUBLIC_GA4_ID: "G-E2ETEST01",
+        NEXT_PUBLIC_GOOGLE_ADS_ID: "AW-1234567890",
+        NEXT_PUBLIC_META_PIXEL_ID: "1234567890",
+        NEXT_PUBLIC_CLARITY_ID: "e2etest01",
         CEP_VIACEP_URL: `${CEP_URL}/ws`,
         CEP_BRASILAPI_URL: `${CEP_URL}/brasilapi`,
       },

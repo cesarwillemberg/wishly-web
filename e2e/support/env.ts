@@ -1,5 +1,12 @@
 import path from "node:path";
 
+import {
+  CONSENT_COOKIE,
+  CONSENT_MAX_AGE,
+  REJECT_OPTIONAL,
+  serializeConsent,
+} from "../../lib/consent.ts";
+
 /** Ports are different from the dev ones so the suite never talks to a running dev server. */
 export const API_PORT = Number(process.env.E2E_API_PORT ?? 47300);
 export const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3100);
@@ -25,13 +32,24 @@ export const OUTBOX_DIR = path.resolve("e2e/.tmp/outbox");
 export const CEP_PORT = Number(process.env.E2E_CEP_PORT ?? 3199);
 export const CEP_URL = `http://127.0.0.1:${CEP_PORT}`;
 
+/** A cookie notice choice made now: optional cookies refused, so no third-party tool ever loads. */
+export const CONSENT_DECIDED = {
+  name: CONSENT_COOKIE,
+  value: serializeConsent(REJECT_OPTIONAL, Date.now()),
+  domain: "127.0.0.1",
+  path: "/",
+  expires: Math.floor(Date.now() / 1000) + CONSENT_MAX_AGE,
+  httpOnly: false,
+  secure: false,
+  sameSite: "Lax" as const,
+};
 /**
  * Browser state every test starts from: the onboarding tours and checklist turned off, so their
- * overlay never covers what a test clicks. Contexts made with `browser.newContext()` do not get the
+ * overlay never covers what a test clicks, and the cookie notice already answered (everything optional\n * refused), so it never covers the page either. Only e2e/consent.spec.ts starts without that cookie. Contexts made with `browser.newContext()` do not get the
  * config's `use` options, so pass it there too. Only e2e/onboarding.spec.ts turns onboarding on.
  */
 export const ONBOARDING_OFF = {
-  cookies: [],
+  cookies: [CONSENT_DECIDED],
   origins: [
     { origin: WEB_URL, localStorage: [{ name: "wishly_onboarding_disabled", value: "1" }] },
   ],

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { addMember, api, ownerWithList, registerUser, type TestUser } from "./support/api";
-import { WEB_URL } from "./support/env";
+import { CONSENT_DECIDED, WEB_URL } from "./support/env";
 import { loginQuick, ready } from "./support/ui";
 
 // Every other spec starts with onboarding turned off (ONBOARDING_OFF in support/env.ts).
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: { cookies: [CONSENT_DECIDED], origins: [] } });
 
 const popover = (page: Page) => page.locator(".driver-popover");
 const title = (page: Page) => page.locator(".driver-popover-title");
@@ -161,7 +161,10 @@ test("the list tour follows the role and finishing it ticks the checklist", asyn
   // Someone who can only look gets the steps that apply to them.
   const viewer = await registerUser("tour-leitora");
   await addMember(owner, list.id, viewer, "viewer");
-  const context = await browser.newContext({ baseURL: WEB_URL });
+  const context = await browser.newContext({
+    baseURL: WEB_URL,
+    storageState: { cookies: [CONSENT_DECIDED], origins: [] },
+  });
   const viewerPage = await context.newPage();
   await seenTours(viewerPage, viewer, ["home"]);
   await loginQuick(viewerPage, viewer);
@@ -331,7 +334,10 @@ test("a person who only participates gets the members version from Ver tour", as
   const { owner, list } = await ownerWithList("tut-part");
   const guest = await registerUser("tut-convidada");
   await addMember(owner, list.id, guest, "editor");
-  const context = await browser.newContext({ baseURL: WEB_URL });
+  const context = await browser.newContext({
+    baseURL: WEB_URL,
+    storageState: { cookies: [CONSENT_DECIDED], origins: [] },
+  });
   const page = await context.newPage();
   await seenTours(page, guest, ["home", "list"]);
   await loginQuick(page, guest);

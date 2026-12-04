@@ -17,7 +17,21 @@ function match(value: string | undefined, pattern: RegExp): string | null {
   return pattern.test(trimmed) ? trimmed : null;
 }
 
-export function readAnalyticsIds(env: NodeJS.ProcessEnv = process.env): AnalyticsIds {
+/**
+ * Each variable is named in full so the bundler can replace it with its value at build time. The
+ * browser has no `process.env` object to read from: `readAnalyticsIds(process.env)` would find
+ * nothing there and no tool would ever load.
+ */
+const BUILD_ENV: Record<string, string | undefined> = {
+  NEXT_PUBLIC_GA4_ID: process.env.NEXT_PUBLIC_GA4_ID,
+  NEXT_PUBLIC_GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID,
+  NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
+  NEXT_PUBLIC_CLARITY_ID: process.env.NEXT_PUBLIC_CLARITY_ID,
+};
+
+export function readAnalyticsIds(
+  env: Record<string, string | undefined> = BUILD_ENV,
+): AnalyticsIds {
   return {
     ga4: match(env.NEXT_PUBLIC_GA4_ID, GA4_ID),
     ads: match(env.NEXT_PUBLIC_GOOGLE_ADS_ID, ADS_ID),
@@ -36,6 +50,11 @@ export function gtagSnippet(ids: AnalyticsIds): string | null {
   const configs = [ids.ga4, ids.ads].filter((id): id is string => Boolean(id));
   const lines = configs.map((id) => `gtag('config', '${id}');`).join("");
   return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());${lines}`;
+}
+
+/** Adds one more Google id to a gtag.js that is already running. */
+export function gtagConfigSnippet(id: string): string {
+  return `gtag('config', '${id}');`;
 }
 
 export function gtagSrc(ids: AnalyticsIds): string | null {

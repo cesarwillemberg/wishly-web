@@ -38,6 +38,10 @@ Defina estas variáveis em `.env.local` e em Settings → Environment Variables 
 
 Os quatro pixels ficam de fora do HTML inicial. O navegador só pede o JavaScript de cada um depois do primeiro `pointerdown`, `keydown`, `scroll` ou `touchstart`. Não há espera ociosa: sem interação, nenhum desses scripts entra na página. Um ID vazio ou fora do formato do fornecedor também não é injetado.
 
+## Cookies e consentimento
+
+Na primeira visita um aviso pede a escolha sobre cookies de **estatísticas** (GA4, Clarity) e de **marketing** (Google Ads, Meta Pixel). Os necessários (sessão, cadastro pendente e a própria escolha) ficam sempre ativos. A escolha vive no cookie `wishly_consent` (12 meses) e muda em Configurações ou no link “Preferências de cookies” das páginas legais. Sem escolha, nenhuma ferramenta de terceiros carrega. Regras em `lib/consent.ts`. Ao acrescentar uma ferramenta, defina a categoria, as origens na CSP (`lib/csp.ts`), a seção 10 de `lib/legal-text.ts` e aumente `CONSENT_VERSION`.
+
 ## Scripts
 
 ```bash

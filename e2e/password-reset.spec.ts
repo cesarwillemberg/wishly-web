@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { CONSENT_DECIDED } from "./support/env";
 import { PASSWORD, api, lastLink, mails, registerUser, unique } from "./support/api";
 import { ready } from "./support/ui";
 
@@ -78,6 +79,7 @@ test("the link sets a new password once, ends the old sessions and cannot be use
 
   // The same link, a second time.
   await page.context().clearCookies();
+  await page.context().addCookies([CONSENT_DECIDED]);
   await page.goto(link);
   await expect(page.getByRole("heading", { name: "Este link não vale mais" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pedir um novo link" })).toBeVisible();
