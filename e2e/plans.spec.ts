@@ -123,6 +123,90 @@ test("the settings show the plan and its usage once the plans are on", async ({ 
   await expect(section.getByRole("link", { name: "Conhecer o Wishly Plus" })).toBeVisible();
 });
 
+const PLUS_PLAN = {
+  plan: "plus",
+  enforced: true,
+  legacy: false,
+  plus_status: "active",
+  plus_until: "2027-01-10T00:00:00+00:00",
+  limits: {
+    own_lists: null,
+    shared_lists: null,
+    memberships: null,
+    santa_groups: null,
+    santa_people: 100,
+  },
+  usage: { own_lists: 1, shared_lists: 1, memberships: 0, santa_groups: 0 },
+};
+
+test("subscribing goes to Stripe and back, and waits for the payment", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-assinar");
+  await loginQuick(page, owner);
+  await page.route("**/api/bff/billing/offers", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        available: true,
+        offers: [
+          { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+          { kind: "plus_yearly", price_cents: 9190, currency: "brl", interval: "year" },
+        ],
+      }),
+    }),
+  );
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }),
+    });
+  });
+  // Stripe's page stands in as a redirect straight back, as after a payment.
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<script>location.replace(${JSON.stringify(`${new URL(page.url()).origin}/plano/obrigado?session_id=cs_test_e2e`)})</script>`,
+    }),
+  );
+  let syncs = 0;
+  await page.route("**/api/bff/billing/sync", (route) => {
+    syncs += 1;
+    // The first answer is a Pix still settling.
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(
+        syncs === 1 ? { pending: true, plan: null } : { pending: false, plan: PLUS_PLAN },
+      ),
+    });
+  });
+
+  await page.goto("/plano");
+  const yearly = page.getByRole("button", { name: "Assinar por ano · R$ 91,90" });
+  await ready(yearly);
+  await yearly.click();
+  await expect(page).toHaveURL(/\/plano\/obrigado\?session_id=cs_test_e2e$/);
+  await expect(page.getByText(/Um Pix pode levar alguns instantes/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wishly Plus ativo" })).toBeVisible();
+  expect(chosen).toEqual({ kind: "plus_yearly" });
+  expect(syncs).toBeGreaterThanOrEqual(2);
+});
+
+test("without Stripe switched on, the plans page cannot subscribe yet", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-sem-stripe");
+  await loginQuick(page, owner);
+  await page.goto("/plano");
+  await expect(page.getByText("A assinatura abre em breve.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Assinar por mês/ })).toBeDisabled();
+});
+
+test("a return address without a payment says so", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-sem-sessao");
+  await loginQuick(page, owner);
+  await page.goto("/plano/obrigado?session_id=x");
+  await expect(page.getByRole("heading", { name: "Pagamento não encontrado" })).toBeVisible();
+});
+
 test("a Plus account sees its plan in the settings and on the plans page", async ({ page }) => {
   const { owner } = await ownerWithList("plano-plus");
   setPlan(owner, 30);
@@ -133,5 +217,22 @@ test("a Plus account sees its plan in the settings and on the plans page", async
   await expect(section.getByText(/Ativo até/)).toBeVisible();
   await section.getByRole("link", { name: "Ver o seu plano" }).click();
   await expect(page.getByTestId("current-plan")).toHaveText(/Wishly Plus/);
-  await expect(page.getByRole("button", { name: "Assinar por mês" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Assinar por mês/ })).toHaveCount(0);
+
+  await page.route("**/api/bff/billing/portal", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://billing.stripe.com/p/session/e2e" }),
+    }),
+  );
+  await page.route("https://billing.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Portal</title><h1>Portal da Stripe</h1>",
+    }),
+  );
+  const manage = page.getByRole("button", { name: "Gerenciar assinatura" });
+  await ready(manage);
+  await manage.click();
+  await expect(page).toHaveURL("https://billing.stripe.com/p/session/e2e");
 });

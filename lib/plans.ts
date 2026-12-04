@@ -135,6 +135,69 @@ export function planLabel(plan: PlanName): string {
   return plan === "plus" ? "Wishly Plus" : "Plano grátis";
 }
 
+export type PlusKind = "plus_monthly" | "plus_yearly";
+
+export type Offer = { kind: PlusKind; priceCents: number; interval: string | null };
+
+/** What Stripe sells right now. `available` is false until payments are switched on. */
+export type Offers = { available: boolean; offers: Offer[] };
+
+export function parseOffers(value: unknown): Offers {
+  if (!value || typeof value !== "object") return { available: false, offers: [] };
+  const record = value as Record<string, unknown>;
+  const offers: Offer[] = [];
+  for (const entry of Array.isArray(record.offers) ? record.offers : []) {
+    if (!entry || typeof entry !== "object") continue;
+    const offer = entry as Record<string, unknown>;
+    if (offer.kind !== "plus_monthly" && offer.kind !== "plus_yearly") continue;
+    if (typeof offer.price_cents !== "number" || offer.price_cents <= 0) continue;
+    offers.push({
+      kind: offer.kind,
+      priceCents: offer.price_cents,
+      interval: text(offer.interval),
+    });
+  }
+  return { available: record.available === true && offers.length > 0, offers };
+}
+
+/** "R$ 11,90" from cents, with a plain space like the fixed labels. */
+export function formatCents(cents: number): string {
+  const reais = Math.floor(cents / 100);
+  const rest = String(cents % 100).padStart(2, "0");
+  const grouped = String(reais).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `R$ ${grouped},${rest}`;
+}
+
+/** The answer to "did the payment go through?" after coming back from Stripe. */
+export type CheckoutResult = { pending: boolean; plan: PlanInfo | null };
+
+export function parseCheckoutResult(value: unknown): CheckoutResult | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.pending !== "boolean") return null;
+  return { pending: record.pending, plan: parsePlan(record.plan) };
+}
+
+/** Stripe's Checkout session id, as it comes back in `?session_id=`. Anything else is ignored. */
+export function checkoutSessionId(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw && /^cs_[A-Za-z0-9_]{1,250}$/.test(raw) ? raw : null;
+}
+
+/** Only Stripe's own pages may receive the person. */
+export function isStripeUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "checkout.stripe.com" || url.hostname === "billing.stripe.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** What each plan includes, in the order the plans page lists it. */
 export const PLAN_FEATURES: { label: string; free: string; plus: string }[] = [
   { label: "Listas suas", free: "2", plus: "Sem limite" },

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { ManageSubscriptionButton } from "@/components/plans/manage-subscription";
 import { Section } from "@/components/settings/section";
 import { Button } from "@/components/ui/button";
 import { fetchPlan } from "@/lib/client-api";
@@ -53,11 +54,14 @@ export function PlanSection() {
           além dos limites do plano grátis.
         </p>
       ) : null}
-      <Button asChild variant={info.plan === "plus" ? "outline" : "default"} className="mt-4">
-        <Link href="/plano">
-          {info.plan === "plus" ? "Ver o seu plano" : "Conhecer o Wishly Plus"}
-        </Link>
-      </Button>
+      <div className="mt-4 flex flex-wrap items-start gap-2">
+        <Button asChild variant={info.plan === "plus" ? "outline" : "default"}>
+          <Link href="/plano">
+            {info.plan === "plus" ? "Ver o seu plano" : "Conhecer o Wishly Plus"}
+          </Link>
+        </Button>
+        {info.plusStatus ? <ManageSubscriptionButton /> : null}
+      </div>
     </Section>
   );
 }

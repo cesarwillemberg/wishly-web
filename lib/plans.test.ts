@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  checkoutSessionId,
+  formatCents,
+  isStripeUrl,
+  parseCheckoutResult,
+  parseOffers,
   parsePlan,
   planLabel,
   PLUS_PRICES,
@@ -80,4 +85,56 @@ test("the prices match the ones registered in Stripe", () => {
   assert.equal(PLUS_PRICES.monthly.label, "R$ 11,90");
   assert.equal(PLUS_PRICES.yearly.label, "R$ 91,90");
   assert.equal(yearlySavingsPercent(), 35);
+});
+
+test("offers keep only the known plans with a price", () => {
+  assert.deepEqual(parseOffers(null), { available: false, offers: [] });
+  const offers = parseOffers({
+    available: true,
+    offers: [
+      { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+      { kind: "gold", price_cents: 100 },
+      { kind: "plus_yearly", price_cents: 0 },
+    ],
+  });
+  assert.deepEqual(offers, {
+    available: true,
+    offers: [{ kind: "plus_monthly", priceCents: 1190, interval: "month" }],
+  });
+  assert.equal(parseOffers({ available: true, offers: [] }).available, false);
+});
+
+test("prices in cents read like the labels", () => {
+  assert.equal(formatCents(1190), "R$ 11,90");
+  assert.equal(formatCents(9190), "R$ 91,90");
+  assert.equal(formatCents(123456), "R$ 1.234,56");
+  assert.equal(formatCents(5), "R$ 0,05");
+});
+
+test("only a Stripe session id and Stripe pages are trusted", () => {
+  assert.equal(checkoutSessionId("cs_test_a1B2"), "cs_test_a1B2");
+  assert.equal(checkoutSessionId(["cs_live_x", "cs_other"]), "cs_live_x");
+  for (const bad of [undefined, "", "pi_123", "cs_<script>", "cs_" + "a".repeat(300)]) {
+    assert.equal(checkoutSessionId(bad), null);
+  }
+  assert.equal(isStripeUrl("https://checkout.stripe.com/c/pay/cs_1"), true);
+  assert.equal(isStripeUrl("https://billing.stripe.com/p/session/1"), true);
+  for (const bad of [
+    "http://checkout.stripe.com/c",
+    "https://checkout.stripe.com.evil.example/c",
+    "https://evil.example/?checkout.stripe.com",
+    "javascript:alert(1)",
+    42,
+  ]) {
+    assert.equal(isStripeUrl(bad), false);
+  }
+});
+
+test("the checkout result says whether the payment is still settling", () => {
+  assert.deepEqual(parseCheckoutResult({ pending: true, plan: null }), {
+    pending: true,
+    plan: null,
+  });
+  assert.equal(parseCheckoutResult({ pending: false, plan: FREE })?.plan?.plan, "free");
+  assert.equal(parseCheckoutResult({}), null);
 });

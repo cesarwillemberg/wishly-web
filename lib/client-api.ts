@@ -23,7 +23,16 @@ import {
   type NotificationScope,
   type NotificationsState,
 } from "./notifications";
-import { parsePlan, type PlanInfo } from "./plans";
+import {
+  isStripeUrl,
+  parseCheckoutResult,
+  parseOffers,
+  parsePlan,
+  type CheckoutResult,
+  type Offers,
+  type PlanInfo,
+  type PlusKind,
+} from "./plans";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
 import { fetchPublicInvitePreview } from "./public-client-api";
@@ -134,6 +143,36 @@ export function fetchPlan(): Promise<PlanInfo> {
     if (!plan) throw new ApiError("Resposta inesperada do servidor.", 502);
     return plan;
   });
+}
+
+export function fetchOffers(): Promise<Offers> {
+  return bff("billing/offers").then(parseOffers);
+}
+
+function stripeUrl(data: unknown): string {
+  const url = data && typeof data === "object" ? (data as { url?: unknown }).url : null;
+  if (!isStripeUrl(url)) throw new ApiError("Resposta inesperada do servidor.", 502);
+  return url;
+}
+
+/** Stripe's Checkout page for Wishly Plus. The caller sends the browser there. */
+export function startCheckout(kind: PlusKind): Promise<string> {
+  return bff("billing/checkout", { method: "POST", ...json({ kind }) }).then(stripeUrl);
+}
+
+/** Stripe's customer portal: cancel, change the card, see the receipts. */
+export function openBillingPortal(): Promise<string> {
+  return bff("billing/portal", { method: "POST" }).then(stripeUrl);
+}
+
+export function syncCheckout(sessionId: string): Promise<CheckoutResult> {
+  return bff("billing/sync", { method: "POST", ...json({ session_id: sessionId }) }).then(
+    (data) => {
+      const result = parseCheckoutResult(data);
+      if (!result) throw new ApiError("Resposta inesperada do servidor.", 502);
+      return result;
+    },
+  );
 }
 
 export function uploadAvatar(photo: Blob) {

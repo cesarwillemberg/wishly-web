@@ -116,3 +116,12 @@ test("allows reading the account's plan and nothing under it", () => {
   assert.equal(allowedBackendPath(["me", "email"]), null);
   assert.equal(allowedBackendPath(["me", "password"]), null);
 });
+
+test("allows the four billing routes, never the Stripe webhook", () => {
+  for (const tail of ["offers", "checkout", "portal", "sync"]) {
+    assert.equal(allowedBackendPath(["billing", tail]), `billing/${tail}`);
+  }
+  assert.equal(allowedBackendPath(["billing", "webhook"]), null);
+  assert.equal(allowedBackendPath(["billing"]), null);
+  assert.equal(allowedBackendPath(["billing", "checkout", "x"]), null);
+});
