@@ -37,6 +37,7 @@ import {
   type SantaMe,
 } from "@/lib/secret-santa";
 import { readToken, removeToken, takeTokenFromHash, writeToken } from "@/lib/secret-santa-token";
+import { MyWishes, ReceiverWishes } from "@/components/secret-santa/wishlist";
 import { cn } from "@/lib/utils";
 
 const noSubscription = () => () => {};
@@ -73,7 +74,7 @@ export function ParticipantShell({ children }: { children: ReactNode }) {
  * it shows the draw. The token comes from this browser's storage or from a personal link's fragment
  * (`#p=`), which is stored and then removed from the address bar.
  */
-export function ParticipantPage({ slug }: { slug: string }) {
+export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: boolean }) {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [justClaimed, setJustClaimed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,6 +116,7 @@ export function ParticipantPage({ slug }: { slug: string }) {
         <MyDraw
           slug={slug}
           token={token}
+          signedIn={signedIn}
           justClaimed={justClaimed}
           onReleased={() => forget("Seu nome foi liberado. Escolha de novo.")}
         />
@@ -356,11 +358,13 @@ function JoinDialog({
 function MyDraw({
   slug,
   token,
+  signedIn,
   justClaimed,
   onReleased,
 }: {
   slug: string;
   token: string;
+  signedIn: boolean;
   justClaimed: boolean;
   onReleased: () => void;
 }) {
@@ -418,7 +422,7 @@ function MyDraw({
         {me.group.status === "drawn" && me.receiver ? (
           <RevealCard
             key={me.group.drawVersion}
-            name={me.receiver.name}
+            receiver={me.receiver}
             onReveal={() => {
               if (me.viewed) return;
               markViewed(slug, token).then(update, () => undefined);
@@ -438,6 +442,7 @@ function MyDraw({
         )}
       </div>
 
+      <MyWishes slug={slug} token={token} me={me} signedIn={signedIn} onChange={update} />
       <PersonalLink slug={slug} token={token} highlight={justClaimed} />
       <Footer group={me.group} />
     </div>
@@ -445,7 +450,14 @@ function MyDraw({
 }
 
 /** "Você tirou": hidden until tapped, so nobody nearby sees it. */
-function RevealCard({ name, onReveal }: { name: string; onReveal: () => void }) {
+function RevealCard({
+  receiver,
+  onReveal,
+}: {
+  receiver: NonNullable<SantaMe["receiver"]>;
+  onReveal: () => void;
+}) {
+  const { name } = receiver;
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="santa-result" className="overflow-hidden rounded-2xl bg-cream p-5">
@@ -464,6 +476,7 @@ function RevealCard({ name, onReveal }: { name: string; onReveal: () => void }) 
             <LockKeyhole aria-hidden className="size-4" />
             Só você vê quem tirou.
           </p>
+          <ReceiverWishes name={name} wishes={receiver.wishes} list={receiver.list} />
         </div>
       ) : (
         <button
