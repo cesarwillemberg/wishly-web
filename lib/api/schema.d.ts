@@ -659,6 +659,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Click
+         * @description A click on an item's product link. Stores only the store's domain and where it came from.
+         */
+        post: operations["record_click_api_clicks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cron/check-prices": {
         parameters: {
             query?: never;
@@ -1566,6 +1586,13 @@ export interface components {
             /** Participant Id */
             participant_id: string;
         };
+        /** ClickBody */
+        ClickBody: {
+            /** Item Id */
+            item_id?: string | null;
+            /** Source */
+            source?: string | null;
+        };
         /** CodeBody */
         CodeBody: {
             /** Code */
@@ -1885,6 +1912,8 @@ export interface components {
             currency: string | null;
             /** Image */
             image: string | null;
+            /** Buy Url */
+            buy_url?: string | null;
         };
         /** LinkedList */
         LinkedList: {
@@ -2412,6 +2441,8 @@ export interface components {
             url: string | null;
             /** Price Cents */
             price_cents: number | null;
+            /** Buy Url */
+            buy_url?: string | null;
         };
         /**
          * WishBody
@@ -4038,6 +4069,37 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_click_api_clicks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClickBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

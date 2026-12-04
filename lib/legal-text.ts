@@ -46,6 +46,7 @@ export function termsSections(details: Details = LEGAL_DETAILS): LegalSection[] 
       title: "5. Lojas, preços e fotos",
       paragraphs: [
         "O Wishly lê as páginas de produto das lojas para mostrar foto e preço. Essas informações pertencem às lojas, podem estar desatualizadas ou incorretas e servem só de referência. Confira sempre o preço e a disponibilidade na loja. O Wishly não se responsabiliza por compras, entregas, trocas ou pagamentos feitos em lojas.",
+        "Alguns links para lojas levam um código de parceria (afiliado): se alguém comprar por eles, a loja pode pagar uma comissão ao Wishly. O preço para quem compra é o mesmo, e o link que você salvou não muda. Contamos quantas vezes cada loja é aberta pelos links, sem guardar quem clicou nem qual item.",
       ],
     },
     {

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
 import { PlainDialog } from "@/components/ui/plain-dialog";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { trackClick } from "@/lib/clicks";
 import { productHref } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
 import { PublicApiError } from "@/lib/public-client-api";
@@ -78,7 +79,8 @@ export function ReceiverWishes({
     ...wishes.map((wish): Row => ({
       id: wish.id,
       title: wish.title,
-      href: productHref(wish.url),
+      href: wish.buyUrl ?? productHref(wish.url),
+      item: false,
       price: wish.priceCents === null ? null : `cerca de ${formatCents(wish.priceCents)}`,
       cents: wish.priceCents,
       image: null,
@@ -86,7 +88,8 @@ export function ReceiverWishes({
     ...(list?.items ?? []).map((item): Row => ({
       id: item.id,
       title: item.name,
-      href: productHref(item.url),
+      href: item.buyUrl ?? productHref(item.url),
+      item: true,
       price: item.price === null ? null : formatMoney(item.price, item.currency),
       cents: linkedItemCents(item.price, item.currency),
       image: linkedImageSrc(item.image),
@@ -125,6 +128,7 @@ export function ReceiverWishes({
                   href={row.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={row.item ? () => trackClick(row.id, "santa") : undefined}
                   className="font-semibold break-words underline-offset-4 hover:underline"
                 >
                   {row.title}
@@ -157,6 +161,8 @@ type Row = {
   id: string;
   title: string;
   href: string | null;
+  /** A Wishly item (from a linked list), whose clicks are counted; wishes are not items. */
+  item: boolean;
   price: string | null;
   cents: number | null;
   image: string | null;

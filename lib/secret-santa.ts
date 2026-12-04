@@ -1,3 +1,4 @@
+import { buyHref } from "./domain.ts";
 import { formatMoney, parseUserPrice } from "./money.ts";
 
 /** Secret Santa ("amigo secreto"): types, response parsers and pure text/date rules. */
@@ -66,6 +67,8 @@ export type SantaWish = {
   id: string;
   title: string;
   url: string | null;
+  /** What a click opens: the link with the store's affiliate code, or `url`. */
+  buyUrl: string | null;
   priceCents: number | null;
 };
 
@@ -73,6 +76,7 @@ export type LinkedItem = {
   id: string;
   name: string;
   url: string | null;
+  buyUrl: string | null;
   price: number | null;
   currency: string | null;
   image: string | null;
@@ -244,7 +248,13 @@ function parseWish(value: unknown): SantaWish | null {
   const id = str(raw?.id);
   const title = str(raw?.title);
   if (!raw || !id || title === null) return null;
-  return { id, title, url: str(raw.url), priceCents: num(raw.price_cents) };
+  return {
+    id,
+    title,
+    url: str(raw.url),
+    buyUrl: buyHref(raw.buy_url, raw.url),
+    priceCents: num(raw.price_cents),
+  };
 }
 
 export function parseWishes(value: unknown): SantaWish[] {
@@ -260,6 +270,7 @@ function parseLinkedItem(value: unknown): LinkedItem | null {
     id,
     name,
     url: str(raw.url),
+    buyUrl: buyHref(raw.buy_url, raw.url),
     price: num(raw.price),
     currency: str(raw.currency),
     image: str(raw.image),

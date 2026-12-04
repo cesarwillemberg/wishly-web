@@ -32,6 +32,7 @@ function methodAllowed(path: string, method: string): boolean {
       /^share\/[A-Za-z0-9_-]+\/items\/[A-Za-z0-9_-]+\/image$/.test(path)
     );
   }
+  if (method === "POST" && path === "clicks") return true;
   if (method === "POST" || method === "DELETE") {
     return /^share\/[A-Za-z0-9_-]+\/items\/[A-Za-z0-9_-]+\/reservation$/.test(path);
   }

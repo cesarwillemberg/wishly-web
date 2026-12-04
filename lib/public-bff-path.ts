@@ -8,6 +8,8 @@ export function allowedPublicBackendPath(segments: string[]): string | null {
   if (segments.length === 2 && segments[0] === "share" && TOKEN.test(segments[1] ?? "")) {
     return segments.join("/");
   }
+  // Counting a click on a product link (POST only, see the route's method rules).
+  if (segments.length === 1 && segments[0] === "clicks") return "clicks";
   if (
     segments.length === 3 &&
     segments[0] === "invites" &&
