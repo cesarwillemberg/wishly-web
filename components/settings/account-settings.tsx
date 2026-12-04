@@ -7,6 +7,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useSessionUser } from "@/components/app-shell";
 import { useLingering } from "@/components/motion/use-presence";
 import { Avatar } from "@/components/avatar";
+import { openConsentPreferences } from "@/components/consent/consent-store";
 import { Button } from "@/components/ui/button";
 import { DialogSkeleton } from "@/components/ui/dialog-skeleton";
 import { PasswordStrength } from "@/components/auth/password-strength";
@@ -64,6 +65,7 @@ export function AccountSettings() {
       <AddressSection />
       <PasswordSection email={user.email} />
       <AlertsSection initial={user.emailPriceAlerts} />
+      <CookiesSection />
     </>
   );
 }
@@ -333,6 +335,19 @@ function AlertsSection({ initial }: { initial: boolean }) {
       </div>
       <p className="mt-2 text-sm text-muted">Os avisos dentro do site continuam ligados.</p>
       <StatusLine status={status} />
+    </Section>
+  );
+}
+
+function CookiesSection() {
+  return (
+    <Section
+      title="Cookies"
+      description="Escolha se o Wishly pode usar cookies de estatísticas e de marketing. Os cookies necessários ficam sempre ativos."
+    >
+      <Button type="button" variant="outline" className="mt-3" onClick={openConsentPreferences}>
+        Preferências de cookies
+      </Button>
     </Section>
   );
 }

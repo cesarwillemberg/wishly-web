@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { hasAnalytics, readAnalyticsIds } from "./analytics.ts";
+import {
+  gtagConfigSnippet,
+  gtagSnippet,
+  gtagSrc,
+  hasAnalytics,
+  readAnalyticsIds,
+} from "./analytics.ts";
 import { jsonLdScript, organizationJsonLd, siteUrl, websiteJsonLd } from "./seo.ts";
 import { parseSharePreview, shareDescription, shareTokenOk } from "./share-preview.ts";
 
@@ -73,6 +79,17 @@ test("the pixel loader waits for the first interaction and has no idle fallback"
     assert.equal(events.includes(`"${event}"`), true);
   }
   assert.equal(loader.includes("INTERACTION_EVENTS"), true);
+  // Nothing loads without the person's choice in the cookie banner.
+  assert.equal(loader.includes("useConsent"), true);
+  assert.equal(loader.includes("allowedIds"), true);
+});
+
+test("a Google id added after the first load is configured once, not loaded again", () => {
+  assert.equal(gtagConfigSnippet("AW-123"), "gtag('config', 'AW-123');");
+  const first = gtagSnippet({ ga4: "G-ABC123", ads: null, meta: null, clarity: null });
+  assert.ok(first?.includes("gtag('config', 'G-ABC123');"));
+  assert.equal(first?.includes("AW-123"), false);
+  assert.equal(gtagSrc({ ga4: null, ads: null, meta: null, clarity: null }), null);
 });
 
 test("a public share preview uses the list name and the item count", () => {

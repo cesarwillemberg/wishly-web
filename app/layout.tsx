@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Outfit } from "next/font/google";
 
+import { ConsentManager } from "@/components/consent/consent-manager";
 import { DeferredAnalytics } from "@/components/deferred-analytics";
 import { HashRedirect } from "@/components/hash-redirect";
 import { QueryProvider } from "@/components/query-provider";
@@ -86,6 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <DeferredAnalytics />
             <ServiceWorkerManager />
             {children}
+            <ConsentManager />
           </QueryProvider>
         </ThemeProvider>
         <VercelInsights />

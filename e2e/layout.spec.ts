@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { CONSENT_DECIDED } from "./support/env";
 import { addMember, api, ownerWithList, registerUser, seedItems, shareList } from "./support/api";
 import { fitsHorizontally, loginQuick, noHorizontalOverflow, ready, settled } from "./support/ui";
 
@@ -36,6 +37,7 @@ for (const theme of THEMES) {
       }
 
       await page.context().clearCookies();
+      await page.context().addCookies([CONSENT_DECIDED]);
       await page.goto("/entrar");
       await expect(page.locator("html")).toHaveClass(theme.dark ? /dark/ : /^((?!dark).)*$/);
       await noHorizontalOverflow(page);

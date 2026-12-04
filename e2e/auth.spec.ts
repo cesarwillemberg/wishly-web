@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PASSWORD, registerUser } from "./support/api";
-import { WEB_URL } from "./support/env";
+import { CONSENT_DECIDED, WEB_URL } from "./support/env";
 import { loginThroughForm, ready } from "./support/ui";
 
 test("signing in, signing out and signing back in works", async ({ page }) => {
@@ -71,6 +71,7 @@ test("without 'Manter conectado' the session ends with the browser, with it last
   expect((await session())?.expires).toBe(-1); // a session cookie
 
   await page.context().clearCookies();
+  await page.context().addCookies([CONSENT_DECIDED]);
   await page.goto("/entrar");
   await ready(page.getByLabel("E-mail"));
   await page.getByLabel("E-mail").fill(user.email);

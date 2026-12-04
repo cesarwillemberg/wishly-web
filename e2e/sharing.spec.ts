@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { API_URL, WEB_URL } from "./support/env";
+import { API_URL, ONBOARDING_OFF, WEB_URL } from "./support/env";
 import { api, listItems, ownerWithList, seedItems, shareList } from "./support/api";
 
 const CLAIMS_KEY = "wishly_reservation_claims_v1";
@@ -30,7 +30,7 @@ test("anyone with the link sees the list, reserves a gift and can undo it in the
   await expect(coffee.getByText("Você reservou")).toBeVisible();
 
   // Another visitor only learns that it is taken, never by whom.
-  const other = await browser.newContext({ baseURL: WEB_URL });
+  const other = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
   const otherPage = await other.newPage();
   await otherPage.goto(`/l/${share.short_code}`);
   const taken = otherPage.locator("article").filter({ hasText: "Cafeteira Nespresso" });
