@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Gift, LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -37,6 +38,7 @@ import {
   type SantaMe,
 } from "@/lib/secret-santa";
 import { readToken, removeToken, takeTokenFromHash, writeToken } from "@/lib/secret-santa-token";
+import { ParticipantEmail } from "@/components/secret-santa/participant-email";
 import { MyWishes, ReceiverWishes } from "@/components/secret-santa/wishlist";
 import { cn } from "@/lib/utils";
 
@@ -155,6 +157,18 @@ function Footer({ group }: { group: PublicGroup }) {
   return (
     <footer className="mt-10 border-t border-line pt-5 text-sm text-muted">
       <p>{deleteNotice(group.deleteAfter, Boolean(group.eventAt))}</p>
+      <p className="mt-3">
+        <Link
+          href={`/cadastro?next=${encodeURIComponent("/amigo-secreto/novo")}`}
+          className="inline-flex min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Crie o seu amigo secreto
+        </Link>
+        {" · "}
+        <Link href="/privacidade" className="underline-offset-4 hover:underline">
+          Privacidade
+        </Link>
+      </p>
     </footer>
   );
 }
@@ -444,6 +458,7 @@ function MyDraw({
 
       <MyWishes slug={slug} token={token} me={me} signedIn={signedIn} onChange={update} />
       <PersonalLink slug={slug} token={token} highlight={justClaimed} />
+      <ParticipantEmail slug={slug} token={token} me={me} onChange={update} />
       <Footer group={me.group} />
     </div>
   );
