@@ -112,6 +112,7 @@ test("the tied account reaches its own part through the signed-in BFF, never the
 
 test("allows reading the account's plan and nothing under it", () => {
   assert.equal(allowedBackendPath(["me", "plan"]), "me/plan");
+  assert.equal(allowedBackendPath(["me", "plan", "editable-lists"]), "me/plan/editable-lists");
   assert.equal(allowedBackendPath(["me", "plan", "anything"]), null);
   assert.equal(allowedBackendPath(["me", "email"]), null);
   assert.equal(allowedBackendPath(["me", "password"]), null);

@@ -666,6 +666,63 @@
         }
       }
     },
+    "/api/me/plan/editable-lists": {
+      "put": {
+        "summary": "Put Editable Lists",
+        "description": "Which own lists stay editable on the free plan. Only own lists, at most the free limit.",
+        "operationId": "put_editable_lists_api_me_plan_editable_lists_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditableListsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/plan": {
       "get": {
         "summary": "Get Plan",
@@ -6299,6 +6356,20 @@
         "title": "DrawBody",
         "description": "`expected_version` is the `draw_version` the organizer saw, so two clicks draw only once."
       },
+      "EditableListsBody": {
+        "properties": {
+          "list_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "List Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "EditableListsBody"
+      },
       "EmailBody": {
         "properties": {
           "email": {
@@ -7786,6 +7857,19 @@
           },
           "usage": {
             "$ref": "#/components/schemas/PlanUsage"
+          },
+          "restricted": {
+            "type": "boolean",
+            "title": "Restricted",
+            "default": false
+          },
+          "editable_lists": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Editable Lists",
+            "default": []
           }
         },
         "type": "object",

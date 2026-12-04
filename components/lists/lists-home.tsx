@@ -258,11 +258,13 @@ function ListCard({
       </Link>
       <div className="mt-4 flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-accent">
-          {list.shareToken && !list.collaborative
-            ? "Link público"
-            : list.role !== "owner"
-              ? roleLabel(list.role)
-              : ""}
+          {!list.writable
+            ? "Só leitura"
+            : list.shareToken && !list.collaborative
+              ? "Link público"
+              : list.role !== "owner"
+                ? roleLabel(list.role)
+                : ""}
         </span>
         {list.role === "owner" ? (
           <Menu>

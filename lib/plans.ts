@@ -30,6 +30,10 @@ export type PlanInfo = {
   plusUntil: string | null;
   limits: PlanLimits;
   usage: PlanUsage;
+  /** Plus ran out: lists past the free limits are read-only. */
+  restricted: boolean;
+  /** The own lists that stay editable while restricted. */
+  editableLists: string[];
 };
 
 /** Prices charged in Stripe (BRL). The site only shows them; Stripe decides what is charged. */
@@ -87,7 +91,18 @@ export function parsePlan(value: unknown): PlanInfo | null {
       memberships: count(usage.memberships),
       santaGroups: count(usage.santa_groups),
     },
+    restricted: record.restricted === true,
+    editableLists: Array.isArray(record.editable_lists)
+      ? record.editable_lists.filter((id): id is string => typeof id === "string")
+      : [],
   };
+}
+
+/** The editable-lists choice after a click: toggles `id`, never past `max` lists. */
+export function toggleEditable(chosen: readonly string[], id: string, max: number): string[] {
+  if (chosen.includes(id)) return chosen.filter((entry) => entry !== id);
+  if (chosen.length >= max) return [...chosen];
+  return [...chosen, id];
 }
 
 export type UsageRow = {

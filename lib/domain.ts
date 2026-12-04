@@ -48,6 +48,8 @@ export type WishList = {
   budgetCurrency: string | null;
   reservationsEnabled: boolean;
   showReservations: boolean;
+  /** False when the list is read-only on the free plan (Plus ran out). */
+  writable: boolean;
 };
 
 export type EmailInvite = {
@@ -229,6 +231,8 @@ export function parseList(value: unknown): WishList | null {
     budgetCurrency: asString(record.budget_currency),
     reservationsEnabled: record.reservations_enabled !== false,
     showReservations: record.show_reservations === true,
+    // An API from before the plans sends nothing here: the list can be changed.
+    writable: record.writable !== false,
   };
 }
 

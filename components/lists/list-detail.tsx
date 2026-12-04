@@ -28,6 +28,7 @@ import {
 } from "@/components/lists/lazy-dialogs";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { useOnboarding, usePageTour } from "@/components/onboarding/onboarding-provider";
+import { PlanLimitNotice } from "@/components/plans/plan-limit";
 import { ListSidebar } from "@/components/lists/sidebar";
 import { MobileSidebar } from "@/components/lists/mobile-sidebar";
 import { exitCard, restoreCard } from "@/components/motion/card-motion";
@@ -128,7 +129,9 @@ export function ListDetail({ listId }: { listId: string }) {
   // Until one of the two answers, the role is unknown: placeholders hold the places of the buttons
   // that depend on it, so they do not pop in later.
   const roleUnknown = !list && (snapshot.isPending || lists.isPending);
-  const canEdit = canEditRole(list?.role ?? "viewer");
+  // Plus ran out and this list is past the free limits: everyone sees it, nobody changes it.
+  const readOnly = list ? !list.writable : false;
+  const canEdit = canEditRole(list?.role ?? "viewer") && !readOnly;
   // Start downloading drag and drop while the items load; viewers never need it.
   useEffect(() => {
     if (canEdit) preloadSortableGrid();
@@ -435,7 +438,7 @@ export function ListDetail({ listId }: { listId: string }) {
               </Button>
               {roleUnknown ? (
                 <Skeleton className="loading-in h-10 w-10 sm:w-28" />
-              ) : list && isOwnerRole(list.role) ? (
+              ) : list && isOwnerRole(list.role) && !readOnly ? (
                 <Button
                   type="button"
                   size="sm"
@@ -459,6 +462,22 @@ export function ListDetail({ listId }: { listId: string }) {
           </div>
         </header>
         <main className={`${pageFrame} flex-1 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}>
+          {readOnly ? (
+            <PlanLimitNotice
+              live="status"
+              className="mb-4"
+              message={
+                list?.role === "owner"
+                  ? "Esta lista está só para leitura no plano grátis. Escolha nas configurações quais listas continuam editáveis, exclua outra lista ou conheça o Wishly Plus."
+                  : "Esta lista está só para leitura no plano grátis. Saia de outra lista de outra pessoa ou conheça o Wishly Plus."
+              }
+              extra={
+                list?.role === "owner"
+                  ? { href: "/configuracoes#plano", label: "Escolher listas" }
+                  : null
+              }
+            />
+          ) : null}
           {snapshot.isPending ? (
             <div aria-hidden className="loading-in">
               <Skeleton className="h-5 w-24 rounded" />

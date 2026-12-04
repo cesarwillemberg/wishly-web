@@ -19,6 +19,7 @@ import {
   openSignup,
 } from "./support/signup";
 import { ready } from "./support/ui";
+import { TERMS_VERSION } from "../lib/legal.ts";
 
 test("signing up in three steps, confirming the e-mail and landing on the lists", async ({
   page,
@@ -236,7 +237,7 @@ test("the legal pages are public and linked from the sign-up", async ({ page, co
   ]);
   await expect(terms).toHaveURL(/\/termos$/);
   await expect(terms.getByRole("heading", { name: "Termos de Uso", level: 1 })).toBeVisible();
-  await expect(terms.getByText(/Versão 2026-12-03/)).toBeVisible();
+  await expect(terms.getByText(`Versão ${TERMS_VERSION}`, { exact: false })).toBeVisible();
   // Unfinished texts say so on the page, and cannot reach production (lib/legal.ts).
   await expect(terms.getByText(/Rascunho para revisão/)).toBeVisible();
   await terms.close();

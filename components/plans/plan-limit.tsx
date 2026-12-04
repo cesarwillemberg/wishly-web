@@ -5,16 +5,31 @@ import { ApiError } from "@/lib/client-api";
 import { PLAN_LIMIT_STATUS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
+const LINK =
+  "inline-block font-bold text-accent underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none";
+
 /** Whether the API refused because the free plan is full (402), not because something is wrong. */
 export function isPlanLimit(reason: unknown): boolean {
   return reason instanceof ApiError && reason.status === PLAN_LIMIT_STATUS;
 }
 
 /** A refused action that Wishly Plus allows: the API's message and a way to the plans page. */
-export function PlanLimitNotice({ message, className }: { message: string; className?: string }) {
+export function PlanLimitNotice({
+  message,
+  className,
+  live = "alert",
+  extra = null,
+}: {
+  message: string;
+  className?: string;
+  /** `status` for a notice that is there when the page opens, not the answer to an action. */
+  live?: "alert" | "status";
+  /** A second link, before the one to the plans page. */
+  extra?: { href: string; label: string } | null;
+}) {
   return (
     <div
-      role="alert"
+      role={live}
       data-plan-limit=""
       className={cn(
         "page-in flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/8 px-4 py-3 text-[15px] leading-[1.45] text-ink",
@@ -24,12 +39,16 @@ export function PlanLimitNotice({ message, className }: { message: string; class
       <Sparkles aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
       <div className="min-w-0">
         <p>{message}</p>
-        <Link
-          href="/plano"
-          className="mt-1 inline-block font-bold text-accent underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-        >
-          Ver o Wishly Plus
-        </Link>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          {extra ? (
+            <Link href={extra.href} className={LINK}>
+              {extra.label}
+            </Link>
+          ) : null}
+          <Link href="/plano" className={LINK}>
+            Ver o Wishly Plus
+          </Link>
+        </div>
       </div>
     </div>
   );

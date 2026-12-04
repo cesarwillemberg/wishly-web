@@ -1,6 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 import {
+  api,
+  createList,
   createSantaGroup,
   ownerWithList,
   registerUser,
@@ -235,4 +237,92 @@ test("a Plus account sees its plan in the settings and on the plans page", async
   await ready(manage);
   await manage.click();
   await expect(page).toHaveURL("https://billing.stripe.com/p/session/e2e");
+});
+
+test("a read-only list explains itself and hides the editing buttons", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-leitura");
+  await loginQuick(page, owner);
+  // The real API has the plans off; the answers are marked read-only in the browser. The list is
+  // opened from the home page so its data comes through the browser, not the server prefetch.
+  const readOnly = async (route: Route, pick: (data: Record<string, unknown>) => void) => {
+    try {
+      const response = await route.fetch();
+      const data = (await response.json()) as Record<string, unknown>;
+      pick(data);
+      await route.fulfill({ response, json: data });
+    } catch {
+      // The page moved on while this answer was on its way: nobody reads it any more.
+    }
+  };
+  await page.route("**/api/bff/lists", (route) =>
+    readOnly(route, (data) => {
+      for (const entry of data.lists as { id: string; writable: boolean }[]) {
+        if (entry.id === list.id) entry.writable = false;
+      }
+    }),
+  );
+  await page.route(`**/api/bff/lists/${list.id}/items`, (route) =>
+    readOnly(route, (data) => {
+      (data.list as { writable: boolean }).writable = false;
+    }),
+  );
+  // A page load starts the lists on the server; moving inside the app asks from the browser.
+  await page.goto("/configuracoes");
+  await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+  await page.getByRole("link", { name: "Wishly" }).first().click();
+  await expect(page.getByText("Só leitura")).toBeVisible();
+  const link = page.getByRole("link", { name: /Casa nova/ });
+  await ready(link);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/list/${list.id}$`));
+  await expect(page.getByText(/Esta lista está só para leitura no plano grátis/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Novo item" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ajustes da lista" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Escolher listas" })).toBeVisible();
+});
+
+test("after Plus, the settings let the owner pick the lists that stay editable", async ({
+  page,
+}) => {
+  const { owner, list } = await ownerWithList("plano-escolha");
+  const third = await createList(owner, "Aniversário");
+  const { data } = await api<{ lists: { id: string; name: string }[] }>(
+    owner.token,
+    "GET",
+    "/api/lists",
+  );
+  const first = data.lists.find((entry) => entry.name === "Minha lista")!;
+  await loginQuick(page, owner);
+  const restricted = {
+    plan: "free",
+    enforced: true,
+    legacy: false,
+    plus_status: "canceled",
+    plus_until: null,
+    limits: { own_lists: 2, shared_lists: 1, memberships: 1, santa_groups: 1, santa_people: 8 },
+    usage: { own_lists: 3, shared_lists: 1, memberships: 0, santa_groups: 0 },
+    restricted: true,
+    editable_lists: [first.id, list.id],
+  };
+  let saved: unknown = null;
+  await page.route("**/api/bff/me/plan", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(restricted) }),
+  );
+  await page.route("**/api/bff/me/plan/editable-lists", async (route) => {
+    saved = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ ...restricted, editable_lists: [first.id, third.id] }),
+    });
+  });
+  await page.goto("/configuracoes");
+  const chooser = page.getByRole("group", { name: "Listas que continuam editáveis" });
+  await expect(chooser.getByLabel("Minha lista")).toBeChecked();
+  await expect(chooser.getByLabel("Casa nova")).toBeChecked();
+  await expect(chooser.getByLabel("Aniversário")).toBeDisabled();
+  await chooser.getByLabel("Casa nova").uncheck();
+  await chooser.getByLabel("Aniversário").check();
+  await chooser.getByRole("button", { name: "Salvar escolha" }).click();
+  await expect(chooser.getByText("Listas editáveis salvas.")).toBeVisible();
+  expect(saved).toEqual({ list_ids: [first.id, third.id] });
 });

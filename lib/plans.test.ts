@@ -11,6 +11,7 @@ import {
   planLabel,
   PLUS_PRICES,
   showPlanSection,
+  toggleEditable,
   usageRows,
   yearlySavingsPercent,
 } from "./plans.ts";
@@ -137,4 +138,15 @@ test("the checkout result says whether the payment is still settling", () => {
   });
   assert.equal(parseCheckoutResult({ pending: false, plan: FREE })?.plan?.plan, "free");
   assert.equal(parseCheckoutResult({}), null);
+});
+
+test("a restricted plan names the lists that stay editable, and the choice stops at the limit", () => {
+  const plan = parsePlan({ ...FREE, restricted: true, editable_lists: ["a", "b", 3] });
+  assert.ok(plan);
+  assert.equal(plan.restricted, true);
+  assert.deepEqual(plan.editableLists, ["a", "b"]);
+  assert.equal(parsePlan(FREE)?.restricted, false);
+  assert.deepEqual(toggleEditable(["a"], "b", 2), ["a", "b"]);
+  assert.deepEqual(toggleEditable(["a", "b"], "c", 2), ["a", "b"]);
+  assert.deepEqual(toggleEditable(["a", "b"], "a", 2), ["b"]);
 });

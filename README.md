@@ -134,6 +134,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/c/{code}`                                                    | público                                     | `#/c/{code}`                 |
 | `/amigo-secreto`, `/amigo-secreto/novo`, `/amigo-secreto/{id}` | conta                                       | —                            |
 | `/g/{slug}` (`#p=` com o link pessoal)                         | público, sem conta                          | —                            |
+| `/plano`, `/plano/obrigado?session_id=`                        | conta                                       | —                            |
 
 O hash não chega ao servidor. Um script no layout troca `#/…` pelo caminho antes da página assentar. Links `/s/` e `/c/` do Render que ainda mandam para `#/l/` e `#/c/` caem na rota certa.
 
@@ -160,3 +161,12 @@ O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`),
 - Organizador participando: "Eu também participo" no assistente (marcado por padrão, `organizer_index`), ou "Esse sou eu" / "Não sou eu" e "Incluir meu nome" no painel (`PUT secret-santa/groups/{id}/me`). A pessoa ligada à conta abre `/g/{slug}` logada, sem escolher o nome nem link: a página chama `fetchAccountMe` pelo BFF autenticado (`me`, `me/viewed`, `me/wishes`, `me/list`; nunca `me/email`) quando não há token no `#p=` nem no navegador. Um token sempre ganha da conta. Ali não aparecem o link pessoal nem o e-mail.
 - Faixa de valor: só avisa. O formulário do desejo mostra "Fora do valor combinado (…). Dá para salvar mesmo assim." e os itens fora da faixa (desejos e itens em reais da lista ligada) ganham a marca "Fora do valor combinado" para o participante e para quem o tirou (`budgetStatus`, `linkedItemCents` em `lib/secret-santa.ts`). A marca é calculada na tela, então mudar a faixa vale na hora.
 - A data de exclusão aparece na revisão do assistente, no painel, no rodapé de `/g/{slug}` e nos e-mails. O e2e é `e2e/secret-santa.spec.ts`; a API precisa estar num branch com a migração 016.
+
+### Planos e Wishly Plus
+
+- Os limites e a cobrança são da API (README do `wishly-core-api`, "Plans and Wishly Plus"). Nada é limitado até `WISHLY_PLANS_START` no Render.
+- Um limite volta como `402` com a mensagem da API. `PlanLimitNotice` (`components/plans/plan-limit.tsx`) mostra a mensagem com o link para `/plano` no diálogo e na barra lateral de nova lista, na página de acesso, no aceite de convite e no amigo secreto. Regras puras em `lib/plans.ts`.
+- `/configuracoes` ganha a seção "Plano" (`id="plano"`, uso e limites) só quando os planos valem ou a conta tem Plus. Depois do Plus, ela deixa escolher as listas que continuam editáveis (`PUT me/plan/editable-lists`). Uma lista só leitura (`writable: false`) mostra o aviso e esconde "Novo item", "Categorias" e "Ajustes".
+- Assinar: `/plano` pede `billing/checkout` e manda o navegador para a página da Stripe (`isStripeUrl` aceita só `checkout.stripe.com` e `billing.stripe.com`); nenhum script da Stripe entra no site, então a CSP não muda. A volta é `/plano/obrigado`, que chama `billing/sync` a cada 3 segundos por até um minuto (um Pix demora). "Gerenciar assinatura" abre o portal da Stripe.
+- Sem `STRIPE_SECRET_KEY` na API, `billing/offers` responde `available: false` e os botões ficam desligados ("A assinatura abre em breve.").
+- O e2e é `e2e/plans.spec.ts`: a API de teste roda sem os planos ligados, então os 402, a Stripe e o plano são respondidos no navegador com `page.route`; `setPlan` no `e2e/support/api.ts` põe uma conta no Plus pelo banco.

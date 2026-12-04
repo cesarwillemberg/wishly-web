@@ -213,6 +213,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/plan/editable-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Editable Lists
+         * @description Which own lists stay editable on the free plan. Only own lists, at most the free limit.
+         */
+        put: operations["put_editable_lists_api_me_plan_editable_lists_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/plan": {
         parameters: {
             query?: never;
@@ -1600,6 +1620,14 @@ export interface components {
              */
             redo: boolean;
         };
+        /** EditableListsBody */
+        EditableListsBody: {
+            /**
+             * List Ids
+             * @default []
+             */
+            list_ids: string[];
+        };
         /** EmailBody */
         EmailBody: {
             /** Email */
@@ -2067,6 +2095,16 @@ export interface components {
             plus_until: string | null;
             limits: components["schemas"]["PlanLimits"];
             usage: components["schemas"]["PlanUsage"];
+            /**
+             * Restricted
+             * @default false
+             */
+            restricted: boolean;
+            /**
+             * Editable Lists
+             * @default []
+             */
+            editable_lists: string[];
         };
         /** PlanUsage */
         PlanUsage: {
@@ -2830,6 +2868,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_editable_lists_api_me_plan_editable_lists_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditableListsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
                 };
             };
             /** @description Validation Error */

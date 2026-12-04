@@ -145,6 +145,17 @@ export function fetchPlan(): Promise<PlanInfo> {
   });
 }
 
+/** Which own lists stay editable on the free plan once Plus ran out. */
+export function saveEditableLists(listIds: string[]): Promise<PlanInfo> {
+  return bff("me/plan/editable-lists", { method: "PUT", ...json({ list_ids: listIds }) }).then(
+    (data) => {
+      const plan = parsePlan(data);
+      if (!plan) throw new ApiError("Resposta inesperada do servidor.", 502);
+      return plan;
+    },
+  );
+}
+
 export function fetchOffers(): Promise<Offers> {
   return bff("billing/offers").then(parseOffers);
 }
