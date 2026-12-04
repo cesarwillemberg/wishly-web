@@ -7,7 +7,10 @@ import type { ListRole, WishList } from "./domain.ts";
 
 export type OnboardingStorage = Pick<Storage, "getItem" | "setItem">;
 
-export type TourPage = "home" | "list";
+export type TourPage = "home" | "list" | "access";
+
+/** The step-by-step tutorials the checklist starts. */
+export type TutorialId = "add-item" | "categories" | "share";
 
 export type OnboardingState = {
   /** Tours that already started once; they never start on their own again. */
@@ -39,7 +42,7 @@ export function onboardingKey(userId: string): string {
 }
 
 function isTourPage(value: unknown): value is TourPage {
-  return value === "home" || value === "list";
+  return value === "home" || value === "list" || value === "access";
 }
 
 /** Reads a stored value; anything malformed or unreadable gives the empty state. */
@@ -122,7 +125,7 @@ export type ChecklistId = "create-list" | "add-item" | "categories" | "share" | 
 /** What a pending item does when pressed. */
 export type ChecklistAction =
   | { kind: "create-list" }
-  | { kind: "link"; href: string }
+  | { kind: "tutorial"; id: TutorialId; href: string }
   | { kind: "tour" }
   | { kind: "none"; hint: string };
 
@@ -159,9 +162,10 @@ export function checklistItems(
   const editable = lists.filter((list) => canEdit(list.role));
   const firstEditable = editable[0] ?? null;
   const firstOwned = owned[0] ?? null;
-  const openList: ChecklistAction = firstEditable
-    ? { kind: "link", href: `/list/${firstEditable.id}` }
-    : { kind: "none", hint: NEEDS_LIST };
+  const editTutorial = (id: TutorialId): ChecklistAction =>
+    firstEditable
+      ? { kind: "tutorial", id, href: tutorialHref(id, firstEditable.id) }
+      : { kind: "none", hint: NEEDS_LIST };
   return [
     {
       id: "create-list",
@@ -175,14 +179,14 @@ export function checklistItems(
       title: "Adicione um item pelo link",
       description: "Cole o link do produto e o Wishly lê o nome, a foto e o preço.",
       done: editable.some((list) => list.itemCount > 0),
-      action: openList,
+      action: editTutorial("add-item"),
     },
     {
       id: "categories",
       title: "Organize com categorias",
       description: "Agrupe os itens em categorias e subcategorias.",
       done: state.categoriesUsed,
-      action: openList,
+      action: editTutorial("categories"),
     },
     {
       id: "share",
@@ -190,7 +194,7 @@ export function checklistItems(
       description: "Crie um link para quem vai presentear ou convide pessoas para a lista.",
       done: owned.some(isShared),
       action: firstOwned
-        ? { kind: "link", href: `/list/${firstOwned.id}/acesso` }
+        ? { kind: "tutorial", id: "share", href: tutorialHref("share", firstOwned.id) }
         : { kind: "none", hint: NEEDS_LIST },
     },
     {
@@ -225,15 +229,35 @@ export const TOUR_TARGETS = {
   filters: "filters",
   access: "access",
   listSettings: "list-settings",
+  itemUrl: "item-url",
+  itemCategory: "item-category",
+  itemSave: "item-save",
+  categoryName: "category-name",
+  categoryParent: "category-parent",
+  categoryList: "category-list",
+  emailInvite: "email-invite",
+  roleLinks: "role-links",
+  publicShare: "public-share",
+  members: "members",
+  leave: "leave",
 } as const;
 
 export type TourTarget = (typeof TOUR_TARGETS)[keyof typeof TOUR_TARGETS];
+
+/** A dialog a tutorial opens by itself, so a step can point at something inside it. */
+export type TourScene = "item-form" | "categories";
 
 export type TourStep = {
   /** null: a centered popover with no element behind it. */
   target: TourTarget | null;
   title: string;
   description: string;
+  /**
+   * The dialog that must be open while this step shows. A step without one runs with every
+   * tutorial dialog closed, so going back and forth between steps opens and closes them. The
+   * first step of a tutorial never has one.
+   */
+  scene?: TourScene;
 };
 
 type Requirement = "any" | "edit" | "owner";
@@ -353,6 +377,7 @@ export function tourSteps(page: TourPage, role: ListRole = "owner"): TourStep[] 
     description,
   });
   if (page === "home") return HOME_STEPS.map(strip);
+  if (page === "access") return tutorialSteps("share", role);
   const picked = LIST_STEPS.filter((step) => allowed(step.requires, role));
   // Both "Acesso" variants pass for an owner; keep only the first one for each target.
   const seen = new Set<TourTarget>();
@@ -364,4 +389,127 @@ export function tourSteps(page: TourPage, role: ListRole = "owner"): TourStep[] 
       return true;
     })
     .map(strip);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tutorials: the step-by-step guides the checklist starts (and restarts, once done)
+
+/** The page a tutorial runs on. */
+export const TUTORIAL_PAGE: Record<TutorialId, TourPage> = {
+  "add-item": "list",
+  categories: "list",
+  share: "access",
+};
+
+export function tutorialHref(id: TutorialId, listId: string): string {
+  const base = `/list/${listId}`;
+  return TUTORIAL_PAGE[id] === "access" ? `${base}/acesso` : base;
+}
+
+const ADD_ITEM_STEPS: TourStep[] = [
+  {
+    target: TOUR_TARGETS.newItem,
+    title: "Novo item",
+    description:
+      "Este botão abre o formulário de item. Vamos olhar o formulário juntos, sem salvar nada.",
+  },
+  {
+    target: TOUR_TARGETS.itemUrl,
+    scene: "item-form",
+    title: "Link do produto",
+    description:
+      "Cole aqui o link da loja. Depois de salvar, o Wishly lê o nome, a foto e o preço sozinho. O nome é opcional.",
+  },
+  {
+    target: TOUR_TARGETS.itemCategory,
+    scene: "item-form",
+    title: "Categoria",
+    description:
+      "Escolha onde o item fica. Dá para criar uma categoria nova aqui mesmo, em “Nova categoria…”.",
+  },
+  {
+    target: TOUR_TARGETS.itemSave,
+    scene: "item-form",
+    title: "Adicionar à lista",
+    description:
+      "Este botão coloca o item na lista, e o nome, a foto e o preço são lidos em segundo plano. Neste tutorial nada é salvo.",
+  },
+];
+
+const CATEGORY_STEPS: TourStep[] = [
+  {
+    target: TOUR_TARGETS.categories,
+    title: "Categorias",
+    description: "Este botão abre o gerenciador de categorias.",
+  },
+  {
+    target: TOUR_TARGETS.categoryName,
+    scene: "categories",
+    title: "Nova categoria",
+    description: "Digite um nome, como Cozinha, e crie a categoria.",
+  },
+  {
+    target: TOUR_TARGETS.categoryParent,
+    scene: "categories",
+    title: "Dentro de",
+    description:
+      "Escolha uma categoria para criar uma subcategoria, como Cozinha › Eletro. Deixe em branco para criar no nível principal.",
+  },
+  {
+    target: TOUR_TARGETS.categoryList,
+    scene: "categories",
+    title: "Suas categorias",
+    description:
+      "Elas aparecem aqui. Em cada uma você sobe, desce, edita o nome ou a categoria pai, ou exclui. Os itens de uma categoria excluída ficam sem categoria.",
+  },
+  {
+    target: TOUR_TARGETS.filters,
+    title: "Filtrar por categoria",
+    description:
+      "Na lista, o menu “Filtrar categorias” mostra só os itens das categorias que você marcar.",
+  },
+];
+
+const SHARE_OWNER_STEPS: TourStep[] = [
+  {
+    target: TOUR_TARGETS.emailInvite,
+    title: "Convidar por e-mail",
+    description:
+      "Digite o e-mail e escolha se a pessoa pode editar ou só ver. Quem já tem conta recebe acesso na hora; as outras recebem um convite.",
+  },
+  {
+    target: TOUR_TARGETS.roleLinks,
+    title: "Links de convite",
+    description:
+      "Crie um link para quem pode editar e outro para quem só pode ver. Quem abrir o link e entrar na conta passa a participar da lista.",
+  },
+  {
+    target: TOUR_TARGETS.publicShare,
+    title: "Compartilhamento público",
+    description:
+      "Quem tiver este link vê os itens e pode reservar presentes, sem precisar de conta. Você renova ou desativa o link quando quiser.",
+  },
+];
+
+const SHARE_MEMBER_STEPS: TourStep[] = [
+  {
+    target: TOUR_TARGETS.members,
+    title: "Participantes",
+    description: "Veja quem tem acesso a esta lista e o que cada pessoa pode fazer.",
+  },
+  {
+    target: TOUR_TARGETS.leave,
+    title: "Sair da lista",
+    description: "Se não quiser mais participar, saia por aqui. Você perde o acesso à lista.",
+  },
+];
+
+/**
+ * The steps of a tutorial for this role: empty when the role cannot do what it teaches (a viewer
+ * has no item form). Sharing has an owner version and a version for everyone else.
+ */
+export function tutorialSteps(id: TutorialId, role: ListRole = "owner"): TourStep[] {
+  if (id === "add-item") return canEdit(role) ? ADD_ITEM_STEPS : [];
+  if (id === "categories") return canEdit(role) ? CATEGORY_STEPS : [];
+  return role === "owner" ? SHARE_OWNER_STEPS : SHARE_MEMBER_STEPS;
 }
