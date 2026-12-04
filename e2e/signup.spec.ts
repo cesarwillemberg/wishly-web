@@ -134,10 +134,13 @@ test("the password step shows the rules, the strength and the confirmation check
   await next(page);
 
   const password = page.getByLabel("Senha", { exact: true });
-  await password.fill("senha12345");
+  await password.fill("aaaaaaaaaa1!");
   await expect(page.getByText("Fraca", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Pelo menos 10 caracteres.*atendido/)).toBeVisible();
+  await expect(page.getByText(/Pelo menos 12 caracteres.*atendido/)).toBeVisible();
+  await expect(page.getByText(/Um caractere especial.*atendido/)).toBeVisible();
   await expect(page.getByText(/Não ser uma senha comum.*pendente/)).toBeVisible();
+  await password.fill("Abcdefghij12");
+  await expect(page.getByText(/Um caractere especial.*pendente/)).toBeVisible();
   await password.fill(PASSWORD);
   await expect(page.getByText(/^(Razoável|Boa|Forte)$/)).toBeVisible();
 

@@ -269,7 +269,10 @@ function PasswordSection({ email }: { email: string }) {
             onChange={(event) => setCurrent(event.target.value)}
           />
         </Field>
-        <Field label="Nova senha (mínimo de 10 caracteres)" id="settings-password-next">
+        <Field
+          label="Nova senha (mínimo de 12 caracteres, com caractere especial)"
+          id="settings-password-next"
+        >
           <PasswordInput
             id="settings-password-next"
             value={next}

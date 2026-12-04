@@ -89,11 +89,18 @@ test("CEP: digits, mask and both services' answers become one address", () => {
 });
 
 test("new passwords follow the same rules as the API, with the same messages", () => {
-  assert.equal(newPasswordError("curta1"), "A senha precisa ter pelo menos 10 caracteres.");
-  assert.equal(newPasswordError("somenteletras"), "Use letras e números na senha.");
-  assert.equal(newPasswordError("12345678901"), "Use letras e números na senha.");
-  assert.equal(newPasswordError("senha12345"), "Essa senha é muito comum. Escolha outra.");
-  assert.equal(newPasswordError("aaaaaaaaa1"), "Essa senha é muito comum. Escolha outra.");
+  assert.equal(newPasswordError("curta1!"), "A senha precisa ter pelo menos 12 caracteres.");
+  assert.equal(newPasswordError("Abcdefghi1!"), "A senha precisa ter pelo menos 12 caracteres.");
+  assert.equal(newPasswordError("somente-letras"), "Use letras e números na senha.");
+  assert.equal(newPasswordError("123456789012!"), "Use letras e números na senha.");
+  assert.equal(
+    newPasswordError("Abcdefghij12"),
+    "Use pelo menos um caractere especial, como ! @ # $.",
+  );
+  assert.equal(newPasswordError("aaaaaaaaaa1!"), "Essa senha é muito comum. Escolha outra.");
+  for (const password of ["Abcdefgh 123", "Abcdefghij1#", "Abcdefghij1€", "Abcdefghij1_"]) {
+    assert.equal(newPasswordError(password), null, password);
+  }
   assert.equal(newPasswordError("x".repeat(201)), "A senha é longa demais.");
   assert.equal(
     newPasswordError("mariasouza2026!", "mariasouza@example.com"),
@@ -105,6 +112,7 @@ test("new passwords follow the same rules as the API, with the same messages", (
     [
       ["length", false],
       ["mix", true],
+      ["special", false],
       ["common", true],
     ],
   );
@@ -112,6 +120,7 @@ test("new passwords follow the same rules as the API, with the same messages", (
 
 test("the strength meter never rates a refused password above 'Fraca'", () => {
   assert.equal(STRENGTH_LABELS[shownStrength("senha12345", 4)], "Fraca");
+  assert.equal(STRENGTH_LABELS[shownStrength("Abcdefghij12", 4)], "Fraca");
   assert.equal(shownStrength("", 4), 0);
   assert.ok(shownStrength("Senha-Segura-42", 4) >= 2);
   assert.ok(shownStrength("Senha-Segura-42", null) >= 2);
@@ -186,7 +195,7 @@ test("step 3 checks the password, the confirmation and both acceptances", () => 
     acceptTerms: false,
     acceptPrivacy: false,
   });
-  assert.equal(errors.password, "A senha precisa ter pelo menos 10 caracteres.");
+  assert.equal(errors.password, "A senha precisa ter pelo menos 12 caracteres.");
   assert.equal(errors.confirm, "As senhas não são iguais.");
   assert.equal(errors.acceptTerms, "Aceite os Termos de Uso para continuar.");
   assert.equal(errors.acceptPrivacy, "Aceite a Política de Privacidade para continuar.");
