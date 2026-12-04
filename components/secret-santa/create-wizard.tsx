@@ -155,7 +155,7 @@ function Wizard() {
         // Nothing to clean.
       }
       await queryClient.invalidateQueries({ queryKey: SANTA_GROUPS_KEY });
-      router.push(`/amigo-secreto?criado=${encodeURIComponent(group.id)}`);
+      router.push(`/amigo-secreto/${encodeURIComponent(group.id)}`);
     },
   });
 
