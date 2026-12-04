@@ -9,7 +9,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
-import { Modal } from "@/components/ui/modal";
+import { PlainDialog } from "@/components/ui/plain-dialog";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { productHref } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
@@ -297,7 +297,7 @@ function WishDialog({
 }) {
   const title = editing === "new" ? "Adicionar item" : "Editar item";
   return (
-    <Modal open={editing !== null} title={title} onClose={onClose}>
+    <PlainDialog open={editing !== null} title={title} onClose={onClose}>
       {editing ? (
         <WishForm
           key={editing === "new" ? "new" : editing.id}
@@ -309,7 +309,7 @@ function WishDialog({
           onSaved={onSaved}
         />
       ) : null}
-    </Modal>
+    </PlainDialog>
   );
 }
 
@@ -417,9 +417,9 @@ function ChooseListDialog({
   onLinked: (next: SantaMe) => void;
 }) {
   return (
-    <Modal open={open} title="Usar uma lista minha" onClose={onClose}>
+    <PlainDialog open={open} title="Usar uma lista minha" onClose={onClose}>
       {open ? <ChooseList slug={slug} token={token} onClose={onClose} onLinked={onLinked} /> : null}
-    </Modal>
+    </PlainDialog>
   );
 }
 
