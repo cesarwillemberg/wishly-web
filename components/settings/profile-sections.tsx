@@ -191,6 +191,16 @@ function CpfForm({ profile }: { profile: Profile }) {
   const country = profile.address?.country ?? "BR";
   if (country !== "BR") return null;
 
+  if (profile.cpfMasked) {
+    return (
+      <div className="mt-6 flex flex-col gap-1 border-t border-line pt-6">
+        <p className="text-sm font-semibold text-ink">CPF</p>
+        <p className="mt-1 text-muted">{profile.cpfMasked}</p>
+        <p className="text-sm text-muted">O CPF não pode ser alterado depois de cadastrado.</p>
+      </div>
+    );
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const found = {
@@ -221,13 +231,13 @@ function CpfForm({ profile }: { profile: Profile }) {
     >
       <div>
         <p className="text-sm font-semibold text-ink">CPF</p>
-        <p className="mt-1 text-muted">{profile.cpfMasked ?? "Ainda não informado"}</p>
+        <p className="mt-1 text-muted">Ainda não informado</p>
       </div>
       <Field
         id="settings-cpf"
-        label={profile.cpfMasked ? "Novo CPF" : "CPF"}
+        label="CPF"
         error={errors.cpf}
-        hint="Por segurança, o número completo nunca aparece de novo."
+        hint="Depois de salvo, o CPF não poderá ser alterado. Por segurança, o número completo nunca aparece de novo."
       >
         {(control) => (
           <Input
@@ -252,7 +262,7 @@ function CpfForm({ profile }: { profile: Profile }) {
       </Field>
       <div>
         <Button type="submit" size="sm" loading={busy}>
-          {busy ? "Salvando…" : profile.cpfMasked ? "Trocar CPF" : "Salvar CPF"}
+          {busy ? "Salvando…" : "Salvar CPF"}
         </Button>
         <StatusLine status={status} />
       </div>

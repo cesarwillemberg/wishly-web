@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Circle, CircleCheck, X } from "lucide-react";
-import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import { preloadTourRunner, useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   checklistItems,
   checklistProgress,
   type ChecklistItem,
+  type TutorialId,
 } from "@/lib/onboarding";
 
 /**
@@ -25,12 +26,20 @@ export function GettingStartedCard({
   lists: readonly WishList[];
   onCreateList: () => void;
 }) {
-  const { enabled, state, startTour, dismissChecklist } = useOnboarding();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { enabled, state, startTour, requestTutorial, dismissChecklist } = useOnboarding();
   if (!enabled || state.checklistDismissed) return null;
 
   const items = checklistItems(lists, state);
   const { done, total } = checklistProgress(items);
   const complete = done === total;
+
+  // The page opens (or is already open) and starts the tutorial as soon as it is ready.
+  function openTutorial(id: TutorialId, href: string) {
+    requestTutorial(id, href);
+    if (pathname !== href) router.push(href);
+  }
 
   return (
     <section
@@ -87,6 +96,7 @@ export function GettingStartedCard({
             <ChecklistRow
               item={item}
               onCreateList={onCreateList}
+              onTutorial={openTutorial}
               onTour={() => startTour({ page: "home", role: "owner" })}
             />
           </li>
@@ -102,12 +112,18 @@ const rowClass =
 function ChecklistRow({
   item,
   onCreateList,
+  onTutorial,
   onTour,
 }: {
   item: ChecklistItem;
   onCreateList: () => void;
+  onTutorial: (id: TutorialId, href: string) => void;
   onTour: () => void;
 }) {
+  const { action } = item;
+  // A finished tutorial or tour can be done again; a finished "create a list" has nothing to redo.
+  const redo = item.done && (action.kind === "tutorial" || action.kind === "tour");
+  const clickable = action.kind === "create-list" ? !item.done : action.kind !== "none";
   const body = (
     <>
       {item.done ? (
@@ -132,30 +148,35 @@ function ChecklistRow({
           </span>
         )}
       </span>
-      {item.done || item.action.kind === "none" ? null : (
+      {redo ? (
+        <span aria-hidden className="mt-0.5 shrink-0 text-sm font-semibold text-accent">
+          Refazer
+        </span>
+      ) : clickable && !item.done ? (
         <ChevronRight aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-      )}
+      ) : null}
     </>
   );
 
-  if (item.done || item.action.kind === "none") {
+  if (!clickable || (item.done && !redo)) {
     return <div className={rowClass}>{body}</div>;
   }
-  if (item.action.kind === "link") {
-    return (
-      <Link href={item.action.href} className={`${rowClass} hover:bg-paper`}>
-        {body}
-      </Link>
-    );
-  }
-  const onClick = item.action.kind === "tour" ? onTour : onCreateList;
+  const onClick = () => {
+    if (action.kind === "tutorial") onTutorial(action.id, action.href);
+    else if (action.kind === "tour") onTour();
+    else onCreateList();
+  };
+  // Both open driver.js (or a page that does), so its download starts as the pointer arrives.
+  const preload =
+    action.kind === "tour" || action.kind === "tutorial" ? preloadTourRunner : undefined;
   return (
     <button
       type="button"
       className={`${rowClass} cursor-pointer hover:bg-paper`}
+      aria-label={redo ? `Refazer: ${item.title}` : undefined}
       onClick={onClick}
-      onPointerEnter={item.action.kind === "tour" ? preloadTourRunner : undefined}
-      onFocus={item.action.kind === "tour" ? preloadTourRunner : undefined}
+      onPointerEnter={preload}
+      onFocus={preload}
     >
       {body}
     </button>

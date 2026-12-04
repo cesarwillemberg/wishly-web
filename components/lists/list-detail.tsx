@@ -170,7 +170,24 @@ export function ListDetail({ listId }: { listId: string }) {
       !settingsOpen &&
       historyItem == null,
   );
-  const { markCategoriesUsed } = useOnboarding();
+  const { markCategoriesUsed, registerControls } = useOnboarding();
+  // The tutorials open and close these two dialogs by themselves.
+  useEffect(
+    () =>
+      registerControls({
+        openItemForm: () => {
+          preloadItemForm();
+          setEditor({ item: null, categoryId: null });
+        },
+        closeItemForm: () => setEditor(null),
+        openCategories: () => {
+          preloadCategoryManager();
+          setCategoriesOpen(true);
+        },
+        closeCategories: () => setCategoriesOpen(false),
+      }),
+    [registerControls],
+  );
   const hasCategories = categories.length > 0;
   useEffect(() => {
     if (canEdit && hasCategories) markCategoriesUsed();

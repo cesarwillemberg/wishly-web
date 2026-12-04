@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { AccessPageSkeleton, MemberRowsSkeleton } from "@/components/lists/skeletons";
+import { usePageTour } from "@/components/onboarding/onboarding-provider";
 import { avatarSrc } from "@/lib/account";
 import {
   ApiError,
@@ -36,6 +37,7 @@ import {
   type ListMember,
   type WishList,
 } from "@/lib/domain";
+import { TOUR_TARGETS } from "@/lib/onboarding";
 
 type LinkRole = "editor" | "viewer";
 type Confirmation =
@@ -348,6 +350,17 @@ export function AccessManagement({ listId }: { listId: string }) {
   };
   const activeShareUrl = list ? publicShareUrl(list) : null;
 
+  // "Ver tour" in the account menu and the sharing tutorial of the checklist run here. Nothing
+  // starts on first sight of the page, so someone who already shares lists is not interrupted.
+  usePageTour(
+    "access",
+    list?.role ?? null,
+    Boolean(list) && !members.isPending && confirmation == null,
+    {
+      auto: false,
+    },
+  );
+
   if (lists.isPending) {
     return <AccessPageSkeleton />;
   }
@@ -397,7 +410,11 @@ export function AccessManagement({ listId }: { listId: string }) {
       ) : null}
 
       <div className="mt-6 grid gap-4">
-        <section className="rounded-3xl bg-cream p-4 sm:p-6" aria-labelledby="members-title">
+        <section
+          className="rounded-3xl bg-cream p-4 sm:p-6"
+          aria-labelledby="members-title"
+          data-tour={TOUR_TARGETS.members}
+        >
           <div className="flex items-start gap-3">
             <Users aria-hidden="true" className="mt-1 size-5 shrink-0 text-accent" />
             <div className="min-w-0 flex-1">
@@ -506,6 +523,7 @@ export function AccessManagement({ listId }: { listId: string }) {
           <section
             className="rounded-3xl bg-cream p-4 sm:p-6"
             aria-labelledby="email-invites-title"
+            data-tour={TOUR_TARGETS.emailInvite}
           >
             <div className="flex items-start gap-3">
               <Mail aria-hidden="true" className="mt-1 size-5 shrink-0 text-accent" />
@@ -636,7 +654,11 @@ export function AccessManagement({ listId }: { listId: string }) {
           </section>
         ) : null}
 
-        <section className="rounded-3xl bg-cream p-4 sm:p-6" aria-labelledby="role-links-title">
+        <section
+          className="rounded-3xl bg-cream p-4 sm:p-6"
+          aria-labelledby="role-links-title"
+          data-tour={TOUR_TARGETS.roleLinks}
+        >
           <div className="flex items-start gap-3">
             <Link2 aria-hidden="true" className="mt-1 size-5 shrink-0 text-accent" />
             <div>
@@ -671,7 +693,11 @@ export function AccessManagement({ listId }: { listId: string }) {
           </div>
         </section>
 
-        <section className="rounded-3xl bg-cream p-4 sm:p-6" aria-labelledby="public-share-title">
+        <section
+          className="rounded-3xl bg-cream p-4 sm:p-6"
+          aria-labelledby="public-share-title"
+          data-tour={TOUR_TARGETS.publicShare}
+        >
           <div className="flex items-start gap-3">
             <Link2 aria-hidden="true" className="mt-1 size-5 shrink-0 text-accent" />
             <div>
@@ -703,7 +729,10 @@ export function AccessManagement({ listId }: { listId: string }) {
         </section>
 
         {!isOwner ? (
-          <section className="rounded-3xl border border-line bg-cream p-4 sm:p-6">
+          <section
+            className="rounded-3xl border border-line bg-cream p-4 sm:p-6"
+            data-tour={TOUR_TARGETS.leave}
+          >
             <h2 className="font-display text-xl font-semibold">Sair da lista</h2>
             <p className="mt-1 text-sm text-muted">
               Você perderá o acesso compartilhado a esta lista.
