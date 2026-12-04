@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { AccessPageSkeleton, MemberRowsSkeleton } from "@/components/lists/skeletons";
 import { usePageTour } from "@/components/onboarding/onboarding-provider";
+import { isPlanLimit, PlanLimitNotice } from "@/components/plans/plan-limit";
 import { avatarSrc } from "@/lib/account";
 import {
   ApiError,
@@ -77,9 +78,12 @@ export function AccessManagement({ listId }: { listId: string }) {
   const [email, setEmail] = useState("");
   const [emailRole, setEmailRole] = useState<LinkRole>("editor");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const [feedback, setFeedback] = useState<{ kind: "error" | "success"; text: string } | null>(
-    null,
-  );
+  // `plan` marks a refusal of the free plan, shown with the way to Wishly Plus.
+  const [feedback, setFeedback] = useState<{
+    kind: "error" | "success";
+    text: string;
+    plan?: boolean;
+  } | null>(null);
 
   const lists = useQuery({ queryKey: ["lists"], queryFn: fetchLists });
   const list = lists.data?.find((entry) => entry.id === listId) ?? null;
@@ -149,6 +153,7 @@ export function AccessManagement({ listId }: { listId: string }) {
       setFeedback({
         kind: "error",
         text: errorText(reason, "Não foi possível enviar o convite."),
+        plan: isPlanLimit(reason),
       }),
   });
 
@@ -247,6 +252,7 @@ export function AccessManagement({ listId }: { listId: string }) {
       setFeedback({
         kind: "error",
         text: errorText(reason, "Não foi possível atualizar o link de convite."),
+        plan: isPlanLimit(reason),
       }),
   });
 
@@ -275,6 +281,7 @@ export function AccessManagement({ listId }: { listId: string }) {
       setFeedback({
         kind: "error",
         text: errorText(reason, "Não foi possível atualizar o compartilhamento."),
+        plan: isPlanLimit(reason),
       }),
   });
 
@@ -397,7 +404,9 @@ export function AccessManagement({ listId }: { listId: string }) {
         </p>
       </header>
 
-      {feedback ? (
+      {feedback?.plan ? (
+        <PlanLimitNotice message={feedback.text} className="mt-4" />
+      ) : feedback ? (
         <p
           className={`mt-4 rounded-xl p-3 text-sm ${
             feedback.kind === "error" ? "bg-danger/10 text-danger" : "bg-forest/10 text-forest"

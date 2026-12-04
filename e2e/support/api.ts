@@ -253,6 +253,11 @@ export function updateItem(id: string, fields: Record<string, unknown>) {
   seed("update_item", { id, fields });
 }
 
+/** Wishly Plus for `days` without Stripe; a negative number makes Plus already over. */
+export function setPlan(user: TestUser, days = 30) {
+  seed("set_plan", { user_id: user.id, days });
+}
+
 export function seedPrices(itemId: string, prices: number[]) {
   seed("prices", { item_id: itemId, prices });
 }

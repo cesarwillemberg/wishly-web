@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { InviteBodySkeleton } from "@/components/lists/skeletons";
+import { isPlanLimit, PlanLimitNotice } from "@/components/plans/plan-limit";
 import { Button } from "@/components/ui/button";
 import { PublicApiError } from "@/lib/public-client-api";
 import { acceptInvite, ApiError, fetchInvitePreview } from "@/lib/client-api";
@@ -46,6 +47,8 @@ export function InvitePage({
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);
+  // The free plan is full: the API's message, shown with the way to Wishly Plus.
+  const [acceptLimit, setAcceptLimit] = useState<string | null>(null);
   const [previewRetry, setPreviewRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -79,6 +82,7 @@ export function InvitePage({
   async function onAccept() {
     setAccepting(true);
     setAcceptError(null);
+    setAcceptLimit(null);
     try {
       await acceptInviteAndNavigate(
         token,
@@ -87,7 +91,8 @@ export function InvitePage({
         (path) => router.push(path),
       );
     } catch (error) {
-      setAcceptError(inviteError(error));
+      if (isPlanLimit(error) && error instanceof ApiError) setAcceptLimit(error.message);
+      else setAcceptError(inviteError(error));
     } finally {
       setAccepting(false);
     }
@@ -145,9 +150,13 @@ export function InvitePage({
 
             {sessionStatus === "ok" ? (
               <>
-                <p className="mt-5 min-h-6 text-sm text-danger" role="alert">
-                  {acceptError ?? ""}
-                </p>
+                {acceptLimit ? (
+                  <PlanLimitNotice message={acceptLimit} className="mt-5" />
+                ) : (
+                  <p className="mt-5 min-h-6 text-sm text-danger" role="alert">
+                    {acceptError ?? ""}
+                  </p>
+                )}
                 <Button className="mt-3 w-full" disabled={accepting} onClick={onAccept}>
                   {accepting ? "Aceitando…" : "Aceitar convite"}
                 </Button>

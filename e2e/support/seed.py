@@ -83,7 +83,21 @@ def age_codes(payload: dict) -> dict:
         conn.execute("UPDATE email_codes SET created_at = ? WHERE user_id = ?", (older, payload["user_id"]))
     return {}
 
+def set_plan(payload: dict) -> dict:
+    """Puts an account on Wishly Plus for `days` (a negative number means Plus already ran out), without Stripe."""
+    days = payload.get("days", 30)
+    until = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    ended = None if days > 0 else until
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE users SET plus_status = ?, plus_until = ?, plus_ended_at = ? WHERE id = ?",
+            ("active" if days > 0 else "canceled", until, ended, payload["user_id"]),
+        )
+    return {}
+
+
 OPERATIONS = {
+    "set_plan": set_plan,
     "items": insert_items,
     "update_item": update_item,
     "prices": add_prices,

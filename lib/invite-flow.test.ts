@@ -14,6 +14,7 @@ test("invite failures explain mismatched email and unavailable tokens", () => {
   assert.match(inviteErrorMessage(403), /outro e-mail/);
   assert.match(inviteErrorMessage(404), /expirou ou foi cancelado/);
   assert.match(inviteErrorMessage(410), /expirou ou foi cancelado/);
+  assert.match(inviteErrorMessage(402), /Wishly Plus/);
 });
 
 test("successful acceptance invalidates list data and navigates to the accepted list", async () => {

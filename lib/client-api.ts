@@ -23,6 +23,7 @@ import {
   type NotificationScope,
   type NotificationsState,
 } from "./notifications";
+import { parsePlan, type PlanInfo } from "./plans";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
 import { fetchPublicInvitePreview } from "./public-client-api";
@@ -125,6 +126,14 @@ export function updateProfile(body: {
   email_price_alerts?: boolean;
 }) {
   return bff("me", { method: "PATCH", ...json(body) });
+}
+
+export function fetchPlan(): Promise<PlanInfo> {
+  return bff("me/plan").then((data) => {
+    const plan = parsePlan(data);
+    if (!plan) throw new ApiError("Resposta inesperada do servidor.", 502);
+    return plan;
+  });
 }
 
 export function uploadAvatar(photo: Blob) {

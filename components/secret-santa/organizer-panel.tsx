@@ -27,6 +27,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/load-error";
+import { isPlanLimit, PlanLimitNotice } from "@/components/plans/plan-limit";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import {
@@ -61,7 +62,8 @@ import {
 } from "@/lib/secret-santa";
 import { cn } from "@/lib/utils";
 
-type Feedback = { kind: "error" | "success" | "info"; text: string };
+// `plan` marks a refusal of the free plan, shown with the way to Wishly Plus.
+type Feedback = { kind: "error" | "success" | "info"; text: string; plan?: boolean };
 type Confirmation =
   | { kind: "draw" | "redraw" | "reopen" | "delete" }
   | { kind: "release" | "remove"; person: OrganizerParticipant };
@@ -125,7 +127,7 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
       if (text) setFeedback({ kind: "success", text });
       return true;
     } catch (reason) {
-      setFeedback({ kind: "error", text: errorText(reason, fallback) });
+      setFeedback({ kind: "error", text: errorText(reason, fallback), plan: isPlanLimit(reason) });
       if (reason instanceof ApiError && reason.status === 409) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
@@ -322,7 +324,9 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
         {deleteNotice(group.deleteAfter, Boolean(group.eventAt))}
       </p>
 
-      {feedback ? (
+      {feedback?.plan ? (
+        <PlanLimitNotice message={feedback.text} className="mt-4" />
+      ) : feedback ? (
         <FormAlert kind={feedback.kind} className="mt-4">
           {feedback.text}
         </FormAlert>
