@@ -129,7 +129,7 @@ test("changing the password keeps this session and ends the old password", async
   await page.locator("#settings-password-current").fill(PASSWORD);
   await page.locator("#settings-password-next").fill("curta");
   await page.getByRole("button", { name: "Trocar senha" }).click();
-  await expect(page.getByText("A senha precisa ter pelo menos 10 caracteres.")).toBeVisible();
+  await expect(page.getByText("A senha precisa ter pelo menos 12 caracteres.")).toBeVisible();
 
   await page.locator("#settings-password-next").fill(newPassword);
   await page.getByRole("button", { name: "Trocar senha" }).click();

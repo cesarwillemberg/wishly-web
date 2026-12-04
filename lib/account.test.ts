@@ -36,10 +36,14 @@ test("changing the password needs the current one and a different valid new one"
   assert.equal(passwordChangeError("", "nova-senha-1"), "Informe a senha atual.");
   assert.equal(
     passwordChangeError("atual-123", "curta"),
-    "A senha precisa ter pelo menos 10 caracteres.",
+    "A senha precisa ter pelo menos 12 caracteres.",
   );
   assert.equal(
-    passwordChangeError("atual-123", "senha12345"),
+    passwordChangeError("atual-123", "Abcdefghij12"),
+    "Use pelo menos um caractere especial, como ! @ # $.",
+  );
+  assert.equal(
+    passwordChangeError("atual-123", "aaaaaaaaaa1!"),
     "Essa senha é muito comum. Escolha outra.",
   );
   assert.equal(

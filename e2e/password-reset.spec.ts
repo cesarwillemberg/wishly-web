@@ -46,8 +46,8 @@ test("the link sets a new password once, ends the old sessions and cannot be use
   await page.goto(link);
   await ready(page.getByLabel("Nova senha", { exact: true }));
   // A weak password is refused without spending the link.
-  await page.getByLabel("Nova senha", { exact: true }).fill("senha12345");
-  await page.getByLabel("Confirmar nova senha").fill("senha12345");
+  await page.getByLabel("Nova senha", { exact: true }).fill("aaaaaaaaaa1!");
+  await page.getByLabel("Confirmar nova senha").fill("aaaaaaaaaa1!");
   await page.getByRole("button", { name: "Alterar senha" }).click();
   await expect(page.getByText("Essa senha é muito comum. Escolha outra.")).toBeVisible();
 

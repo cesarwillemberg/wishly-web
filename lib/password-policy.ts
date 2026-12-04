@@ -1,8 +1,8 @@
 /**
  * Rules for a new password. The API applies the same ones (`app/account_rules.py`) and is the one that
- * decides; this runs while the person types. A login keeps accepting older 8-character passwords.
+ * decides; this runs while the person types. A login keeps accepting older, weaker passwords.
  */
-export const NEW_PASSWORD_MIN = 10;
+export const NEW_PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 200;
 
 // Keep in step with COMMON_PASSWORDS in the API.
@@ -19,7 +19,16 @@ const COMMON = new Set(
   ),
 );
 
-export type PasswordRule = { id: "length" | "mix" | "common"; label: string; ok: boolean };
+export type PasswordRule = {
+  id: "length" | "mix" | "special" | "common";
+  label: string;
+  ok: boolean;
+};
+
+// Anything that is not a letter or a digit, spaces included. Keep in step with the API.
+function hasSpecial(password: string): boolean {
+  return /[^A-Za-zÀ-ÿ0-9]/.test(password);
+}
 
 function isCommon(password: string): boolean {
   const lowered = password.toLowerCase();
@@ -39,6 +48,11 @@ export function passwordRules(password: string): PasswordRule[] {
       ok: /[A-Za-zÀ-ÿ]/.test(password) && /\d/.test(password),
     },
     {
+      id: "special",
+      label: "Um caractere especial (! @ # $ ...)",
+      ok: hasSpecial(password),
+    },
+    {
       id: "common",
       label: "Não ser uma senha comum",
       ok: password.length > 0 && !isCommon(password),
@@ -53,6 +67,7 @@ export function newPasswordError(password: string, email = ""): string | null {
   }
   if (!/[A-Za-zÀ-ÿ]/.test(password) || !/\d/.test(password))
     return "Use letras e números na senha.";
+  if (!hasSpecial(password)) return "Use pelo menos um caractere especial, como ! @ # $.";
   if (isCommon(password)) return "Essa senha é muito comum. Escolha outra.";
   const local = (email.split("@")[0] ?? "").toLowerCase();
   if (local.length >= 4 && password.toLowerCase().includes(local)) {
