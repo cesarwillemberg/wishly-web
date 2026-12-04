@@ -356,3 +356,25 @@ html[data-sidebar="collapsed"] .sidebar-wide {
     transition: none;
   }
 }
+
+/* Secret Santa "Toque para revelar": CSS only, so the participant page needs no animation library. */
+@keyframes santa-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.santa-reveal {
+  animation: santa-reveal 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .santa-reveal {
+    animation: none;
+  }
+}

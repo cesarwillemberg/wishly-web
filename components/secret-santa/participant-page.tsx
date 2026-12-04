@@ -1,0 +1,541 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Gift, LockKeyhole } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
+import { Input } from "@/components/ui/input";
+import { LoadError } from "@/components/ui/load-error";
+import { Modal } from "@/components/ui/modal";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { PublicApiError } from "@/lib/public-client-api";
+import {
+  claimName,
+  fetchMe,
+  fetchPublicGroup,
+  joinGroup,
+  markViewed,
+} from "@/lib/santa-public-client";
+import {
+  MAX_NAME,
+  budgetLabel,
+  deleteNotice,
+  formatEventDate,
+  personalLink,
+  type PublicGroup,
+  type PublicParticipant,
+  type SantaMe,
+} from "@/lib/secret-santa";
+import { readToken, removeToken, takeTokenFromHash, writeToken } from "@/lib/secret-santa-token";
+import { cn } from "@/lib/utils";
+
+const noSubscription = () => () => {};
+const POLL_MS = 15_000;
+
+export function santaMeKey(slug: string, token: string) {
+  return ["santa-me", slug, token] as const;
+}
+
+function errorText(reason: unknown, fallback: string): string {
+  return reason instanceof PublicApiError ? reason.message : fallback;
+}
+
+/** Brand header and page frame shared with the loading fallback. */
+export function ParticipantShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <header className="bg-brand pt-[env(safe-area-inset-top)] ps-[max(1.25rem,env(safe-area-inset-left))] pe-[max(1.25rem,env(safe-area-inset-right))]">
+        <div className="mx-auto flex h-14 w-full max-w-[560px] items-center">
+          <span className="font-display text-[28px] leading-none font-semibold text-brand-cream italic">
+            Wishly
+          </span>
+        </div>
+      </header>
+      <main className="flex-1 px-5 py-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto w-full max-w-[560px]">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * The page a participant opens from the group link. Without a token it asks "Quem é você?"; with one
+ * it shows the draw. The token comes from this browser's storage or from a personal link's fragment
+ * (`#p=`), which is stored and then removed from the address bar.
+ */
+export function ParticipantPage({ slug }: { slug: string }) {
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [justClaimed, setJustClaimed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const start = useRef((value: string | null) => setToken(value));
+  useEffect(() => {
+    const fromLink = takeTokenFromHash(window.location.hash);
+    if (fromLink) {
+      writeToken(window.localStorage, slug, fromLink);
+      // The token must not stay in the address bar, history or a screenshot.
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    start.current(fromLink ?? readToken(window.localStorage, slug));
+  }, [slug]);
+
+  function forget(message: string) {
+    removeToken(window.localStorage, slug);
+    setToken(null);
+    setJustClaimed(false);
+    setNotice(message);
+  }
+
+  return (
+    <ParticipantShell>
+      {token === undefined ? (
+        <PageSkeleton />
+      ) : token === null ? (
+        <ChooseName
+          slug={slug}
+          notice={notice}
+          onChosen={(value) => {
+            writeToken(window.localStorage, slug, value);
+            setNotice(null);
+            setJustClaimed(true);
+            setToken(value);
+          }}
+        />
+      ) : (
+        <MyDraw
+          slug={slug}
+          token={token}
+          justClaimed={justClaimed}
+          onReleased={() => forget("Seu nome foi liberado. Escolha de novo.")}
+        />
+      )}
+    </ParticipantShell>
+  );
+}
+
+function PageSkeleton() {
+  return (
+    <LoadingRegion label="Abrindo o amigo secreto">
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="mt-6 h-40 w-full rounded-2xl" />
+    </LoadingRegion>
+  );
+}
+
+function GroupHeading({ group }: { group: PublicGroup }) {
+  const budget = budgetLabel(group.budgetMinCents, group.budgetMaxCents);
+  return (
+    <div>
+      <p className="text-xs font-bold tracking-[1.2px] text-muted uppercase">Amigo secreto</p>
+      <h1 className="mt-1 font-display text-[30px] leading-[1.1] font-semibold break-words">
+        {group.name}
+      </h1>
+      <p className="mt-1 text-[15px] text-muted">
+        {group.eventAt ? formatEventDate(group.eventAt) : "Data a combinar"}
+        {" · "}
+        {budget ? `Presente ${budget}` : "Valor a combinar"}
+      </p>
+    </div>
+  );
+}
+
+function Footer({ group }: { group: PublicGroup }) {
+  return (
+    <footer className="mt-10 border-t border-line pt-5 text-sm text-muted">
+      <p>{deleteNotice(group.deleteAfter, Boolean(group.eventAt))}</p>
+    </footer>
+  );
+}
+
+// --- Choosing a name ---
+
+function ChooseName({
+  slug,
+  notice,
+  onChosen,
+}: {
+  slug: string;
+  notice: string | null;
+  onChosen: (token: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["santa-public", slug],
+    queryFn: () => fetchPublicGroup(slug),
+    refetchInterval: POLL_MS,
+  });
+  const [chosen, setChosen] = useState<PublicParticipant | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const claim = useMutation({
+    mutationFn: (person: PublicParticipant) => claimName(slug, person.id),
+    onSuccess: (result) => {
+      setChosen(null);
+      onChosen(result.token);
+    },
+    onError: (reason) => {
+      setChosen(null);
+      setError(errorText(reason, "Não foi possível escolher o nome."));
+      void queryClient.invalidateQueries({ queryKey: ["santa-public", slug] });
+    },
+  });
+
+  if (query.isPending) return <PageSkeleton />;
+  if (query.isError) {
+    const gone = query.error instanceof PublicApiError && query.error.status === 404;
+    return (
+      <div>
+        <h1 className="font-display text-[30px] leading-[1.1] font-semibold">
+          {gone ? "Esse link não está mais disponível" : "Não foi possível abrir"}
+        </h1>
+        <LoadError
+          className="mt-4"
+          message={
+            gone
+              ? "Peça um link novo para quem organizou."
+              : errorText(query.error, "Tente de novo em instantes.")
+          }
+          onRetry={gone ? undefined : () => void query.refetch()}
+        />
+      </div>
+    );
+  }
+
+  const group = query.data;
+  const free = group.participants.filter((person) => !person.claimed);
+  const taken = group.participants.filter((person) => person.claimed);
+  return (
+    <div>
+      <GroupHeading group={group} />
+      {notice ? (
+        <FormAlert kind="info" className="mt-4">
+          {notice}
+        </FormAlert>
+      ) : null}
+      {error ? <FormAlert className="mt-4">{error}</FormAlert> : null}
+      <h2 className="mt-6 text-xl font-semibold">Quem é você?</h2>
+      {free.length === 0 ? (
+        <p className="mt-2 text-muted">Todos os nomes já foram escolhidos.</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Nomes do grupo">
+          {free.map((person) => (
+            <li key={person.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setChosen(person);
+                }}
+                className="flex h-14 w-full items-center rounded-xl border border-control bg-surface px-4 text-left text-lg font-semibold transition-colors hover:bg-cream focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none"
+              >
+                {person.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {taken.length > 0 ? (
+        <p className="mt-4 text-sm text-muted">
+          Já entraram: {taken.map((person) => person.name).join(", ")}
+        </p>
+      ) : null}
+      {group.allowSelfJoin ? (
+        <Button type="button" variant="ghost" className="mt-4" onClick={() => setJoining(true)}>
+          Não achei meu nome
+        </Button>
+      ) : null}
+      <Footer group={group} />
+
+      <Modal
+        open={chosen !== null}
+        title="Confirmar nome"
+        onClose={() => !claim.isPending && setChosen(null)}
+      >
+        {chosen ? (
+          <div>
+            <h2 className="font-display text-2xl font-semibold">Você é {chosen.name}?</h2>
+            <p className="mt-2 text-muted">Isso guarda seu nome neste aparelho.</p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={claim.isPending}
+                onClick={() => setChosen(null)}
+              >
+                Não sou eu
+              </Button>
+              <Button type="button" loading={claim.isPending} onClick={() => claim.mutate(chosen)}>
+                Sou eu
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <JoinDialog
+        open={joining}
+        slug={slug}
+        onClose={() => setJoining(false)}
+        onJoined={(value) => {
+          setJoining(false);
+          onChosen(value);
+        }}
+      />
+    </div>
+  );
+}
+
+function JoinDialog({
+  open,
+  slug,
+  onClose,
+  onJoined,
+}: {
+  open: boolean;
+  slug: string;
+  onClose: () => void;
+  onJoined: (token: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const join = useMutation({
+    mutationFn: () => joinGroup(slug, name.trim()),
+    onSuccess: (result) => onJoined(result.token),
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (name.trim()) join.mutate();
+  }
+
+  return (
+    <Modal open={open} title="Entrar no grupo" onClose={() => !join.isPending && onClose()}>
+      <form onSubmit={submit}>
+        <h2 className="font-display text-2xl font-semibold">Entrar no grupo</h2>
+        <Field
+          id="santa-join-name"
+          label="Seu nome"
+          className="mt-4"
+          error={join.error ? errorText(join.error, "Não foi possível entrar.") : null}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              value={name}
+              maxLength={MAX_NAME}
+              autoComplete="given-name"
+              onChange={(event) => setName(event.target.value)}
+            />
+          )}
+        </Field>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" disabled={join.isPending} onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={join.isPending} disabled={!name.trim()}>
+            Entrar
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// --- With a name ---
+
+function MyDraw({
+  slug,
+  token,
+  justClaimed,
+  onReleased,
+}: {
+  slug: string;
+  token: string;
+  justClaimed: boolean;
+  onReleased: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const key = santaMeKey(slug, token);
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => fetchMe(slug, token),
+    // Before the draw, check now and then (only while the tab is visible) so the result shows up by itself.
+    refetchInterval: (current) => (current.state.data?.group.status === "drawn" ? false : POLL_MS),
+    retry: (count, reason) =>
+      !(reason instanceof PublicApiError && reason.status < 500) && count < 1,
+  });
+  const released = query.error instanceof PublicApiError && query.error.status === 403;
+  useEffect(() => {
+    if (released) onReleased();
+  }, [released, onReleased]);
+
+  if (query.isPending || released) return <PageSkeleton />;
+  if (query.isError) {
+    const gone = query.error instanceof PublicApiError && query.error.status === 404;
+    return (
+      <div>
+        <h1 className="font-display text-[30px] leading-[1.1] font-semibold">
+          {gone ? "Esse link não está mais disponível" : "Não foi possível abrir"}
+        </h1>
+        <LoadError
+          className="mt-4"
+          message={
+            gone
+              ? "O grupo foi excluído ou já passou do prazo."
+              : errorText(query.error, "Tente de novo em instantes.")
+          }
+          onRetry={gone ? undefined : () => void query.refetch()}
+        />
+      </div>
+    );
+  }
+
+  const me = query.data;
+  const update = (next: SantaMe) => queryClient.setQueryData(key, next);
+  return (
+    <div>
+      <GroupHeading group={me.group} />
+      <p className="mt-3 text-[15px]">
+        Você está como <strong>{me.me.name}</strong>.
+      </p>
+      {me.seenPreviousVersion ? (
+        <FormAlert kind="info" className="mt-4">
+          O sorteio foi refeito. Veja quem você tirou agora.
+        </FormAlert>
+      ) : null}
+
+      <div className="mt-5">
+        {me.group.status === "drawn" && me.receiver ? (
+          <RevealCard
+            key={me.group.drawVersion}
+            name={me.receiver.name}
+            onReveal={() => {
+              if (me.viewed) return;
+              markViewed(slug, token).then(update, () => undefined);
+            }}
+          />
+        ) : (
+          <section aria-labelledby="santa-wait" className="rounded-2xl bg-cream p-5">
+            <Gift aria-hidden className="size-8 text-accent" />
+            <h2 id="santa-wait" className="mt-2 text-xl font-semibold">
+              O sorteio ainda não saiu
+            </h2>
+            <p className="mt-1 text-muted">
+              Assim que sair, quem você tirou aparece aqui. Enquanto isso, monte sua lista de
+              desejos.
+            </p>
+          </section>
+        )}
+      </div>
+
+      <PersonalLink slug={slug} token={token} highlight={justClaimed} />
+      <Footer group={me.group} />
+    </div>
+  );
+}
+
+/** "Você tirou": hidden until tapped, so nobody nearby sees it. */
+function RevealCard({ name, onReveal }: { name: string; onReveal: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-labelledby="santa-result" className="overflow-hidden rounded-2xl bg-cream p-5">
+      <h2 id="santa-result" className="text-xl font-semibold">
+        Você tirou
+      </h2>
+      {open ? (
+        <div className="santa-reveal">
+          <p
+            className="mt-2 font-display text-[40px] leading-[1.05] font-semibold break-words text-accent"
+            data-testid="santa-receiver"
+          >
+            {name}
+          </p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+            <LockKeyhole aria-hidden className="size-4" />
+            Só você vê quem tirou.
+          </p>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            onReveal();
+          }}
+          className="mt-3 flex h-24 w-full items-center justify-center rounded-xl border-2 border-dashed border-accent/50 bg-surface text-lg font-semibold text-accent transition-colors hover:bg-paper focus-visible:ring-[1.4px] focus-visible:ring-accent focus-visible:outline-none"
+        >
+          Toque para revelar
+        </button>
+      )}
+    </section>
+  );
+}
+
+function PersonalLink({
+  slug,
+  token,
+  highlight,
+}: {
+  slug: string;
+  token: string;
+  highlight: boolean;
+}) {
+  const origin = useSyncExternalStore(
+    noSubscription,
+    () => window.location.origin,
+    () => "",
+  );
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const link = origin ? personalLink(origin, slug, token) : "";
+  return (
+    <section
+      aria-labelledby="santa-link"
+      className={cn(
+        "mt-5 rounded-2xl p-5",
+        highlight ? "border border-accent/40 bg-cream" : "bg-cream/60",
+      )}
+    >
+      <h2 id="santa-link" className="font-semibold">
+        {highlight ? "Guarde este link" : "Seu link pessoal"}
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Com ele você volta ao grupo em outro aparelho. Não mande para ninguém: quem abrir entra como
+        você.
+      </p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setState("copied");
+            } catch {
+              setState("failed");
+            }
+          }}
+        >
+          <Copy />
+          Copiar meu link
+        </Button>
+      </div>
+      {state === "copied" ? (
+        <p role="status" className="mt-2 text-sm text-forest">
+          Link copiado.
+        </p>
+      ) : state === "failed" ? (
+        <p className="mt-2 text-sm break-all">{link}</p>
+      ) : null}
+    </section>
+  );
+}

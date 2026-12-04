@@ -69,3 +69,17 @@ Medição: todo o JavaScript de `/_next/static` baixado até a rede ficar parada
 | `/entrar`    | 525 KB / 158 KB       | 601 KB / 188 KB              | +30 KB           |
 
 O custo ficou dentro do combinado (25 a 30 KB gzip). `/entrar` também paga, porque a lista de exemplo anima. Não medido: tempo de execução e LCP no navegador, Vercel e celular real.
+
+## Página do participante do amigo secreto (2026-12-03)
+
+Medição igual à das animações: todo o JavaScript de `/_next/static` baixado até a rede ficar parada, build de produção, Chromium 1280×720, contexto novo, gzip calculado no script.
+
+| Página                              | Bruto  | Gzip   |
+| ----------------------------------- | ------ | ------ |
+| `/offline` (só o layout raiz)       | 611 KB | 191 KB |
+| `/termos`                           | 626 KB | 197 KB |
+| `/g/[slug]` (escolher nome)         | 654 KB | 206 KB |
+| `/g/[slug]` (com nome, já sorteado) | 654 KB | 206 KB |
+| `/entrar`                           | 671 KB | 213 KB |
+
+A rota do participante custa cerca de 15 KB gzip além do layout raiz. A meta de 100 KB gzip do plano do amigo secreto não cabe: só os providers do layout raiz (React Query, tema, consentimento, analytics adiados, service worker, Insights) já passam de 190 KB. A revelação é CSS puro (`.santa-reveal` em `globals.css`). O GSAP já chega pelo layout raiz (o aviso de nova versão em `components/service-worker.tsx` o usa), por isso o `Modal` comum na confirmação do nome não acrescenta a biblioteca. Não medido: tempo de execução, LCP e celular real.
