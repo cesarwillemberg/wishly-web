@@ -663,3 +663,74 @@ test("the organizer adds their own name to a group from the panel", async ({ pag
   await expect(page.getByText("1 de 4 já entraram")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sua parte" })).toBeVisible();
 });
+
+test.describe("organizer taking part through the account", () => {
+  test("opens their own part signed in, without choosing a name or a link", async ({ browser }) => {
+    const owner = await registerUser("santa-conta", "Olga");
+    const group = await createSantaGroup(owner, ["Olga", "Bia", "Caio"], { organizer_index: 0 });
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await loginQuick(page, owner);
+    await page.goto(`/g/${group.slug}`);
+    await expect(page.getByText("Você está como")).toContainText("Olga");
+    await expect(page.getByRole("heading", { name: "Quem é você?" })).toHaveCount(0);
+    await expect(page.getByText(/Você entra pela sua conta do Wishly/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Guarde este link" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Receber meu link por e-mail" })).toHaveCount(0);
+    const stored = await page.evaluate(() => localStorage.getItem("wishly_secret_santa_v1"));
+    expect(stored).toBeNull();
+
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+    await dialog.getByLabel("O que você quer").fill("Livro");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("list", { name: "Meus desejos" })).toContainText("Livro");
+
+    await drawSanta(owner, group);
+    await page.reload();
+    await page.getByRole("button", { name: "Toque para revelar" }).click();
+    await expect(page.getByTestId("santa-receiver")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const { data } = await api<SantaGroupPayload>(
+          owner.token,
+          "GET",
+          `/api/secret-santa/groups/${group.id}`,
+        );
+        return data.participants.find((person) => person.name === "Olga")?.viewed;
+      })
+      .toBe(true);
+
+    // Someone without a session sees the name as taken.
+    const anonymous = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const visitor = await anonymous.newPage();
+    await visitor.goto(`/g/${group.slug}`);
+    await expect(visitor.getByText(/Já entraram: .*Olga/)).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "Olga", exact: true })).toHaveCount(0);
+    await Promise.all([context.close(), anonymous.close()]);
+  });
+
+  test("after 'Não sou eu' the page asks again, and a personal link wins over the account", async ({
+    browser,
+  }) => {
+    const owner = await registerUser("santa-conta2", "Olga");
+    const group = await createSantaGroup(owner, ["Olga", "Bia", "Caio"], { organizer_index: 0 });
+    const bia = await claimSanta(group, "Bia");
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await loginQuick(page, owner);
+
+    await page.goto(`/g/${group.slug}#p=${bia}`);
+    await expect(page.getByText("Você está como")).toContainText("Bia");
+    await page.evaluate(() => localStorage.removeItem("wishly_secret_santa_v1"));
+
+    await api(owner.token, "PUT", `/api/secret-santa/groups/${group.id}/me`, {
+      participant_id: null,
+    });
+    await page.goto("about:blank");
+    await page.goto(`/g/${group.slug}`);
+    await expect(page.getByRole("heading", { name: "Quem é você?" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Olga", exact: true })).toBeVisible();
+    await context.close();
+  });
+});
