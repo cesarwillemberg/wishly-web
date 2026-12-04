@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  addMember,
   api,
   claimSanta,
+  createList,
   createSantaGroup,
   drawSanta,
   registerUser,
   santaMe,
+  seedItems,
+  updateItem,
   type SantaGroupPayload,
 } from "./support/api";
 import { ONBOARDING_OFF, WEB_URL } from "./support/env";
@@ -337,4 +341,131 @@ test.describe("participant page", () => {
       await context.close();
     });
   }
+});
+
+test.describe("wishlists", () => {
+  async function drawerOf(group: SantaGroupPayload, tokens: Record<string, string>, name: string) {
+    for (const [person, token] of Object.entries(tokens)) {
+      if ((await santaMe(group.slug, token)).receiver?.name === name) return { person, token };
+    }
+    throw new Error(`nobody drew ${name}`);
+  }
+
+  test("a participant's own wishes reach whoever drew them", async ({ browser }) => {
+    const owner = await registerUser("santa-wish", "Olga");
+    const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+    const tokens = {
+      Ana: await claimSanta(group, "Ana"),
+      Bia: await claimSanta(group, "Bia"),
+      Caio: await claimSanta(group, "Caio"),
+    };
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await page.goto(`/g/${group.slug}#p=${tokens.Ana}`);
+    for (const wish of [
+      { title: "Livro de receitas", url: "https://loja.example/livro", price: "49,90" },
+      { title: "Caneca", url: "", price: "" },
+    ]) {
+      await page.getByRole("button", { name: "Adicionar item" }).click();
+      const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+      await dialog.getByLabel("O que você quer").fill(wish.title);
+      await dialog.getByLabel(/Link/).fill(wish.url);
+      await dialog.getByLabel(/Preço aproximado/).fill(wish.price);
+      await dialog.getByRole("button", { name: "Salvar" }).click();
+      await expect(page.getByRole("list", { name: "Meus desejos" })).toContainText(wish.title);
+    }
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    const dialog = page.getByRole("dialog", { name: "Adicionar item" });
+    await dialog.getByLabel("O que você quer").fill("Errado");
+    await dialog.getByLabel(/Link/).fill("javascript:alert(1)");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog.getByText("Use um link que comece com http:// ou https://.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    await drawSanta(owner, group);
+    const drawer = await drawerOf(group, tokens, "Ana");
+    await page.goto("about:blank");
+    await page.goto(`/g/${group.slug}#p=${drawer.token}`);
+    await page.getByRole("button", { name: "Toque para revelar" }).click();
+    const wishes = page.getByRole("list", { name: "Desejos de Ana" });
+    await expect(wishes).toContainText("Livro de receitas");
+    await expect(wishes).toContainText("cerca de R$ 49,90");
+    await expect(wishes.getByRole("link", { name: "Livro de receitas" })).toHaveAttribute(
+      "href",
+      "https://loja.example/livro",
+    );
+    await expect(wishes).toContainText("Caneca");
+    await context.close();
+  });
+
+  test("a Wishly account links its own list and the drawer sees it", async ({ browser }) => {
+    const owner = await registerUser("santa-org-list", "Olga");
+    const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+    const tokens = {
+      Ana: await claimSanta(group, "Ana"),
+      Bia: await claimSanta(group, "Bia"),
+      Caio: await claimSanta(group, "Caio"),
+    };
+    const ana = await registerUser("santa-ana", "Ana");
+    const list = await createList(ana, "Casa nova");
+    const items = seedItems(list.id, [
+      { name: "Cafeteira", price: 599.9 },
+      { name: "Toalha", price: 59 },
+      { name: "Vaso", price: 80 },
+    ]);
+    updateItem(items[0]!.id, { image_url: "https://img.loja.example/cafeteira.jpg" });
+    updateItem(items[2]!.id, { purchased: 1 });
+    // A list Ana only edits must not be offered.
+    const stranger = await registerUser("santa-dono", "Dono");
+    const foreign = await createList(stranger, "Lista de outra pessoa");
+    await addMember(stranger, foreign.id, ana, "editor");
+
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await loginQuick(page, ana);
+    await page.goto(`/g/${group.slug}#p=${tokens.Ana}`);
+    await page.getByRole("button", { name: "Usar uma lista minha" }).click();
+    const dialog = page.getByRole("dialog", { name: "Usar uma lista minha" });
+    await expect(dialog.getByText("Quem tirou você vai ver os itens desta lista.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Lista de outra pessoa/ })).toHaveCount(0);
+    await dialog.getByRole("button", { name: /Casa nova/ }).click();
+    await expect(page.getByText(/Usando a lista Casa nova do Wishly \(2 itens\)/)).toBeVisible();
+
+    await drawSanta(owner, group);
+    const drawer = await drawerOf(group, tokens, "Ana");
+    const other = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const drawerPage = await other.newPage();
+    await drawerPage.goto(`/g/${group.slug}#p=${drawer.token}`);
+    await drawerPage.getByRole("button", { name: "Toque para revelar" }).click();
+    const wishes = drawerPage.getByRole("list", { name: "Desejos de Ana" });
+    await expect(wishes).toContainText("Cafeteira");
+    await expect(wishes).toContainText("R$ 599,90");
+    await expect(wishes).toContainText("Toalha");
+    await expect(wishes).not.toContainText("Vaso");
+    await expect(wishes.locator("img")).toHaveAttribute(
+      "src",
+      new RegExp(
+        `^/api/public/secret-santa/${group.slug}/items/${items[0]!.id}/image\\?v=\\w+&sig=\\w+$`,
+      ),
+    );
+
+    await page.getByRole("button", { name: "Desligar lista" }).click();
+    await expect(page.getByRole("button", { name: "Usar uma lista minha" })).toBeVisible();
+    await drawerPage.reload();
+    await drawerPage.getByRole("button", { name: "Toque para revelar" }).click();
+    await expect(drawerPage.getByText("Ana ainda não fez a lista de desejos.")).toBeVisible();
+    await Promise.all([context.close(), other.close()]);
+  });
+
+  test("without a Wishly session the list option is not offered", async ({ browser }) => {
+    const owner = await registerUser("santa-nolist", "Olga");
+    const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+    const token = await claimSanta(group, "Ana");
+    const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+    const page = await context.newPage();
+    await page.goto(`/g/${group.slug}#p=${token}`);
+    await expect(page.getByRole("button", { name: "Adicionar item" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Usar uma lista minha" })).toHaveCount(0);
+    await context.close();
+  });
 });

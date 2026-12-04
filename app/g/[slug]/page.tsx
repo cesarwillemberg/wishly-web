@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ParticipantPage, ParticipantShell } from "@/components/secret-santa/participant-page";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { apiBaseUrl } from "@/lib/api/client";
+import { loadSession } from "@/lib/auth/session";
 import { parsePublicGroup, slugOk } from "@/lib/secret-santa";
 import { SITE_NAME } from "@/lib/seo";
 
@@ -64,7 +65,9 @@ export default function GroupRoute({ params }: { params: Promise<{ slug: string 
 async function GroupContent({ params }: { params: Promise<{ slug: string }> }) {
   await io();
   const { slug } = await params;
-  return <ParticipantPage key={slug} slug={slug} />;
+  // A Wishly session is optional here; it only offers "Usar uma lista minha".
+  const session = await loadSession();
+  return <ParticipantPage key={slug} slug={slug} signedIn={session.status === "ok"} />;
 }
 
 function GroupFallback() {
