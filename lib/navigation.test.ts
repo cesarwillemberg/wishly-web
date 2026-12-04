@@ -48,3 +48,7 @@ test("only allows same-site next paths", () => {
   assert.equal(safeNextPath("/\n/evil.example"), "/");
   assert.equal(safeNextPath("/list/a b"), "/");
 });
+
+test("the secret Santa call to action may return to the creation wizard", () => {
+  assert.equal(safeNextPath("/amigo-secreto/novo"), "/amigo-secreto/novo");
+});

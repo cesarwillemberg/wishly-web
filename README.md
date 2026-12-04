@@ -117,21 +117,23 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 
 ## Rotas
 
-| Caminho                     | Quem entra                                  | Hash antigo do Flutter       |
-| --------------------------- | ------------------------------------------- | ---------------------------- |
-| `/entrar`                   | público                                     | —                            |
-| `/cadastro`                 | público                                     | —                            |
-| `/confirmar-email`          | cadastro pendente (cookie `wishly_pending`) | —                            |
-| `/esqueci-senha`            | público                                     | —                            |
-| `/redefinir-senha#t=…`      | público (link do e-mail)                    | —                            |
-| `/termos`, `/privacidade`   | público                                     | —                            |
-| `/`                         | conta                                       | `#/`                         |
-| `/configuracoes`            | conta                                       | `#/configuracoes`            |
-| `/list/{id}`                | conta                                       | `#/list/{id}`                |
-| `/list/{id}/acesso`         | conta                                       | —                            |
-| `/compartilhar?url=&title=` | conta                                       | `#/compartilhar?url=&title=` |
-| `/l/{token}`                | público                                     | `#/l/{token}`                |
-| `/c/{code}`                 | público                                     | `#/c/{code}`                 |
+| Caminho                                                        | Quem entra                                  | Hash antigo do Flutter       |
+| -------------------------------------------------------------- | ------------------------------------------- | ---------------------------- |
+| `/entrar`                                                      | público                                     | —                            |
+| `/cadastro`                                                    | público                                     | —                            |
+| `/confirmar-email`                                             | cadastro pendente (cookie `wishly_pending`) | —                            |
+| `/esqueci-senha`                                               | público                                     | —                            |
+| `/redefinir-senha#t=…`                                         | público (link do e-mail)                    | —                            |
+| `/termos`, `/privacidade`                                      | público                                     | —                            |
+| `/`                                                            | conta                                       | `#/`                         |
+| `/configuracoes`                                               | conta                                       | `#/configuracoes`            |
+| `/list/{id}`                                                   | conta                                       | `#/list/{id}`                |
+| `/list/{id}/acesso`                                            | conta                                       | —                            |
+| `/compartilhar?url=&title=`                                    | conta                                       | `#/compartilhar?url=&title=` |
+| `/l/{token}`                                                   | público                                     | `#/l/{token}`                |
+| `/c/{code}`                                                    | público                                     | `#/c/{code}`                 |
+| `/amigo-secreto`, `/amigo-secreto/novo`, `/amigo-secreto/{id}` | conta                                       | —                            |
+| `/g/{slug}` (`#p=` com o link pessoal)                         | público, sem conta                          | —                            |
 
 O hash não chega ao servidor. Um script no layout troca `#/…` pelo caminho antes da página assentar. Links `/s/` e `/c/` do Render que ainda mandam para `#/l/` e `#/c/` caem na rota certa.
 
@@ -148,3 +150,11 @@ A sessão é o cookie httpOnly `wishly_session` (`Secure` em HTTPS, `SameSite=La
 - O e2e lê os códigos e links nos arquivos que a API grava em `e2e/.tmp/outbox` (`WISHLY_MAIL_OUTBOX`).
 
 O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`), a mesma do app Flutter.
+
+### Amigo secreto
+
+- Organizador (conta): `/amigo-secreto` lista os grupos, `/amigo-secreto/novo` é o assistente em 3 passos (rascunho em `sessionStorage`, só o nome é obrigatório) e `/amigo-secreto/{id}` é o painel (convite por `wa.me`, quem entrou, restrições, sortear, sortear de novo, reabrir, liberar nome, "Lembrar quem não viu", editar dados, excluir). Componentes em `components/secret-santa/`; regras puras em `lib/secret-santa.ts`; chamadas em `lib/client-api.ts`.
+- Participante (sem conta): `/g/{slug}` pelo BFF público (`lib/santa-public-client.ts`). O token pessoal fica só no `localStorage` (`wishly_secret_santa_v1`, `lib/secret-santa-token.ts`) e vai no cabeçalho `x-participant-token`. O link pessoal leva o token depois de `#p=`; a página guarda e limpa o endereço com `history.replaceState`. "Usar uma lista minha" e a lista das listas usam o BFF autenticado com chamadas próprias que não mandam para `/api/auth/clear` num 401.
+- Segurança: o BFF público aceita só os caminhos de `santaMethodAllowed` (`lib/public-bff-path.ts`), repassa `x-participant-token` só em `me/*` e só `v`/`sig` na foto assinada. BotID protege `claim`, `join` e o PUT de `me/email`. `/g/*` sai com `Referrer-Policy: no-referrer`, o Insights troca o slug por `[slug]` e o preview (OG) mostra só o nome do grupo.
+- A revelação é CSS (`.santa-reveal` em `globals.css`, desligada com `prefers-reduced-motion`). O tamanho do JS da página está em `docs/performance-audit.md`.
+- A data de exclusão aparece na revisão do assistente, no painel, no rodapé de `/g/{slug}` e nos e-mails. O e2e é `e2e/secret-santa.spec.ts`; a API precisa estar num branch com a migração 016.

@@ -116,6 +116,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Conta e segurança: a senha (guardada só como um código irreversível, nunca em texto), a data de confirmação do e-mail, as versões dos Termos e da Política que você aceitou e quando, e o número IP usado para limitar tentativas abusivas.",
         "Uso: listas, itens, categorias, notas, reservas, avisos de preço, foto de perfil e as suas preferências (por exemplo, receber e-mails de queda de preço).",
         "Dados técnicos: um cookie de sessão que mantém você conectado e preferências guardadas no navegador, como o tema e o andamento do tour de boas-vindas.",
+        "Amigo secreto: o organizador informa o nome do grupo, a data, o valor do presente, os nomes das pessoas e as restrições do sorteio. Quem participa não precisa de conta: usa o nome que está no grupo (ou o digita ao entrar), pode montar uma lista de desejos (o que quer, um link e um preço aproximado) e, se quiser, informa um e-mail para receber o link pessoal e o aviso do sorteio.",
       ],
     },
     {
@@ -127,6 +128,8 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Evitar fraudes, contas duplicadas e abuso (o CPF, por exemplo, impede mais de uma conta pela mesma pessoa; o IP limita tentativas): legítimo interesse (art. 7º, IX).",
         "Guardar o aceite dos Termos e da Política e cumprir obrigações legais: cumprimento de obrigação legal e exercício regular de direitos.",
         "Medir o uso do site e a eficácia de anúncios com ferramentas de terceiros (estatísticas e marketing): consentimento (art. 7º, I), que você dá ou recusa no aviso de cookies e pode retirar quando quiser.",
+        "Fazer o sorteio do amigo secreto e mostrar a cada pessoa quem ela tirou e a lista de desejos de quem foi tirado: legítimo interesse (art. 7º, IX), para prestar o serviço que o organizador e o grupo pediram.",
+        "Enviar por e-mail o link pessoal e o aviso do sorteio do amigo secreto: consentimento (art. 7º, I), dado ao marcar a opção e retirado a qualquer momento em “Parar de receber”.",
       ],
       paragraphs: [
         "Não usamos a sua data de nascimento nem o seu gênero para outra finalidade além de confirmar a idade mínima e conhecer o perfil geral de quem usa o Wishly. Não vendemos dados pessoais.",
@@ -141,7 +144,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
         "Vercel: hospedagem do site e medição de desempenho.",
         "Render: hospedagem da API do Wishly.",
         "Neon: banco de dados onde as informações ficam guardadas.",
-        "Resend: envio dos e-mails da conta e dos avisos de preço (recebe o e-mail do destinatário e o conteúdo da mensagem).",
+        "Resend: envio dos e-mails da conta, dos avisos de preço e do amigo secreto (recebe o e-mail do destinatário e o conteúdo da mensagem).",
         "ViaCEP e BrasilAPI: consulta de endereço pelo CEP digitado (recebem só o CEP).",
         "ScraperAPI: leitura de páginas de lojas que bloqueiam a leitura direta (recebe só o endereço do produto, sem dados da sua conta).",
       ],
@@ -150,6 +153,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
       title: "5. O que outras pessoas veem",
       paragraphs: [
         "Quem participa de uma lista com você vê o seu nome de exibição, a sua foto e o seu e-mail. Quem abre o link público de uma lista vê a lista e os itens, mas não os seus dados de cadastro. O CPF, a data de nascimento, o gênero e o endereço nunca aparecem para outras pessoas. O CPF aparece para você sempre mascarado (por exemplo, ***.456.789-**).",
+        "No amigo secreto, o organizador vê os nomes e se cada pessoa já entrou, já viu o resultado e tem lista, mas nunca vê quem tirou quem, os links pessoais nem os e-mails. Cada participante vê só quem tirou e a lista de desejos dessa pessoa. Quem usa uma lista do Wishly no amigo secreto deixa os itens ainda não comprados dessa lista visíveis para quem a tirou, sem dados de reservas.",
       ],
     },
     {
@@ -162,6 +166,7 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
       title: "7. Por quanto tempo guardamos",
       paragraphs: [
         "Guardamos os dados enquanto a sua conta existir. Ao excluir a conta, apagamos ou anonimizamos os dados, salvo os que precisarmos manter para cumprir obrigação legal ou para nos defender em processos. Cadastros cujo e-mail nunca foi confirmado podem ser removidos. Os códigos de confirmação e os links de recuperação valem por pouco tempo e depois deixam de funcionar.",
+        "Os grupos de amigo secreto, com os nomes, as listas de desejos, os e-mails e o sorteio de todos os participantes, são apagados 60 dias depois da data do evento, ou 120 dias depois da criação quando o grupo não tem data. A data exata aparece no próprio grupo e nos e-mails dele. O organizador pode excluir o grupo antes disso.",
       ],
     },
     {
@@ -188,8 +193,8 @@ export function privacySections(details: Details = LEGAL_DETAILS): LegalSection[
       paragraphs: [
         "Cookies necessários não dependem de consentimento e ficam sempre ativos. Cookies de estatísticas e de marketing só são usados se você permitir no aviso que aparece na primeira visita. Recusar não impede o uso do Wishly.",
         "Você pode mudar a escolha a qualquer momento em Configurações ou no link “Preferências de cookies” no fim desta página. Ao retirar uma permissão, apagamos os cookies dessas ferramentas e recarregamos a página. Pedimos a sua escolha de novo a cada 12 meses ou quando mudarmos as ferramentas.",
-        "Também guardamos no navegador, sem enviar a ninguém, o tema escolhido, o andamento do tour de boas-vindas e os dados de reservas anônimas de presentes.",
-        "A medição de acessos e de desempenho do site feita pela Vercel (Vercel Web Analytics e Speed Insights) não usa cookies. Antes do envio, removemos dos endereços das páginas os códigos de convite e de listas compartilhadas.",
+        "Também guardamos no navegador, sem enviar a ninguém, o tema escolhido, o andamento do tour de boas-vindas, os dados de reservas anônimas de presentes e o link pessoal de cada amigo secreto em que você entrou.",
+        "A medição de acessos e de desempenho do site feita pela Vercel (Vercel Web Analytics e Speed Insights) não usa cookies. Antes do envio, removemos dos endereços das páginas os códigos de convite, de listas compartilhadas e de grupos de amigo secreto.",
       ],
       items: [
         "Necessários, wishly_session: mantém você conectado. Dura 30 dias com “Manter conectado”, ou até fechar o navegador sem ele.",

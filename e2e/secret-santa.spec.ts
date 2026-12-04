@@ -7,7 +7,10 @@ import {
   createList,
   createSantaGroup,
   drawSanta,
+  lastLink,
+  mails,
   registerUser,
+  unique,
   santaMe,
   seedItems,
   updateItem,
@@ -468,4 +471,66 @@ test.describe("wishlists", () => {
     await expect(page.getByRole("button", { name: "Usar uma lista minha" })).toHaveCount(0);
     await context.close();
   });
+});
+
+test("the personal link and the draw notice arrive by e-mail, only with consent", async ({
+  browser,
+}) => {
+  const owner = await registerUser("santa-mail", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  const token = await claimSanta(group, "Ana");
+  const address = `${unique("ana-santa")}@example.com`;
+  const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+  const page = await context.newPage();
+  await page.goto(`/g/${group.slug}#p=${token}`);
+
+  const section = page.getByRole("region", { name: "Receber meu link por e-mail" });
+  await section.getByRole("textbox", { name: "E-mail" }).fill(address);
+  const consent = section.getByLabel("Quero receber meu link e o aviso do sorteio por e-mail");
+  await expect(consent).not.toBeChecked();
+  await section.getByRole("button", { name: "Enviar" }).click();
+  await expect(section.getByText("Marque a opção para receber por e-mail.")).toBeVisible();
+  expect(mails(address)).toHaveLength(0);
+  await consent.check();
+  await section.getByRole("button", { name: "Enviar" }).click();
+  await expect(section.getByText(/Enviamos o seu link para o seu e-mail/)).toBeVisible();
+
+  await expect.poll(() => mails(address, "santa-link").length).toBe(1);
+  const link = lastLink(address, "santa-link");
+  expect(link).toBe(`${WEB_URL}/g/${group.slug}#p=${token}`);
+  expect(mails(address, "santa-link")[0]!.text).toMatch(/serão apagados em/);
+
+  const elsewhere = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+  const other = await elsewhere.newPage();
+  await other.goto(link);
+  await expect(other.getByText("Você está como")).toContainText("Ana");
+
+  await drawSanta(owner, group);
+  await expect.poll(() => mails(address, "santa-drawn").length).toBe(1);
+  const notice = mails(address, "santa-drawn")[0]!;
+  expect(notice.text).toContain(`${WEB_URL}/g/${group.slug}`);
+  expect(notice.text).not.toContain("#p=");
+  expect(notice.text).not.toMatch(/\b(Bia|Caio)\b/);
+
+  await page.reload();
+  await section.getByRole("button", { name: "Parar de receber" }).click();
+  await expect(section.getByRole("textbox", { name: "E-mail" })).toBeVisible();
+  await Promise.all([context.close(), elsewhere.close()]);
+});
+
+test("the participant page offers to create your own group and links the privacy policy", async ({
+  browser,
+}) => {
+  const owner = await registerUser("santa-cta", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  const context = await browser.newContext({ baseURL: WEB_URL, storageState: ONBOARDING_OFF });
+  const page = await context.newPage();
+  await page.goto(`/g/${group.slug}`);
+  await expect(page.getByRole("link", { name: "Crie o seu amigo secreto" })).toHaveAttribute(
+    "href",
+    "/cadastro?next=%2Famigo-secreto%2Fnovo",
+  );
+  await page.getByRole("link", { name: "Privacidade" }).click();
+  await expect(page.getByText(/grupos de amigo secreto, com os nomes/)).toBeVisible();
+  await context.close();
 });
