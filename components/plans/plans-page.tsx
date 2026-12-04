@@ -116,7 +116,7 @@ export function PlansPage() {
               ) : null}
               <p className="text-sm leading-[1.5] text-muted">
                 {available
-                  ? "O pagamento é feito na página segura da Stripe, por cartão ou Pix. Cancele quando quiser; em até 7 dias da compra você recebe o valor de volta."
+                  ? "O pagamento é feito por cartão, na página segura da Stripe. Cancele quando quiser; em até 7 dias da compra você recebe o valor de volta."
                   : offers.isPending
                     ? "\u00a0"
                     : "A assinatura abre em breve."}
