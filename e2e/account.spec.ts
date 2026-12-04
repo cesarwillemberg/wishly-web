@@ -39,6 +39,17 @@ async function makePng(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.split(",")[1]!, "base64");
 }
 
+test("an account that already has a CPF sees it masked and cannot change it", async ({ page }) => {
+  const user = await registerUser("cpf-fixo");
+  await loginQuick(page, user);
+  await page.goto("/configuracoes");
+
+  await expect(page.getByText("O CPF não pode ser alterado depois de cadastrado.")).toBeVisible();
+  await expect(page.getByText(/^\*\*\*\.\d{3}\.\d{3}-\*\*$/)).toBeVisible();
+  await expect(page.locator("#settings-cpf")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Trocar CPF" })).toHaveCount(0);
+});
+
 test("the display name is cleaned, saved and can be cleared again", async ({ page }) => {
   const user = await registerUser("nome", "Nome Antigo");
   await loginQuick(page, user);
@@ -209,7 +220,11 @@ test("an account from before the sign-up asks for CPF and address is told what i
   await expect(page).toHaveURL(/\/configuracoes$/);
   await page.locator("#settings-cpf-password").fill(PASSWORD);
   await page.getByRole("button", { name: "Salvar CPF" }).click();
-  await expect(page.getByText("CPF atualizado.")).toBeVisible();
+  // Once saved, the CPF is read-only: only the masked number and the notice are shown.
+  await expect(page.getByText("O CPF não pode ser alterado depois de cadastrado.")).toBeVisible();
+  await expect(page.locator("#settings-cpf")).toHaveCount(0);
+  await expect(page.locator("#settings-cpf-password")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Salvar CPF" })).toHaveCount(0);
   // Only the masked number is ever shown, and the full one is nowhere on the page.
   await expect(page.getByText(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`)).toBeVisible();
   expect(await page.content()).not.toContain(cpf);
