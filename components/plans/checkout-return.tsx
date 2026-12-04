@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, syncCheckout } from "@/lib/client-api";
 import { passTargetHref } from "@/lib/plans";
 
-/** A Pix can take a while to settle: ask again every few seconds, for about a minute. */
+/** A Pix (event passes) can take a while to settle: ask again every few seconds, for about a minute. */
 const POLL_MS = 3000;
 const POLL_TIMES = 20;
 
