@@ -15,6 +15,7 @@ import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Input } from "@/components/ui/input";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { isPlanLimit, PlanLimitNotice } from "@/components/plans/plan-limit";
 import { Stepper } from "@/components/ui/stepper";
 import { ApiError, createSantaGroup } from "@/lib/client-api";
 import {
@@ -521,7 +522,11 @@ function Wizard() {
           <p className="text-sm text-muted">
             {deleteNotice(expectedDeleteAfter(eventAt), Boolean(eventAt))}
           </p>
-          {error ? <FormAlert>{error}</FormAlert> : null}
+          {error && isPlanLimit(create.error) ? (
+            <PlanLimitNotice message={error} />
+          ) : error ? (
+            <FormAlert>{error}</FormAlert>
+          ) : null}
           <div className="flex gap-2">
             <Button
               type="button"

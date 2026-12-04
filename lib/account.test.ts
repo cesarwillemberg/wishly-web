@@ -81,7 +81,9 @@ test("the session user keeps the photo and the alert preference", () => {
     emailVerified: true,
     profileComplete: false,
     pendingEmail: "nova@example.com",
+    plan: "plus",
   });
+  assert.equal(user.plan, "plus");
   assert.equal(user.profileComplete, false);
   assert.equal(user.pendingEmail, "nova@example.com");
   assert.equal(user.hasAvatar, true);

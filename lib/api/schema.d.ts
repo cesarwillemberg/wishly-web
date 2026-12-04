@@ -213,6 +213,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_me_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/secret-santa/groups": {
         parameters: {
             query?: never;
@@ -1921,6 +1938,48 @@ export interface components {
             /** Email Sent */
             email_sent: boolean;
         };
+        /** PlanLimits */
+        PlanLimits: {
+            /** Own Lists */
+            own_lists: number | null;
+            /** Shared Lists */
+            shared_lists: number | null;
+            /** Memberships */
+            memberships: number | null;
+            /** Santa Groups */
+            santa_groups: number | null;
+            /** Santa People */
+            santa_people: number;
+        };
+        /** PlanResponse */
+        PlanResponse: {
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "plus";
+            /** Enforced */
+            enforced: boolean;
+            /** Legacy */
+            legacy: boolean;
+            /** Plus Status */
+            plus_status: string | null;
+            /** Plus Until */
+            plus_until: string | null;
+            limits: components["schemas"]["PlanLimits"];
+            usage: components["schemas"]["PlanUsage"];
+        };
+        /** PlanUsage */
+        PlanUsage: {
+            /** Own Lists */
+            own_lists: number;
+            /** Shared Lists */
+            shared_lists: number;
+            /** Memberships */
+            memberships: number;
+            /** Santa Groups */
+            santa_groups: number;
+        };
         /** ProfileBody */
         ProfileBody: {
             /** Display Name */
@@ -2030,6 +2089,12 @@ export interface components {
             profile_complete: boolean;
             /** Pending Email */
             pending_email: string | null;
+            /**
+             * Plan
+             * @default free
+             * @enum {string}
+             */
+            plan: "free" | "plus";
         };
         /** ReceiverInfo */
         ReceiverInfo: {
@@ -2655,6 +2720,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_me_plan_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
                 };
             };
             /** @description Validation Error */

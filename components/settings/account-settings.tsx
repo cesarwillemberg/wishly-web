@@ -16,6 +16,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { avatarSrc, cleanDisplayName, passwordChangeError } from "@/lib/account";
 import { changePassword, deleteAvatar, updateProfile, uploadAvatar } from "@/lib/client-api";
 import { PHOTO_PICK_MAX_BYTES, PHOTO_TYPES } from "@/lib/crop-image";
+import { PlanSection } from "@/components/plans/plan-section";
 
 import {
   AddressSection,
@@ -60,6 +61,7 @@ export function AccountSettings() {
         placeholder={user.email.split("@")[0] ?? ""}
         onChanged={() => router.refresh()}
       />
+      <PlanSection />
       <PersonalDataSection />
       <ContactSection />
       <AddressSection />

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { NewListButton, useHeaderActions } from "@/components/app-shell";
 import { gsap, play, playAsync, useGSAP } from "@/components/motion/gsap";
 import { GettingStartedCard } from "@/components/onboarding/getting-started-card";
+import { ActionError, actionError } from "@/components/plans/plan-limit";
 import { usePageTour } from "@/components/onboarding/onboarding-provider";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
@@ -21,13 +22,15 @@ import { formatMoney } from "@/lib/money";
 import { DURATION, EASE, staggerAmount } from "@/lib/motion";
 import { TOUR_TARGETS } from "@/lib/onboarding";
 
+type ActionErrorState = { text: string; plan: boolean } | null;
+
 export function ListsHome() {
   const queryClient = useQueryClient();
   const { setActions } = useHeaderActions();
   const lists = useQuery({ queryKey: ["lists"], queryFn: fetchLists });
   const [editor, setEditor] = useState<{ mode: "create" | "rename"; list?: WishList } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<WishList | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ActionErrorState>(null);
 
   const save = useMutation({
     mutationFn: async (name: string) => {
@@ -39,8 +42,7 @@ export function ListsHome() {
       setError(null);
       await queryClient.invalidateQueries({ queryKey: ["lists"] });
     },
-    onError: (reason) =>
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível salvar."),
+    onError: (reason) => setError(actionError(reason, "Não foi possível salvar.")),
   });
 
   useEffect(() => {
@@ -107,8 +109,7 @@ export function ListsHome() {
         gsap.set(card, { clearProps: "opacity,transform" });
       }
     },
-    onError: (reason) =>
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível excluir."),
+    onError: (reason) => setError(actionError(reason, "Não foi possível excluir.")),
   });
 
   return (
@@ -186,7 +187,7 @@ export function ListsHome() {
         <p className="mt-3 leading-[1.4] text-muted">
           A lista e os itens saem da sua conta. O link compartilhado deixa de funcionar.
         </p>
-        {error ? <p className="mt-3 text-danger">{error}</p> : null}
+        <ActionError error={error} className="mt-3" />
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setPendingDelete(null)}>
             Cancelar
@@ -299,7 +300,7 @@ function NameDialog({
   confirm: string;
   initial: string;
   busy: boolean;
-  error: string | null;
+  error: ActionErrorState;
   onClose: () => void;
   onSave: (name: string) => void;
 }) {
@@ -332,7 +333,7 @@ function NameFields({
   confirm: string;
   initial: string;
   busy: boolean;
-  error: string | null;
+  error: ActionErrorState;
   onClose: () => void;
   onSave: (name: string) => void;
 }) {
@@ -361,7 +362,11 @@ function NameFields({
         autoFocus
         onChange={(event) => setName(event.target.value)}
       />
-      {error || localError ? <p className="mt-3 text-danger">{error || localError}</p> : null}
+      {localError ? (
+        <p className="mt-3 text-danger">{localError}</p>
+      ) : (
+        <ActionError error={error} className="mt-3" />
+      )}
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar

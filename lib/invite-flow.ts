@@ -12,6 +12,9 @@ export function inviteErrorMessage(status: number | null): string {
   if (status === 401) {
     return "Sua sessão expirou. Entre novamente para aceitar o convite.";
   }
+  if (status === 402) {
+    return "No plano grátis você pode participar de 1 lista de outra pessoa. Saia da outra ou conheça o Wishly Plus.";
+  }
   if (status === 429) {
     return "Muitas tentativas. Aguarde um pouco e tente novamente.";
   }

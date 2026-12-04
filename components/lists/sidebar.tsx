@@ -7,12 +7,13 @@ import { useId, useState, type FormEvent } from "react";
 import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { OnboardingMenuItems } from "@/components/onboarding/onboarding-menu-items";
+import { ActionError, actionError } from "@/components/plans/plan-limit";
 import { avatarSrc } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { SidebarEntriesSkeleton } from "@/components/lists/skeletons";
-import { ApiError, createList } from "@/lib/client-api";
+import { createList } from "@/lib/client-api";
 import { roleLabel, type WishList } from "@/lib/domain";
 
 export function ListSidebar({
@@ -36,14 +37,14 @@ export function ListSidebar({
   const logoutFormId = useId();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; plan: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Informe um nome.");
+      setError({ text: "Informe um nome.", plan: false });
       return;
     }
     setBusy(true);
@@ -54,7 +55,7 @@ export function ListSidebar({
       setCreating(false);
       onCreated(list);
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "Não foi possível criar.");
+      setError(actionError(reason, "Não foi possível criar."));
       setBusy(false);
     }
   }
@@ -125,7 +126,7 @@ export function ListSidebar({
               placeholder="Nome da lista"
               onChange={(event) => setName(event.target.value)}
             />
-            {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+            <ActionError error={error} className="mt-2 text-sm" />
             <div className="mt-2 flex gap-2">
               <Button type="submit" size="sm" disabled={busy}>
                 {busy ? "Salvando…" : "Criar"}

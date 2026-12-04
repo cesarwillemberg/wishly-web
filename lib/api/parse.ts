@@ -11,6 +11,7 @@ export type ApiUser = {
   emailVerified: boolean;
   profileComplete: boolean;
   pendingEmail: string | null;
+  plan: "free" | "plus";
 };
 
 export type SessionUser = {
@@ -26,6 +27,8 @@ export type SessionUser = {
   profileComplete: boolean;
   /** An address waiting for its confirmation code; the account still uses `email`. */
   pendingEmail: string | null;
+  /** Wishly Plus or the free plan. An API from before plans existed counts as free. */
+  plan: "free" | "plus";
 };
 
 export function cleanEmail(value: string): string | null {
@@ -59,6 +62,7 @@ export function toSessionUser(user: ApiUser): SessionUser {
     emailVerified: user.emailVerified,
     profileComplete: user.profileComplete,
     pendingEmail: user.pendingEmail,
+    plan: user.plan,
   };
 }
 
@@ -82,6 +86,7 @@ export function parseUser(value: unknown): ApiUser | null {
     emailVerified: record.email_verified !== false,
     profileComplete: record.profile_complete !== false,
     pendingEmail: stringOrNull(record.pending_email),
+    plan: record.plan === "plus" ? "plus" : "free",
   };
 }
 
