@@ -61,6 +61,11 @@ export function offerPass(info: PlanInfo | null | undefined, kind: PassTarget, t
   return Boolean(info && info.enforced && info.plan === "free" && !passFor(info, kind, targetId));
 }
 
+/** The account menus offer Plus to a free account (legacy ones too) once the plans are on. */
+export function offerPlus(info: PlanInfo | null | undefined): boolean {
+  return Boolean(info && info.enforced && info.plan === "free");
+}
+
 function parsePasses(value: unknown): EventPass[] {
   if (!Array.isArray(value)) return [];
   const passes: EventPass[] = [];

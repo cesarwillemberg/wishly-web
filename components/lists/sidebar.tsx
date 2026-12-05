@@ -16,6 +16,7 @@ import { useSessionUser } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { OnboardingMenuItems } from "@/components/onboarding/onboarding-menu-items";
 import { ActionError, actionError } from "@/components/plans/plan-limit";
+import { PlusMenuItem, usePlusOffer } from "@/components/plans/plus-menu-item";
 import { avatarSrc } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
@@ -42,6 +43,7 @@ export function ListSidebar({
   onCreated: (list: WishList) => void;
 }) {
   const user = useSessionUser();
+  const offerPlus = usePlusOffer();
   const logoutFormId = useId();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -173,6 +175,7 @@ export function ListSidebar({
             align="start"
             className="w-[var(--radix-dropdown-menu-trigger-width)]"
           >
+            {offerPlus ? <PlusMenuItem onLeave={onClose} /> : null}
             <MenuItem asChild>
               <Link href="/eventos" onClick={onClose}>
                 <CalendarHeart className="size-5" />

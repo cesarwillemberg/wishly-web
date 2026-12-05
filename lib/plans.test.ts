@@ -6,6 +6,7 @@ import {
   formatCents,
   isStripeUrl,
   offerPass,
+  offerPlus,
   PASS_PRICES,
   passFor,
   passTargetHref,
@@ -84,6 +85,15 @@ test("the plan section waits for the plans to start, except for Plus", () => {
   assert.equal(showPlanSection(null), false);
   assert.equal(planLabel("plus"), "Wishly Plus");
   assert.equal(planLabel("free"), "Plano grátis");
+});
+
+test("the account menus offer Plus only to free accounts once the plans are on", () => {
+  assert.equal(offerPlus(null), false);
+  assert.equal(offerPlus(undefined), false);
+  assert.equal(offerPlus(parsePlan({ ...FREE, enforced: false })), false);
+  assert.equal(offerPlus(parsePlan({ ...FREE, plan: "plus" })), false);
+  assert.equal(offerPlus(parsePlan(FREE)), true);
+  assert.equal(offerPlus(parsePlan({ ...FREE, legacy: true })), true);
 });
 
 test("the prices match the ones registered in Stripe", () => {

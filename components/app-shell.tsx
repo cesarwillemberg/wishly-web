@@ -7,6 +7,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { Avatar } from "@/components/avatar";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { OnboardingMenuItems } from "@/components/onboarding/onboarding-menu-items";
+import { PlusMenuItem, usePlusOffer } from "@/components/plans/plus-menu-item";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/dropdown-menu";
 import { avatarSrc } from "@/lib/account";
 import type { SessionUser } from "@/lib/api/parse";
@@ -78,6 +79,7 @@ export function NewListButton({ onClick }: { onClick: () => void }) {
 }
 
 function AccountMenu({ user }: { user: SessionUser }) {
+  const offerPlus = usePlusOffer();
   return (
     <Menu>
       <MenuTrigger
@@ -89,6 +91,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
         <span className="hidden truncate text-sm font-semibold sm:inline">{user.name}</span>
       </MenuTrigger>
       <MenuContent>
+        {offerPlus ? <PlusMenuItem /> : null}
         <MenuItem asChild>
           <Link href="/eventos">
             <CalendarHeart className="size-5" />
