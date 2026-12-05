@@ -1621,6 +1621,11 @@ export interface components {
             kind?: string | null;
             /** Target Id */
             target_id?: string | null;
+            /**
+             * Method
+             * @description card or pix. Missing means card. Pix is for passes and plus_yearly only.
+             */
+            method?: string | null;
         };
         /** ClaimBody */
         ClaimBody: {
@@ -2482,6 +2487,13 @@ export interface components {
             purchase: string;
             /** Target Id */
             target_id?: string | null;
+            /** Method */
+            method?: string | null;
+            /**
+             * Failed
+             * @default false
+             */
+            failed: boolean;
         };
         /**
          * TieAccountBody

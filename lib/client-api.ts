@@ -31,6 +31,7 @@ import {
   type CheckoutKind,
   type CheckoutResult,
   type Offers,
+  type PaymentMethod,
   type PlanInfo,
 } from "./plans";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
@@ -167,9 +168,16 @@ function stripeUrl(data: unknown): string {
   return url;
 }
 
-/** Stripe's Checkout page for Wishly Plus. The caller sends the browser there. */
-export function startCheckout(kind: CheckoutKind, targetId?: string): Promise<string> {
-  const body = targetId ? { kind, target_id: targetId } : { kind };
+/**
+ * Stripe's Checkout page for Wishly Plus or a pass. The caller sends the browser there.
+ * `method` is always sent (the API's default is never relied on); `target_id` only for a pass.
+ */
+export function startCheckout(
+  kind: CheckoutKind,
+  targetId: string | null | undefined,
+  method: PaymentMethod,
+): Promise<string> {
+  const body = targetId ? { kind, target_id: targetId, method } : { kind, method };
   return bff("billing/checkout", { method: "POST", ...json(body) }).then(stripeUrl);
 }
 

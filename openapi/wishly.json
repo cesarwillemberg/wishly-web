@@ -6414,6 +6414,18 @@
               }
             ],
             "title": "Target Id"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "card or pix. Missing means card. Pix is for passes and plus_yearly only."
           }
         },
         "type": "object",
@@ -9162,6 +9174,22 @@
               }
             ],
             "title": "Target Id"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed",
+            "default": false
           }
         },
         "type": "object",
