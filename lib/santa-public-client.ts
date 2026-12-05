@@ -83,22 +83,54 @@ export async function fetchPublicGroup(slug: string): Promise<PublicGroup> {
   return parsePublicGroup(await call(publicPath(slug), { credentials: "omit" })) ?? unexpected();
 }
 
-export async function claimName(slug: string, participantId: string) {
-  const data = await call(publicPath(slug, "claim"), {
+/**
+ * Picking a name or joining. `onAccount` (signed in, "Guardar na minha conta Wishly" ticked) goes
+ * through the signed-in BFF: the name is tied to the account and no token comes back. Otherwise
+ * the public BFF without cookies, which returns the personal token.
+ */
+function pickPath(
+  slug: string,
+  action: "claim" | "join",
+  onAccount: boolean,
+): [string, RequestInit] {
+  return onAccount
+    ? [`/api/bff/${segments(slug, [action])}`, { credentials: "same-origin" }]
+    : [publicPath(slug, action), { credentials: "omit" }];
+}
+
+export async function claimName(slug: string, participantId: string, onAccount = false) {
+  const [path, init] = pickPath(slug, "claim", onAccount);
+  const data = await call(path, {
+    ...init,
     method: "POST",
-    credentials: "omit",
     body: JSON.stringify({ participant_id: participantId }),
   });
   return parseClaim(data) ?? unexpected();
 }
 
-export async function joinGroup(slug: string, name: string) {
-  const data = await call(publicPath(slug, "join"), {
-    method: "POST",
-    credentials: "omit",
-    body: JSON.stringify({ name }),
-  });
+export async function joinGroup(slug: string, name: string, onAccount = false) {
+  const [path, init] = pickPath(slug, "join", onAccount);
+  const data = await call(path, { ...init, method: "POST", body: JSON.stringify({ name }) });
   return parseClaim(data) ?? unexpected();
+}
+
+/** "Salvar na minha conta": trades this browser's token for the account. The token stops working. */
+export async function linkAccount(slug: string, token: string): Promise<SantaMe> {
+  const data = await call(`/api/bff/${segments(slug, ["me", "account"])}`, {
+    method: "POST",
+    credentials: "same-origin",
+    body: JSON.stringify({ participant_token: token }),
+  });
+  return me(data);
+}
+
+/** "Remover da minha conta": the account lets go, and this browser gets a new personal token. */
+export async function unlinkAccount(slug: string): Promise<string> {
+  const data = await call(`/api/bff/${segments(slug, ["me", "account"])}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  return parseClaim(data)?.token ?? unexpected();
 }
 
 export async function fetchMe(slug: string, access: SantaAccess): Promise<SantaMe> {

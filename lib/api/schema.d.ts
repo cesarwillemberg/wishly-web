@@ -507,7 +507,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Claim Name */
+        /**
+         * Claim Name
+         * @description With a session (the signed-in BFF, when the person ticks "Guardar na minha conta Wishly") the
+         *     name is tied to the account and there is no token. Without one, a personal token as before.
+         */
         post: operations["claim_name_api_secret_santa__slug__claim_post"];
         delete?: never;
         options?: never;
@@ -527,6 +531,32 @@ export interface paths {
         /** Join Group */
         post: operations["join_group_api_secret_santa__slug__join_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/secret-santa/{slug}/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tie Account
+         * @description "Salvar na minha conta": trades the personal token of this browser for the account, so the
+         *     person opens their part signed in on any device. The token stops working.
+         */
+        post: operations["tie_account_api_secret_santa__slug__me_account_post"];
+        /**
+         * Untie Account
+         * @description "Remover da minha conta": the person gets a new personal token for this browser and keeps
+         *     their part (wishes, draw, e-mail). The linked Wishly list goes, since it belongs to the account.
+         */
+        delete: operations["untie_account_api_secret_santa__slug__me_account_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -637,6 +667,27 @@ export interface paths {
         post?: never;
         /** Remove Email */
         delete: operations["remove_email_api_secret_santa__slug__me_email_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Events
+         * @description Live events the account organizes or takes part in: upcoming first, then those without a
+         *     date, then those that already happened. Events past their retention date never show.
+         */
+        get: operations["my_events_api_me_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1578,11 +1629,12 @@ export interface components {
         };
         /**
          * ClaimResponse
-         * @description `token` is shown only here. The API keeps only its SHA-256 digest.
+         * @description `token` is shown only here. The API keeps only its SHA-256 digest. Null when the name was
+         *     tied to the signed-in account instead: that person comes in through the session.
          */
         ClaimResponse: {
             /** Token */
-            token: string;
+            token: string | null;
             /** Participant Id */
             participant_id: string;
         };
@@ -1728,6 +1780,48 @@ export interface components {
         /** EmailInviteResendResponse */
         EmailInviteResendResponse: {
             invite: components["schemas"]["EmailInvite"];
+        };
+        /** EventListResponse */
+        EventListResponse: {
+            /** Events */
+            events: components["schemas"]["EventSummary"][];
+        };
+        /** EventSummary */
+        EventSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "secret_santa";
+            /** Kind Label */
+            kind_label: string;
+            /** Category */
+            category: string | null;
+            /** Custom Label */
+            custom_label: string | null;
+            /** Title */
+            title: string;
+            /** Starts At */
+            starts_at: string | null;
+            /** Created At */
+            created_at: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "organizer" | "participant";
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Detail */
+            detail: string | null;
+            /** Attention */
+            attention: boolean;
+            /** Public Id */
+            public_id: string | null;
         };
         /** Exclusion */
         Exclusion: {
@@ -1975,6 +2069,11 @@ export interface components {
             receiver: components["schemas"]["ReceiverInfo"] | null;
             /** Via Account */
             via_account: boolean;
+            /**
+             * Organizer
+             * @default false
+             */
+            organizer: boolean;
         };
         /** MemberBody */
         MemberBody: {
@@ -2383,6 +2482,14 @@ export interface components {
             purchase: string;
             /** Target Id */
             target_id?: string | null;
+        };
+        /**
+         * TieAccountBody
+         * @description Sent through the signed-in BFF, which cannot forward custom headers, so the token is in the body.
+         */
+        TieAccountBody: {
+            /** Participant Token */
+            participant_token?: string | null;
         };
         /**
          * UpdateGroupBody
@@ -3624,7 +3731,9 @@ export interface operations {
     claim_name_api_secret_santa__slug__claim_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 slug: string;
             };
@@ -3659,7 +3768,9 @@ export interface operations {
     join_group_api_secret_santa__slug__join_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 slug: string;
             };
@@ -3673,6 +3784,76 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tie_account_api_secret_santa__slug__me_account_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TieAccountBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    untie_account_api_secret_santa__slug__me_account_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4035,6 +4216,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_events_api_me_events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventListResponse"];
                 };
             };
             /** @description Validation Error */

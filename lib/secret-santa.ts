@@ -98,6 +98,8 @@ export type SantaMe = {
   seenPreviousVersion: boolean;
   /** Came in through the Wishly session, not a personal link. */
   viaAccount: boolean;
+  /** The organizer taking part. They untie in the group panel, not with "Remover da minha conta". */
+  organizer: boolean;
   receiver: { name: string; wishes: SantaWish[]; list: LinkedList | null } | null;
 };
 
@@ -305,6 +307,7 @@ export function parseSantaMe(value: unknown): SantaMe | null {
     viewed: raw.viewed === true,
     seenPreviousVersion: raw.seen_previous_version === true,
     viaAccount: raw.via_account === true,
+    organizer: raw.organizer === true,
     receiver:
       receiver && receiverName !== null
         ? {
@@ -316,11 +319,14 @@ export function parseSantaMe(value: unknown): SantaMe | null {
   };
 }
 
-export function parseClaim(value: unknown): { token: string; participantId: string } | null {
+/** `token` is null when the name went to the signed-in account: that person comes in through the session. */
+export function parseClaim(value: unknown): { token: string | null; participantId: string } | null {
   const raw = record(value);
-  const token = str(raw?.token);
   const participantId = str(raw?.participant_id);
-  return token && participantId ? { token, participantId } : null;
+  if (!raw || !participantId) return null;
+  if (raw.token === null) return { token: null, participantId };
+  const token = str(raw.token);
+  return token ? { token, participantId } : null;
 }
 
 /**

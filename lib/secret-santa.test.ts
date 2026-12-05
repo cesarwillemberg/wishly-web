@@ -17,6 +17,7 @@ import {
   nameKey,
   notViewed,
   parseBudgetInput,
+  parseClaim,
   parseGroupList,
   parseOrganizerGroup,
   parsePastedNames,
@@ -274,4 +275,18 @@ test("the organizer joins their own group without being listed twice", () => {
   assert.equal(withOrganizer(["Ana"], true, "x".repeat(41)).organizerIndex, null);
   const full = Array.from({ length: 100 }, (_, index) => `P${index}`);
   assert.equal(withOrganizer(full, true, "Olga").organizerIndex, null);
+});
+
+test("a claim carries a token, or null when the name went to the account", () => {
+  assert.deepEqual(parseClaim({ token: "tok_1", participant_id: "p1" }), {
+    token: "tok_1",
+    participantId: "p1",
+  });
+  assert.deepEqual(parseClaim({ token: null, participant_id: "p1" }), {
+    token: null,
+    participantId: "p1",
+  });
+  assert.equal(parseClaim({ token: "", participant_id: "p1" }), null);
+  assert.equal(parseClaim({ participant_id: "p1" }), null);
+  assert.equal(parseClaim({ token: "tok_1" }), null);
 });

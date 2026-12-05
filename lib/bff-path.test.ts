@@ -82,7 +82,6 @@ test("allows the organizer's secret Santa routes and linking a list, nothing els
     allowedBackendPath(["secret-santa", "abcdefghijkm", "me", "list"]),
     "secret-santa/abcdefghijkm/me/list",
   );
-  assert.equal(allowedBackendPath(["secret-santa", "abcdefghijkm", "claim"]), null);
   assert.equal(allowedBackendPath(["secret-santa", "groups", "g1", "assignments"]), null);
   assert.equal(allowedBackendPath(["cron", "santa-cleanup"]), null);
 });
@@ -103,11 +102,27 @@ test("the tied account reaches its own part through the signed-in BFF, never the
     "secret-santa/groups/g1/me",
   );
   assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "me", "email"]), null);
-  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "claim"]), null);
   assert.equal(
     allowedBackendPath(["secret-santa", "AbCdEfGh2345", "me", "wishes", "w1", "x"]),
     null,
   );
+});
+
+test("a signed-in person may pick a name, join, and save or remove it on the account", () => {
+  for (const tail of [["claim"], ["join"], ["me", "account"]]) {
+    const segments = ["secret-santa", "AbCdEfGh2345", ...tail];
+    assert.equal(allowedBackendPath(segments), segments.join("/"));
+  }
+  // Only for a real group slug: 12 base58 characters (no 0, O, I or l).
+  assert.equal(allowedBackendPath(["secret-santa", "curto", "claim"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh234O", "join"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "me", "account", "x"]), null);
+  assert.equal(allowedBackendPath(["secret-santa", "AbCdEfGh2345", "assignments"]), null);
+});
+
+test("allows reading the account's events", () => {
+  assert.equal(allowedBackendPath(["me", "events"]), "me/events");
+  assert.equal(allowedBackendPath(["me", "events", "e1"]), null);
 });
 
 test("allows reading the account's plan and nothing under it", () => {
