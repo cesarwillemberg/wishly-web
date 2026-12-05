@@ -7,7 +7,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/entrar", "/l/"],
+      // `/$` is the landing page alone: everything under `/` stays closed.
+      allow: ["/$", "/entrar", "/l/"],
       disallow: ["/"],
     },
     sitemap: `${site}/sitemap.xml`,

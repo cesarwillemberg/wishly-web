@@ -48,8 +48,8 @@ test("signing up in three steps, confirming the e-mail and landing on the lists"
   await expect(page).toHaveURL(/\/confirmar-email/);
   await expect(page.getByRole("heading", { name: "Confirme o seu e-mail" })).toBeVisible();
   await expect(page.getByText(/n\*\*\*@e\*\*\*\.com/)).toBeVisible();
-  // Until the code is typed, nothing private opens.
-  await page.goto("/");
+  // Until the code is typed, nothing private opens (`/` is the landing page without a session).
+  await page.goto("/configuracoes");
   await expect(page).toHaveURL(/\/entrar/);
 
   await page.goto("/confirmar-email");
@@ -270,6 +270,6 @@ test("a sign-up that is not confirmed cannot be used to sign in", async ({ page 
   });
   expect(response.status()).toBe(403);
   expect((await response.json()).code).toBe("email_not_verified");
-  await page.goto("/");
+  await page.goto("/configuracoes");
   await expect(page).toHaveURL(/\/entrar/);
 });

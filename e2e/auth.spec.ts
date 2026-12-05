@@ -129,7 +129,8 @@ test("a wrong password shows the API message and stays on the form", async ({ pa
 });
 
 test("private pages send anonymous visitors to the sign-in form", async ({ page }) => {
-  for (const path of ["/", "/configuracoes", "/list/qualquer-id"]) {
+  // `/` is not on this list: without a session it is the landing page (e2e/landing.spec.ts).
+  for (const path of ["/configuracoes", "/list/qualquer-id", "/amigo-secreto"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar/);
   }

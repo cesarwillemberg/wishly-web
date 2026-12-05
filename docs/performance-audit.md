@@ -83,3 +83,15 @@ Medição igual à das animações: todo o JavaScript de `/_next/static` baixado
 | `/entrar`                           | 671 KB | 213 KB |
 
 A rota do participante custa cerca de 15 KB gzip além do layout raiz. A meta de 100 KB gzip do plano do amigo secreto não cabe: só os providers do layout raiz (React Query, tema, consentimento, analytics adiados, service worker, Insights) já passam de 190 KB. A página do participante não importa GSAP nem `components/motion`: a revelação é CSS (`.santa-reveal`) e os diálogos usam `PlainDialog` (`components/ui/plain-dialog.tsx`, entrada em CSS, `.plain-sheet`), que divide com o `Modal` só o contador de rolagem (`components/ui/scroll-lock.ts`). O número quase não muda porque o GSAP já chega pelo layout raiz (o aviso de nova versão em `components/service-worker.tsx` o usa). Para baixar perto de 100 KB seria preciso tirar peso do layout raiz, fora deste trabalho. Não medido: tempo de execução, LCP e celular real.
+
+## Página inicial pública (landing, 2026-12-04)
+
+Mesma medição: todo o JavaScript de `/_next/static` até a rede ficar parada, build de produção, Chromium 1280×720, contexto novo e sem sessão, gzip calculado no script.
+
+| Página                        | Bruto  | Gzip   |
+| ----------------------------- | ------ | ------ |
+| `/offline` (só o layout raiz) | 612 KB | 192 KB |
+| `/entrar`                     | 672 KB | 214 KB |
+| `/` sem sessão (landing)      | 749 KB | 240 KB |
+
+A landing custa cerca de 26 KB gzip a mais que `/entrar`. A página é gerada no build (`○ /inicio`) e quase toda é Server Component; o JavaScript a mais vem do menu de tema (Radix Dropdown), do `LandingReveal` e do link de preferências de cookies. O GSAP já chega pelo layout raiz. Se precisar baixar, o primeiro candidato é carregar o menu de tema sob demanda. Não medido: LCP, Vercel e celular real.
