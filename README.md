@@ -128,7 +128,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/esqueci-senha`                                               | público                                     | —                            |
 | `/redefinir-senha#t=…`                                         | público (link do e-mail)                    | —                            |
 | `/termos`, `/privacidade`                                      | público                                     | —                            |
-| `/`                                                            | conta                                       | `#/`                         |
+| `/`                                                            | sem sessão: landing; com sessão: as listas  | `#/`                         |
 | `/configuracoes`                                               | conta                                       | `#/configuracoes`            |
 | `/list/{id}`                                                   | conta                                       | `#/list/{id}`                |
 | `/list/{id}/acesso`                                            | conta                                       | —                            |
@@ -143,6 +143,17 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 O hash não chega ao servidor. Um script no layout troca `#/…` pelo caminho antes da página assentar. Links `/s/` e `/c/` do Render que ainda mandam para `#/l/` e `#/c/` caem na rota certa.
 
 A sessão é o cookie httpOnly `wishly_session` (`Secure` em HTTPS, `SameSite=Lax`). Com "Manter conectado" ele dura 30 dias; sem, é um cookie de sessão (some ao fechar o navegador) e o token vale 12 horas. O JavaScript da página não vê o JWT. Trocar a senha no backend invalida o token pelo `token_version`; a próxima página pede para entrar de novo.
+
+### Página inicial (landing)
+
+- Sem o cookie `wishly_session`, o `proxy.ts` reescreve `/` para `app/inicio/page.tsx`; o endereço continua `/`. Com o cookie, `/` são as listas, como antes. Uma visita direta a `/inicio` volta para `/`. O Next passa a reescrita de novo pelo proxy, que a deixa seguir pelo cabeçalho `x-wishly-landing`.
+- A página não depende de quem visita, então é gerada no build (`○ /inicio`). Metadados próprios com `canonical: "/"`, JSON-LD `FAQPage`, `robots.txt` com `Allow: /$` e `/` no sitemap. As outras rotas continuam fechadas para buscadores.
+- Textos, passos, perguntas e funções ficam em `lib/landing.ts` (com teste em `lib/landing.test.ts`). Preços e limites vêm de `lib/plans.ts` (`PLAN_FEATURES`, `PLUS_PRICES`, `PASS_PRICES`): mudou lá, muda na landing. Sem sessão não há `billing/offers`, então os valores são os fixos.
+- Seções em `components/landing/`: cabeçalho, topo com a lista de exemplo (`SamplePreview`), como funciona, funções com desenhos, amigo secreto, planos, perguntas, convite final e rodapé. `PlanCard` (`components/plans/plan-card.tsx`) é o mesmo de `/plano`.
+- Os desenhos (`components/landing/illustrations.tsx`) são feitos com as cores do tema, `aria-hidden` e só com `div`/`p`/`span`: nada de `article`, título ou link.
+- "Assinar o Plus" leva a `/cadastro?next=%2Fplano` e "Criar um amigo secreto" a `/cadastro?next=%2Famigo-secreto%2Fnovo`. A extensão do navegador aparece com "Em breve", porque não está em nenhuma loja.
+- `LandingReveal` (`components/landing/reveal.tsx`) faz aparecer os blocos `[data-reveal]` que começam abaixo da tela. Sem JavaScript ou com `prefers-reduced-motion`, nada se mexe. As grades usam `grid-cols-1` (`minmax(0, 1fr)`) no celular; sem isso, o endereço comprido do desenho alargava a página.
+- Quem instalar o PWA sem ter entrado abre a landing (`start_url` é `/`). O e2e é `e2e/landing.spec.ts`.
 
 ### Cadastro, confirmação e recuperação
 
