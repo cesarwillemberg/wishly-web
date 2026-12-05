@@ -17,6 +17,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { useSessionUser } from "@/components/app-shell";
 import { SANTA_GROUPS_KEY } from "@/components/secret-santa/groups-page";
+import { EVENTS_KEY } from "@/lib/events";
 import { ExclusionsEditor, type ExclusionPair } from "@/components/secret-santa/exclusions-editor";
 import { GroupDetailsDialog } from "@/components/secret-santa/group-details-dialog";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,7 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
     onSuccess: (group) => {
       queryClient.setQueryData(key, group);
       void queryClient.invalidateQueries({ queryKey: SANTA_GROUPS_KEY });
+      void queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
     },
   });
 
@@ -140,6 +142,7 @@ export function OrganizerPanel({ groupId }: { groupId: string }) {
     mutationFn: () => deleteSantaGroup(groupId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: SANTA_GROUPS_KEY });
+      void queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
       router.push("/amigo-secreto");
     },
   });

@@ -28,8 +28,8 @@ test("the organizer creates a group of ten with a couple in under 90 seconds", a
 
   await page.goto("/");
   await page.getByRole("button", { name: "Conta" }).first().click();
-  await page.getByRole("menuitem", { name: "Amigo secreto" }).click();
-  await expect(page.getByRole("heading", { name: "Amigo secreto", level: 1 })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Meus eventos" }).click();
+  await expect(page.getByRole("heading", { name: "Meus eventos", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Criar amigo secreto" }).click();
 
   const name = page.getByLabel("Nome do grupo");

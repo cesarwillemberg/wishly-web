@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift, Plus, Settings } from "lucide-react";
+import { CalendarHeart, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
@@ -90,9 +90,9 @@ function AccountMenu({ user }: { user: SessionUser }) {
       </MenuTrigger>
       <MenuContent>
         <MenuItem asChild>
-          <Link href="/amigo-secreto">
-            <Gift className="size-5" />
-            Amigo secreto
+          <Link href="/eventos">
+            <CalendarHeart className="size-5" />
+            Meus eventos
           </Link>
         </MenuItem>
         <MenuItem asChild>
