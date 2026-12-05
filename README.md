@@ -136,7 +136,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/l/{token}`                                                   | público                                     | `#/l/{token}`                |
 | `/c/{code}`                                                    | público                                     | `#/c/{code}`                 |
 | `/amigo-secreto`, `/amigo-secreto/novo`, `/amigo-secreto/{id}` | conta                                       | —                            |
-| `/eventos`                                                     | conta                                       | —                            |
+| `/eventos`, `/eventos/novo`                                    | conta                                       | —                            |
 | `/g/{slug}` (`#p=` com o link pessoal)                         | público, sem conta                          | —                            |
 | `/plano`, `/plano/obrigado?session_id=`                        | conta                                       | —                            |
 
@@ -169,9 +169,10 @@ O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`),
 
 ### Meus eventos
 
-- A seção "Meus eventos" fica abaixo das listas na tela inicial (`components/events/home-events.tsx`): até 3 eventos, sem os que aconteceram há mais de 7 dias (`homeEvents` em `lib/events.ts`), "Ver todos" e "Criar amigo secreto". Sem eventos, um card vazio com o botão.
+- A seção "Meus eventos" fica abaixo das listas na tela inicial (`components/events/home-events.tsx`): até 3 eventos, sem os que aconteceram há mais de 7 dias (`homeEvents` em `lib/events.ts`), "Ver todos" e "Criar evento". Sem eventos, um card vazio com o botão.
+- "Criar evento" (na seção e em `/eventos`) leva a `/eventos/novo` (`components/events/new-event-page.tsx`), um card por tipo a partir de `EVENT_TYPES` em `lib/events.ts`: Amigo secreto, Chá de bebê, Aniversário, Vaquinha, Ajuda, Doação e Outro (os ids são as categorias da API). Só o tipo com `href` é link; hoje é o amigo secreto, que abre `/amigo-secreto/novo`. Os outros aparecem esmaecidos com "Em breve", sem link nem botão. Um tipo novo fica disponível ao ganhar um `href`. Os ícones dos tipos ficam em `components/events/event-icons.tsx`, os mesmos dos cards.
 - `/eventos` (`components/events/events-page.tsx`) mostra todos, em "Próximos" (também os sem data) e "Já aconteceram" (`splitEvents`). No menu da conta, "Meus eventos" substituiu "Amigo secreto"; `/amigo-secreto` continua existindo.
-- Os dados vêm de `GET me/events` (`fetchEvents`, chave `EVENTS_KEY`). A API escreve os textos de status; o site escolhe o link (`eventHref`: o organizador vai ao painel, o participante a `/g/{slug}`) e o ícone (`components/events/event-card.tsx`). Um tipo que o site não conhece é descartado em `parseEvents`. Tudo que muda um grupo invalida `EVENTS_KEY`.
+- Os dados vêm de `GET me/events` (`fetchEvents`, chave `EVENTS_KEY`). A API escreve os textos de status; o site escolhe o link (`eventHref`: o organizador vai ao painel, o participante a `/g/{slug}`) e o ícone (`components/events/event-icons.tsx`). Um tipo que o site não conhece é descartado em `parseEvents`. Tudo que muda um grupo invalida `EVENTS_KEY`.
 - Cards e skeletons nunca são `article` nem `h3`. O e2e é `e2e/events.spec.ts`; a API precisa estar num branch com a migração 021.
 
 ### Planos e Wishly Plus

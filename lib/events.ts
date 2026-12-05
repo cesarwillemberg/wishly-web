@@ -27,6 +27,60 @@ export type EventSummary = {
   publicId: string | null;
 };
 
+/** Categories of the custom events to come. Same ids as `EventCategory` in the API (`app/rows.py`). */
+export type EventCategory =
+  "cha_de_bebe" | "aniversario" | "vaquinha" | "ajuda" | "doacao" | "outro";
+
+export type EventTypeOption = {
+  /** `secret_santa`, or the category of a custom event. */
+  id: EventKind | EventCategory;
+  label: string;
+  description: string;
+  /** Where creating it starts. Null while the type cannot be created yet ("Em breve"). */
+  href: string | null;
+};
+
+/** What "Criar evento" offers. A type becomes available by giving it an `href`. */
+export const EVENT_TYPES: readonly EventTypeOption[] = [
+  {
+    id: "secret_santa",
+    label: "Amigo secreto",
+    description: "Sorteio pelo WhatsApp, sem ninguém precisar de conta.",
+    href: "/amigo-secreto/novo",
+  },
+  {
+    id: "cha_de_bebe",
+    label: "Chá de bebê",
+    description: "Lista de presentes para o bebê.",
+    href: null,
+  },
+  {
+    id: "aniversario",
+    label: "Aniversário",
+    description: "Junte os presentes que você quer ganhar.",
+    href: null,
+  },
+  {
+    id: "vaquinha",
+    label: "Vaquinha",
+    description: "Junte dinheiro para um presente ou um objetivo.",
+    href: null,
+  },
+  {
+    id: "ajuda",
+    label: "Ajuda",
+    description: "Peça apoio para alguém que precisa.",
+    href: null,
+  },
+  {
+    id: "doacao",
+    label: "Doação",
+    description: "Arrecade itens ou valores para uma causa.",
+    href: null,
+  },
+  { id: "outro", label: "Outro", description: "Um evento do seu jeito.", href: null },
+];
+
 /** React Query key of `GET /api/me/events`. Anything that changes an event invalidates it. */
 export const EVENTS_KEY = ["events"] as const;
 

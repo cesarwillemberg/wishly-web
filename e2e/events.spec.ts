@@ -19,8 +19,34 @@ test("an account without events sees an empty card with the way to create one", 
   await page.goto("/");
   const section = homeEvents(page);
   await expect(section.getByText(/Nenhum evento ainda/)).toBeVisible();
-  await expect(section.getByRole("link", { name: "Criar amigo secreto" })).toBeVisible();
+  await expect(section.getByRole("link", { name: "Criar evento" })).toBeVisible();
   await expect(section.getByRole("link", { name: "Ver todos" })).toHaveCount(0);
+});
+
+test("Criar evento asks for the kind; only secret Santa can be created for now", async ({
+  page,
+}) => {
+  const user = await registerUser("eventos-tipo", "Vera");
+  await loginQuick(page, user);
+  await page.goto("/");
+  const create = homeEvents(page).getByRole("link", { name: "Criar evento" });
+  await ready(create);
+  await create.click();
+
+  await expect(page).toHaveURL(/\/eventos\/novo$/);
+  await expect(page.getByRole("heading", { name: "Criar evento", level: 1 })).toBeVisible();
+  const types = page.getByRole("list", { name: "Tipos de evento" }).getByRole("listitem");
+  await expect(types).toHaveCount(7);
+  for (const label of ["Chá de bebê", "Aniversário", "Vaquinha", "Ajuda", "Doação", "Outro"]) {
+    const item = types.filter({ hasText: label });
+    await expect(item).toContainText("Em breve");
+    await expect(item.getByRole("link")).toHaveCount(0);
+  }
+  const santa = types.filter({ hasText: "Amigo secreto" });
+  await expect(santa).not.toContainText("Em breve");
+  await santa.getByRole("link").click();
+  await expect(page).toHaveURL(/\/amigo-secreto\/novo$/);
+  await expect(page.getByLabel("Nome do grupo")).toBeVisible();
 });
 
 test("the organizer sees the group on the home page and in Meus eventos", async ({ page }) => {
@@ -151,5 +177,8 @@ test("Meus eventos fits a 390 px screen", async ({ page }) => {
   await noHorizontalOverflow(page);
   await page.goto("/eventos");
   await expect(page.getByRole("link", { name: /família inteira/ })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.goto("/eventos/novo");
+  await expect(page.getByRole("heading", { name: "Criar evento", level: 1 })).toBeVisible();
   await noHorizontalOverflow(page);
 });

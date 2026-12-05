@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarHeart, Plus } from "lucide-react";
+import { CalendarHeart } from "lucide-react";
 import Link from "next/link";
 
+import { CreateEventButton } from "@/components/events/create-event-button";
 import { EVENT_GRID, EventCard, EventCardSkeleton } from "@/components/events/event-card";
-import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { ApiError, fetchEvents } from "@/lib/client-api";
@@ -35,12 +35,7 @@ export function EventsPage() {
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-[32px] leading-[1.05] font-semibold">Meus eventos</h1>
-        <Button asChild>
-          <Link href="/amigo-secreto/novo">
-            <Plus />
-            Criar amigo secreto
-          </Link>
-        </Button>
+        <CreateEventButton />
       </div>
       <p className="mt-2 text-muted">
         Os eventos que você organiza e aqueles de que participa com a sua conta.
@@ -67,7 +62,8 @@ export function EventsPage() {
           <CalendarHeart aria-hidden className="mx-auto size-10 text-accent" />
           <p className="mt-3 font-semibold">Nenhum evento ainda</p>
           <p className="mt-1 text-sm text-muted">
-            Crie um amigo secreto em menos de um minuto, ou entre em um pelo link que te mandaram.
+            Crie um evento em menos de um minuto, ou entre em um amigo secreto pelo link que te
+            mandaram.
           </p>
         </div>
       ) : (
