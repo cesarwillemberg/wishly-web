@@ -6426,6 +6426,18 @@
             ],
             "title": "Method",
             "description": "card or pix. Missing means card. Pix is for passes and plus_yearly only."
+          },
+          "back": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back",
+            "description": "plano: a pass bought on the plans page returns there when cancelled."
           }
         },
         "type": "object",

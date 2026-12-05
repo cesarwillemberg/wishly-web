@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ManageSubscriptionButton } from "@/components/plans/manage-subscription";
+import { PassShop } from "@/components/plans/pass-shop";
 import { PaymentMethodChoice } from "@/components/plans/payment-method-choice";
 import { PixYearNotice } from "@/components/plans/pix-year-notice";
 import { PlanCard } from "@/components/plans/plan-card";
@@ -170,6 +171,7 @@ export function PlansPage() {
           )}
         </PlanCard>
       </div>
+      <PassShop />
       <p className="mt-6 text-sm leading-[1.5] text-muted">
         Quem só abre o link de uma lista, reserva um presente ou entra num amigo secreto pelo link
         não precisa de conta nem de plano.

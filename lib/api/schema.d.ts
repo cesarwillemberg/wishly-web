@@ -1626,6 +1626,11 @@ export interface components {
              * @description card or pix. Missing means card. Pix is for passes and plus_yearly only.
              */
             method?: string | null;
+            /**
+             * Back
+             * @description plano: a pass bought on the plans page returns there when cancelled.
+             */
+            back?: string | null;
         };
         /** ClaimBody */
         ClaimBody: {
