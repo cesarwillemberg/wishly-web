@@ -439,3 +439,64 @@ test("the list settings offer the pass to a free account", async ({ page }) => {
     dialog.getByRole("button", { name: "Liberar este evento · R$ 31,90" }),
   ).toBeVisible();
 });
+
+test("the account menu offers Wishly Plus at the top to a free account", async ({ page }) => {
+  const { owner } = await ownerWithList("plano-menu");
+  await loginQuick(page, owner);
+  await plansOn(page);
+  await page.goto("/");
+  const account = page.getByRole("button", { name: "Conta" }).first();
+  await ready(account);
+  await account.click();
+  await expect(page.getByRole("menuitem").first()).toHaveText("Wishly Plus");
+  await page.getByRole("menuitem", { name: "Wishly Plus" }).click();
+  await expect(page).toHaveURL(/\/plano$/);
+  await expect(page.getByRole("heading", { name: "Planos", level: 1 })).toBeVisible();
+});
+
+for (const [name, plan] of [
+  ["with the plans off", null],
+  ["to a Plus account", PLUS_PLAN],
+] as const) {
+  test(`the account menu does not offer Wishly Plus ${name}`, async ({ page }) => {
+    const { owner } = await ownerWithList(plan ? "plano-menu-plus" : "plano-menu-off");
+    await loginQuick(page, owner);
+    if (plan) {
+      await page.route("**/api/bff/me/plan", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify(plan) }),
+      );
+    }
+    // The menu decides from the plan: wait for it, or the item could still be on its way.
+    const answered = page.waitForResponse("**/api/bff/me/plan");
+    await page.goto("/");
+    await answered;
+    const account = page.getByRole("button", { name: "Conta" }).first();
+    await ready(account);
+    await account.click();
+    await expect(page.getByRole("menuitem", { name: "Configurações" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Wishly Plus" })).toHaveCount(0);
+  });
+}
+
+test("the list sidebar's account menu offers Wishly Plus too", async ({ page }) => {
+  const { owner, list } = await ownerWithList("plano-menu-lateral");
+  await loginQuick(page, owner);
+  await plansOn(page);
+  await page.goto(`/list/${list.id}`);
+
+  // On phones the sidebar is a drawer behind the menu button; on wide screens it is always there.
+  const drawerButton = page.getByRole("button", { name: "Listas", exact: true });
+  const account = page.getByRole("button", { name: new RegExp(owner.email) });
+  await expect(async () => {
+    if (!(await account.isVisible()) && (await drawerButton.isVisible())) {
+      await drawerButton.click({ timeout: 2_000 });
+    }
+    await expect(account).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await ready(account);
+  await account.click();
+  await expect(page.getByRole("menuitem").first()).toHaveText("Wishly Plus");
+  await page.getByRole("menuitem", { name: "Wishly Plus" }).click();
+  await expect(page).toHaveURL(/\/plano$/);
+  await expect(page.getByRole("heading", { name: "Planos", level: 1 })).toBeVisible();
+});
