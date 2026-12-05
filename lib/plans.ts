@@ -66,6 +66,83 @@ export function offerPlus(info: PlanInfo | null | undefined): boolean {
   return Boolean(info && info.enforced && info.plan === "free");
 }
 
+/**
+ * What the passes on /plano do for this account: `buy` for a free account once the plans are on
+ * (the rule of `offerPass`), `plus` when Plus already lifts the limits, `info` otherwise (the
+ * plans are off, or the plan is still loading).
+ */
+export type PassSaleMode = "buy" | "plus" | "info";
+
+export function passSaleMode(info: PlanInfo | null | undefined): PassSaleMode {
+  if (!info) return "info";
+  if (info.plan === "plus") return "plus";
+  return info.enforced ? "buy" : "info";
+}
+
+/** A list or a group as /plano offers it. Lists carry their role; groups are always the organizer's. */
+export type PassCandidate = { id: string; name: string; role?: string };
+
+export type PassChoice = { id: string; name: string };
+
+/**
+ * What a pass can be bought for: the account's own lists (the API refuses editors and viewers)
+ * or its own groups, without the ones that already have a live pass, in name order.
+ */
+export function passTargets(
+  info: PlanInfo | null | undefined,
+  kind: PassTarget,
+  candidates: readonly PassCandidate[],
+): PassChoice[] {
+  return candidates
+    .filter(
+      (entry) => (kind === "santa" || entry.role === "owner") && !passFor(info, kind, entry.id),
+    )
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+}
+
+export type LivePassRow = {
+  kind: PassTarget;
+  targetId: string;
+  expiresAt: string;
+  /** The list or group name; a generic label while loading or when it is gone. */
+  name: string;
+  /** Null while loading and when the list or group no longer exists. */
+  href: string | null;
+};
+
+const PASS_GENERIC: Record<PassTarget, string> = {
+  list: "Passe de lista",
+  santa: "Passe de amigo secreto",
+};
+
+const PASS_GONE: Record<PassTarget, string> = { list: "Lista excluída", santa: "Grupo excluído" };
+
+/**
+ * The account's live passes with the name of what they freed. `lists` and `groups` are undefined
+ * while loading. The API keeps a pass after its list or group is deleted, so a missing one is named
+ * as gone and gets no link.
+ */
+export function livePassRows(
+  info: PlanInfo | null | undefined,
+  lists: readonly PassChoice[] | undefined,
+  groups: readonly PassChoice[] | undefined,
+): LivePassRow[] {
+  return (info?.passes ?? []).map((entry) => {
+    const source = entry.kind === "list" ? lists : groups;
+    const base = { kind: entry.kind, targetId: entry.targetId, expiresAt: entry.expiresAt };
+    if (!source) return { ...base, name: PASS_GENERIC[entry.kind], href: null };
+    const found = source.find((candidate) => candidate.id === entry.targetId);
+    if (!found) return { ...base, name: PASS_GONE[entry.kind], href: null };
+    const id = encodeURIComponent(entry.targetId);
+    return {
+      ...base,
+      name: found.name,
+      href: entry.kind === "list" ? `/list/${id}` : `/amigo-secreto/${id}`,
+    };
+  });
+}
+
 function parsePasses(value: unknown): EventPass[] {
   if (!Array.isArray(value)) return [];
   const passes: EventPass[] = [];

@@ -171,13 +171,18 @@ function stripeUrl(data: unknown): string {
 /**
  * Stripe's Checkout page for Wishly Plus or a pass. The caller sends the browser there.
  * `method` is always sent (the API's default is never relied on); `target_id` only for a pass.
+ * `back: "plano"` makes a pass bought on /plano return there when the person gives up on Stripe.
  */
 export function startCheckout(
   kind: CheckoutKind,
   targetId: string | null | undefined,
   method: PaymentMethod,
+  options: { back?: "plano" } = {},
 ): Promise<string> {
-  const body = targetId ? { kind, target_id: targetId, method } : { kind, method };
+  const body: Record<string, string> = targetId
+    ? { kind, target_id: targetId, method }
+    : { kind, method };
+  if (options.back) body.back = options.back;
   return bff("billing/checkout", { method: "POST", ...json(body) }).then(stripeUrl);
 }
 

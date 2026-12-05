@@ -17,7 +17,10 @@ import {
   offerPlus,
   PASS_PRICES,
   passFor,
+  livePassRows,
+  passSaleMode,
   passTargetHref,
+  passTargets,
   parseCheckoutResult,
   parseOffers,
   parsePlan,
@@ -197,6 +200,97 @@ test("passes are read from the plan, and offered only to free accounts once the 
   assert.equal(offerPass(parsePlan({ ...FREE, plan: "plus" }), "list", "l2"), false);
   assert.equal(PASS_PRICES.list.label, "R$ 31,90");
   assert.equal(PASS_PRICES.santa.label, "R$ 16,90");
+});
+
+test("the plans page sells passes to free accounts once the plans are on", () => {
+  assert.equal(passSaleMode(parsePlan(FREE)), "buy");
+  // A legacy account is still free, so it may buy, like offerPass.
+  assert.equal(passSaleMode(parsePlan({ ...FREE, legacy: true })), "buy");
+  assert.equal(passSaleMode(parsePlan({ ...FREE, plan: "plus" })), "plus");
+  assert.equal(passSaleMode(parsePlan({ ...FREE, plan: "plus", enforced: false })), "plus");
+  assert.equal(passSaleMode(parsePlan({ ...FREE, enforced: false })), "info");
+  assert.equal(passSaleMode(null), "info");
+});
+
+test("a pass is offered for own lists and groups without one, in name order", () => {
+  const plan = parsePlan({
+    ...FREE,
+    passes: [
+      { kind: "list", target_id: "l3", expires_at: "2027-12-04T00:00:00+00:00" },
+      { kind: "santa", target_id: "g2", expires_at: "2027-02-10T00:00:00+00:00" },
+    ],
+  });
+  const lists = [
+    { id: "l1", name: "Natal", role: "owner" },
+    { id: "l2", name: "casamento", role: "owner" },
+    { id: "l3", name: "Chá", role: "owner" },
+    { id: "l4", name: "Amigos", role: "editor" },
+    { id: "l5", name: "Bebê", role: "viewer" },
+  ];
+  assert.deepEqual(passTargets(plan, "list", lists), [
+    { id: "l2", name: "casamento" },
+    { id: "l1", name: "Natal" },
+  ]);
+  const groups = [
+    { id: "g1", name: "Família" },
+    { id: "g2", name: "Firma" },
+    { id: "g3", name: "Amigos" },
+  ];
+  assert.deepEqual(passTargets(plan, "santa", groups), [
+    { id: "g3", name: "Amigos" },
+    { id: "g1", name: "Família" },
+  ]);
+  assert.deepEqual(passTargets(plan, "list", []), []);
+});
+
+test("live passes show what they freed, a generic name while loading, and gone targets", () => {
+  const plan = parsePlan({
+    ...FREE,
+    passes: [
+      { kind: "santa", target_id: "g1", expires_at: "2027-02-10T00:00:00+00:00" },
+      { kind: "list", target_id: "l/1", expires_at: "2027-12-04T00:00:00+00:00" },
+      { kind: "list", target_id: "l9", expires_at: "2027-12-05T00:00:00+00:00" },
+    ],
+  });
+  const loading = livePassRows(plan, undefined, undefined);
+  assert.deepEqual(
+    loading.map((row) => [row.name, row.href]),
+    [
+      ["Passe de amigo secreto", null],
+      ["Passe de lista", null],
+      ["Passe de lista", null],
+    ],
+  );
+  const rows = livePassRows(
+    plan,
+    [{ id: "l/1", name: "Casa nova" }],
+    [{ id: "g1", name: "Firma" }],
+  );
+  assert.deepEqual(rows, [
+    {
+      kind: "santa",
+      targetId: "g1",
+      expiresAt: "2027-02-10T00:00:00+00:00",
+      name: "Firma",
+      href: "/amigo-secreto/g1",
+    },
+    {
+      kind: "list",
+      targetId: "l/1",
+      expiresAt: "2027-12-04T00:00:00+00:00",
+      name: "Casa nova",
+      href: "/list/l%2F1",
+    },
+    {
+      kind: "list",
+      targetId: "l9",
+      expiresAt: "2027-12-05T00:00:00+00:00",
+      name: "Lista excluída",
+      href: null,
+    },
+  ]);
+  assert.deepEqual(livePassRows(parsePlan({ ...FREE, passes: [] }), [], []), []);
+  assert.deepEqual(livePassRows(null, [], []), []);
 });
 
 test("after a pass the return page leads back to what it freed", () => {

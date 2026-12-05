@@ -18,7 +18,8 @@ import {
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
-const METHOD_HINTS: Partial<Record<PaymentMethod, string>> = {
+/** The hint under "Pix" wherever a pass is bought. */
+export const PASS_METHOD_HINTS: Partial<Record<PaymentMethod, string>> = {
   pix: "O código Pix vale por 1 hora.",
 };
 
@@ -104,7 +105,7 @@ export function EventPass({
           setMethod(next);
           setError(null);
         }}
-        hints={METHOD_HINTS}
+        hints={PASS_METHOD_HINTS}
         disabled={busy}
         className="mt-3"
       />

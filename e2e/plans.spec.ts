@@ -550,7 +550,8 @@ test("the plans page offers Cartão or Pix next to the yearly button only", asyn
   const monthly = page.getByRole("button", { name: "Assinar por mês · R$ 11,90" });
   const choice = page.getByRole("group", { name: "Plano anual: como pagar" });
   await ready(choice.getByRole("radio", { name: "Pix" }));
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  // The passes below have their own choice; the Plus card has only the yearly one.
+  await expect(page.getByRole("region", { name: "Wishly Plus" }).getByRole("radio")).toHaveCount(2);
   await expect(choice.getByRole("radio", { name: "Cartão" })).toBeChecked();
   await expect(choice.getByText("Renova sozinho a cada ano. Cancele quando quiser.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Assinar por ano · R$ 91,90" })).toBeVisible();
@@ -769,4 +770,168 @@ test("the list sidebar's account menu offers Wishly Plus too", async ({ page }) 
   await page.getByRole("menuitem", { name: "Wishly Plus" }).click();
   await expect(page).toHaveURL(/\/plano$/);
   await expect(page.getByRole("heading", { name: "Planos", level: 1 })).toBeVisible();
+});
+
+// Passes on /plano: a free account picks one of its lists or groups and pays there; the checkout
+// asks the API to come back to /plano when the person gives up on Stripe (`back: "plano"`).
+
+test("the plans page sells a list pass for a chosen list, and lists the live passes", async ({
+  page,
+}) => {
+  const owner = await registerUser("plano-passe-pagina", "Olga");
+  const wedding = await createList(owner, "Casamento");
+  const shower = await createList(owner, "Chá de casa nova");
+  await loginQuick(page, owner);
+  await plansOn(page, {
+    ...FREE_ON,
+    passes: [{ kind: "list", target_id: shower.id, expires_at: "2027-12-04T12:00:00+00:00" }],
+  });
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_pass_page" }),
+    });
+  });
+  await stubStripe(page);
+
+  await page.goto("/plano");
+  const card = page.getByRole("region", { name: "Passe de lista" });
+  const picker = card.getByLabel("Lista", { exact: true });
+  const buy = card.getByRole("button", { name: "Liberar lista · R$ 31,90" });
+  await ready(buy);
+  // The list that already has a pass is not offered again.
+  await expect(picker.locator("option", { hasText: "Casamento" })).toHaveCount(1);
+  await expect(picker.locator("option", { hasText: "Chá de casa nova" })).toHaveCount(0);
+  await expect(card.getByRole("radio", { name: "Cartão" })).toBeChecked();
+
+  const live = page.getByTestId("live-passes");
+  await expect(live.getByRole("listitem")).toHaveCount(1);
+  await expect(live).toContainText("Liberado até 4 de dezembro de 2027");
+  await expect(live.getByRole("link", { name: "Chá de casa nova" })).toHaveAttribute(
+    "href",
+    `/list/${shower.id}`,
+  );
+
+  await picker.selectOption({ label: "Casamento" });
+  await buy.click();
+  await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/cs_test_pass_page");
+  expect(chosen).toEqual({
+    kind: "pass_list",
+    target_id: wedding.id,
+    method: "card",
+    back: "plano",
+  });
+});
+
+test("a group pass on the plans page by Pix, and a refused Pix leaves Cartão open", async ({
+  page,
+}) => {
+  const owner = await registerUser("plano-passe-pagina-pix", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page);
+  const bodies: unknown[] = [];
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    const body = route.request().postDataJSON() as { method?: string };
+    bodies.push(body);
+    await route.fulfill(
+      body.method === "pix"
+        ? {
+            status: 409,
+            contentType: "application/json",
+            body: JSON.stringify({ detail: PIX_UNAVAILABLE }),
+          }
+        : {
+            contentType: "application/json",
+            body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_group_page" }),
+          },
+    );
+  });
+  await stubStripe(page);
+
+  await page.goto("/plano");
+  const card = page.getByRole("region", { name: "Passe de amigo secreto" });
+  const choice = card.getByRole("group", { name: "Passe de amigo secreto: como pagar" });
+  const pix = choice.getByRole("radio", { name: "Pix" });
+  const buy = card.getByRole("button", { name: "Liberar grupo · R$ 16,90" });
+  await ready(pix);
+  await expect(card.getByLabel("Grupo", { exact: true })).toHaveValue(group.id);
+
+  await choose(pix);
+  await expect(card.getByText("O código Pix vale por 1 hora.")).toBeVisible();
+  await buy.click();
+  await expect(card.getByRole("alert")).toHaveText(PIX_UNAVAILABLE);
+  expect(bodies[0]).toEqual({
+    kind: "pass_santa",
+    target_id: group.id,
+    method: "pix",
+    back: "plano",
+  });
+
+  await choose(choice.getByRole("radio", { name: "Cartão" }));
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  await buy.click();
+  await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/cs_test_group_page");
+  expect(bodies[1]).toEqual({
+    kind: "pass_santa",
+    target_id: group.id,
+    method: "card",
+    back: "plano",
+  });
+});
+
+test("a Plus account sees the passes and its live ones, without buying", async ({ page }) => {
+  const owner = await registerUser("plano-passe-plus", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await stubPlan(page, {
+    ...PLUS_PLAN,
+    passes: [
+      { kind: "santa", target_id: group.id, expires_at: "2027-02-10T12:00:00+00:00" },
+      { kind: "list", target_id: "lista-apagada", expires_at: "2027-12-04T12:00:00+00:00" },
+    ],
+  });
+
+  await page.goto("/plano");
+  const shop = page.getByTestId("pass-shop");
+  await expect(shop.getByTestId("passes-plus")).toHaveText(
+    "O Wishly Plus já tira esses limites de todas as suas listas e grupos.",
+  );
+  await expect(shop.getByRole("region", { name: "Passe de lista" })).toContainText("R$ 31,90");
+  await expect(shop.getByRole("region", { name: "Passe de amigo secreto" })).toContainText(
+    "R$ 16,90",
+  );
+  const live = shop.getByTestId("live-passes");
+  await expect(live.getByRole("link", { name: "Família" })).toHaveAttribute(
+    "href",
+    `/amigo-secreto/${group.id}`,
+  );
+  await expect(live).toContainText("Liberado até 10 de fevereiro de 2027");
+  // A pass whose list was deleted stays named, without a link.
+  await expect(live.getByRole("listitem").filter({ hasText: "Lista excluída" })).toHaveCount(1);
+  await expect(live.getByRole("link")).toHaveCount(1);
+  await expect(shop.getByRole("button", { name: /^Liberar/ })).toHaveCount(0);
+  await expect(shop.getByRole("combobox")).toHaveCount(0);
+});
+
+test("without a group or a pass offer, the plans page says what to do", async ({ page }) => {
+  const owner = await registerUser("plano-passe-vazio", "Olga");
+  await createList(owner, "Casamento");
+  await loginQuick(page, owner);
+  // Stripe sells Plus but not the passes yet.
+  await stubPlan(page, FREE_ON, PLUS_OFFERS);
+
+  await page.goto("/plano");
+  const santa = page.getByRole("region", { name: "Passe de amigo secreto" });
+  await expect(santa).toContainText("Nenhum amigo secreto seu para liberar agora.");
+  await expect(santa.getByRole("link", { name: "Criar amigo secreto" })).toHaveAttribute(
+    "href",
+    "/amigo-secreto/novo",
+  );
+  const list = page.getByRole("region", { name: "Passe de lista" });
+  await expect(list.getByRole("button", { name: "Liberar lista · R$ 31,90" })).toBeDisabled();
+  await expect(list.getByText("O passe abre em breve.")).toBeVisible();
+  await expect(page.getByTestId("live-passes")).toHaveCount(0);
 });
