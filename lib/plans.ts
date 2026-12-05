@@ -38,19 +38,23 @@ export type PlanInfo = {
   passes: EventPass[];
 };
 
+/** What /plano sells a pass for. */
 export type PassTarget = "list" | "santa";
+/** Every pass kind: `event` publishes one custom event and is bought from the event's own panel. */
+export type PassScope = PassTarget | "event";
 
-export type EventPass = { kind: PassTarget; targetId: string; expiresAt: string };
+export type EventPass = { kind: PassScope; targetId: string; expiresAt: string };
 
 export const PASS_PRICES = {
   list: { kind: "pass_list", cents: 3190, label: "R$ 31,90" },
   santa: { kind: "pass_santa", cents: 1690, label: "R$ 16,90" },
+  event: { kind: "pass_event", cents: 1500, label: "R$ 15,00" },
 } as const;
 
-/** The live pass of a list or a group, if it has one. */
+/** The live pass of a list, a group or a custom event, if it has one. */
 export function passFor(
   info: PlanInfo | null | undefined,
-  kind: PassTarget,
+  kind: PassScope,
   targetId: string,
 ): EventPass | null {
   return info?.passes.find((entry) => entry.kind === kind && entry.targetId === targetId) ?? null;
@@ -102,7 +106,7 @@ export function passTargets(
 }
 
 export type LivePassRow = {
-  kind: PassTarget;
+  kind: PassScope;
   targetId: string;
   expiresAt: string;
   /** The list or group name; a generic label while loading or when it is gone. */
@@ -111,9 +115,10 @@ export type LivePassRow = {
   href: string | null;
 };
 
-const PASS_GENERIC: Record<PassTarget, string> = {
+const PASS_GENERIC: Record<PassScope, string> = {
   list: "Passe de lista",
   santa: "Passe de amigo secreto",
+  event: "Passe de evento",
 };
 
 const PASS_GONE: Record<PassTarget, string> = { list: "Lista excluída", santa: "Grupo excluído" };
@@ -129,8 +134,16 @@ export function livePassRows(
   groups: readonly PassChoice[] | undefined,
 ): LivePassRow[] {
   return (info?.passes ?? []).map((entry) => {
-    const source = entry.kind === "list" ? lists : groups;
     const base = { kind: entry.kind, targetId: entry.targetId, expiresAt: entry.expiresAt };
+    if (entry.kind === "event") {
+      // Custom events are named in their own panel; the row links there.
+      return {
+        ...base,
+        name: PASS_GENERIC.event,
+        href: `/eventos/${encodeURIComponent(entry.targetId)}`,
+      };
+    }
+    const source = entry.kind === "list" ? lists : groups;
     if (!source) return { ...base, name: PASS_GENERIC[entry.kind], href: null };
     const found = source.find((candidate) => candidate.id === entry.targetId);
     if (!found) return { ...base, name: PASS_GONE[entry.kind], href: null };
@@ -149,7 +162,7 @@ function parsePasses(value: unknown): EventPass[] {
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
     const record = entry as Record<string, unknown>;
-    if (record.kind !== "list" && record.kind !== "santa") continue;
+    if (record.kind !== "list" && record.kind !== "santa" && record.kind !== "event") continue;
     if (typeof record.target_id !== "string" || typeof record.expires_at !== "string") continue;
     passes.push({ kind: record.kind, targetId: record.target_id, expiresAt: record.expires_at });
   }
@@ -273,7 +286,7 @@ export function planLabel(plan: PlanName): string {
 
 export type PlusKind = "plus_monthly" | "plus_yearly";
 
-export type PassKind = "pass_list" | "pass_santa";
+export type PassKind = "pass_list" | "pass_santa" | "pass_event";
 
 export type CheckoutKind = PlusKind | PassKind;
 
@@ -282,6 +295,7 @@ const CHECKOUT_KINDS: readonly string[] = [
   "plus_yearly",
   "pass_list",
   "pass_santa",
+  "pass_event",
 ];
 
 export type Offer = { kind: CheckoutKind; priceCents: number; interval: string | null };
@@ -371,7 +385,11 @@ export function parseCheckoutResult(value: unknown): CheckoutResult | null {
   const record = value as Record<string, unknown>;
   if (typeof record.pending !== "boolean") return null;
   const purchase =
-    record.purchase === "pass_list" || record.purchase === "pass_santa" ? record.purchase : "plus";
+    record.purchase === "pass_list" ||
+    record.purchase === "pass_santa" ||
+    record.purchase === "pass_event"
+      ? record.purchase
+      : "plus";
   return {
     pending: record.pending,
     plan: parsePlan(record.plan),
@@ -392,6 +410,7 @@ export function passTargetHref(result: CheckoutResult): string | null {
   if (!result.targetId || !/^[A-Za-z0-9_-]+$/.test(result.targetId)) return null;
   if (result.purchase === "pass_list") return `/list/${result.targetId}`;
   if (result.purchase === "pass_santa") return `/amigo-secreto/${result.targetId}`;
+  if (result.purchase === "pass_event") return `/eventos/${result.targetId}`;
   return null;
 }
 

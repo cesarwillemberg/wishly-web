@@ -1,3 +1,4 @@
+import { CUSTOM_KINDS, type CustomKind } from "./custom-events.ts";
 import { formatEventDate, slugOk } from "./secret-santa.ts";
 
 /**
@@ -5,7 +6,7 @@ import { formatEventDate, slugOk } from "./secret-santa.ts";
  * status texts in pt-BR, so a new kind needs a link and an icon here, not new wording.
  */
 
-export type EventKind = "secret_santa";
+export type EventKind = "secret_santa" | EventCategory;
 export type EventRole = "organizer" | "participant";
 
 export type EventSummary = {
@@ -27,9 +28,13 @@ export type EventSummary = {
   publicId: string | null;
 };
 
-/** Categories of the custom events to come. Same ids as `EventCategory` in the API (`app/rows.py`). */
-export type EventCategory =
-  "cha_de_bebe" | "aniversario" | "vaquinha" | "ajuda" | "doacao" | "outro";
+/**
+ * The custom event kinds (`lib/custom-events.ts`). Same ids as `CustomKind` in the API
+ * (`app/rows.py`); each one is also its event's `category`.
+ */
+export type EventCategory = CustomKind;
+
+const KINDS: readonly string[] = ["secret_santa", ...CUSTOM_KINDS];
 
 export type EventTypeOption = {
   /** `secret_santa`, or the category of a custom event. */
@@ -52,33 +57,38 @@ export const EVENT_TYPES: readonly EventTypeOption[] = [
     id: "cha_de_bebe",
     label: "Chá de bebê",
     description: "Lista de presentes para o bebê.",
-    href: null,
+    href: "/eventos/novo/cha_de_bebe",
   },
   {
     id: "aniversario",
     label: "Aniversário",
     description: "Junte os presentes que você quer ganhar.",
-    href: null,
+    href: "/eventos/novo/aniversario",
   },
   {
     id: "vaquinha",
     label: "Vaquinha",
     description: "Junte dinheiro para um presente ou um objetivo.",
-    href: null,
+    href: "/eventos/novo/vaquinha",
   },
   {
     id: "ajuda",
     label: "Ajuda",
     description: "Peça apoio para alguém que precisa.",
-    href: null,
+    href: "/eventos/novo/ajuda",
   },
   {
     id: "doacao",
     label: "Doação",
     description: "Arrecade itens ou valores para uma causa.",
-    href: null,
+    href: "/eventos/novo/doacao",
   },
-  { id: "outro", label: "Outro", description: "Um evento do seu jeito.", href: null },
+  {
+    id: "outro",
+    label: "Outro",
+    description: "Um evento do seu jeito.",
+    href: "/eventos/novo/outro",
+  },
 ];
 
 /** React Query key of `GET /api/me/events`. Anything that changes an event invalidates it. */
@@ -107,13 +117,13 @@ function parseEvent(value: unknown): EventSummary | null {
   const statusLabel = str(raw?.status_label);
   if (!raw || !id || title === null || !statusLabel) return null;
   // A kind this version of the site does not know yet is left out.
-  if (raw.kind !== "secret_santa") return null;
+  if (typeof raw.kind !== "string" || !KINDS.includes(raw.kind)) return null;
   const role: EventRole | null =
     raw.role === "organizer" ? "organizer" : raw.role === "participant" ? "participant" : null;
   if (!role) return null;
   const event: EventSummary = {
     id,
-    kind: raw.kind,
+    kind: raw.kind as EventKind,
     kindLabel: str(raw.kind_label) ?? "Evento",
     category: str(raw.category),
     customLabel: str(raw.custom_label),
@@ -136,10 +146,14 @@ export function parseEvents(value: unknown): EventSummary[] {
   return events.map(parseEvent).filter((event): event is EventSummary => event !== null);
 }
 
-/** Where a card leads. Null drops the event: a participant link must be a real group slug. */
+/** Where a card leads. Null drops the event: a participant link must be a real slug. */
 export function eventHref(event: EventSummary): string | null {
-  if (event.role === "organizer") return `/amigo-secreto/${encodeURIComponent(event.id)}`;
-  return event.publicId && slugOk(event.publicId) ? `/g/${event.publicId}` : null;
+  const santa = event.kind === "secret_santa";
+  if (event.role === "organizer") {
+    return `${santa ? "/amigo-secreto" : "/eventos"}/${encodeURIComponent(event.id)}`;
+  }
+  if (!event.publicId || !slugOk(event.publicId)) return null;
+  return santa ? `/g/${event.publicId}` : `/e/${event.publicId}`;
 }
 
 /** "Amigo secreto", or the name the person gave a custom event. */

@@ -1,7 +1,7 @@
 const ITEM_IMAGE_PATH = /^items\/[^/]+\/image$/;
 // Shared lists, and lists linked to a secret Santa group (signed per photo, but a list can be
 // unlinked at any time, so the same five minutes apply).
-const PUBLIC_IMAGE_PATH = /^(?:share|secret-santa)\/[^/]+\/items\/[^/]+\/image$/;
+const PUBLIC_IMAGE_PATH = /^(?:share|secret-santa|event-pages)\/[^/]+\/items\/[^/]+\/image$/;
 
 export const NO_STORE = "private, no-store";
 /** The URL carries `?v=<updatedAt>`, so a changed image is a new URL and may be kept for good. */

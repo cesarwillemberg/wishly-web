@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       {
+        // A custom event page has its slug in the path, which is the only key to it.
+        source: "/e/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
         // The browser must always ask for the worker file, or a bad one could stay for a day.
         source: "/sw.js",
         headers: [

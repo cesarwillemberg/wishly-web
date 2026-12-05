@@ -82,6 +82,15 @@ export const NotificationItem = memo(function NotificationItem({
               Abrir lista
             </Link>
           ) : null}
+          {notification.eventId && !trash ? (
+            <Link
+              href={`/eventos/${encodeURIComponent(notification.eventId)}`}
+              className="font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-[1.4px] focus-visible:ring-accent"
+              onClick={actions.onOpenList}
+            >
+              Abrir evento
+            </Link>
+          ) : null}
         </p>
       </div>
       <div className="-me-1 flex shrink-0 items-center">

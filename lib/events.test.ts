@@ -65,17 +65,21 @@ test("parses events into camelCase", () => {
 test("leaves out unknown kinds, unknown roles and participants without a real slug", () => {
   const events = parseEvents({
     events: [
-      raw({ id: "a", kind: "vaquinha" }),
+      raw({ id: "a", kind: "festa" }),
       raw({ id: "b", role: "admin" }),
       raw({ id: "c", role: "participant", public_id: "../x" }),
       raw({ id: "d", role: "participant", public_id: null }),
       raw({ id: "e", role: "participant", public_id: SLUG, attention: true }),
+      raw({ id: "f", kind: "vaquinha", category: "vaquinha" }),
       "nope",
     ],
   });
   assert.deepEqual(
     events.map((item) => [item.id, item.attention]),
-    [["e", true]],
+    [
+      ["e", true],
+      ["f", false],
+    ],
   );
   assert.deepEqual(parseEvents(null), []);
   assert.deepEqual(parseEvents({ events: "x" }), []);
@@ -90,6 +94,11 @@ test("organizers open the panel and participants their part", () => {
   assert.equal(eventHref(event()), "/amigo-secreto/g1");
   assert.equal(eventHref(event({ role: "participant", publicId: SLUG })), `/g/${SLUG}`);
   assert.equal(eventHref(event({ role: "participant", publicId: "curto" })), null);
+  assert.equal(eventHref(event({ kind: "cha_de_bebe" })), "/eventos/g1");
+  assert.equal(
+    eventHref(event({ kind: "cha_de_bebe", role: "participant", publicId: SLUG })),
+    `/e/${SLUG}`,
+  );
 });
 
 test("labels", () => {
@@ -136,7 +145,7 @@ test("the events page splits upcoming (and undated) from past", () => {
   assert.equal(eventPast(event({ startsAt: "nope" }), NOW), false);
 });
 
-test("Criar evento offers secret Santa now and the API's categories as coming soon", () => {
+test("Criar evento offers every kind, each with its own form", () => {
   const ids = EVENT_TYPES.map((type) => type.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(ids, [
@@ -149,8 +158,16 @@ test("Criar evento offers secret Santa now and the API's categories as coming so
     "outro",
   ]);
   assert.deepEqual(
-    EVENT_TYPES.filter((type) => type.href !== null).map((type) => [type.id, type.href]),
-    [["secret_santa", "/amigo-secreto/novo"]],
+    EVENT_TYPES.map((type) => [type.id, type.href]),
+    [
+      ["secret_santa", "/amigo-secreto/novo"],
+      ["cha_de_bebe", "/eventos/novo/cha_de_bebe"],
+      ["aniversario", "/eventos/novo/aniversario"],
+      ["vaquinha", "/eventos/novo/vaquinha"],
+      ["ajuda", "/eventos/novo/ajuda"],
+      ["doacao", "/eventos/novo/doacao"],
+      ["outro", "/eventos/novo/outro"],
+    ],
   );
   for (const type of EVENT_TYPES) {
     assert.ok(type.label.trim() && type.description.trim(), type.id);

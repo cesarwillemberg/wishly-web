@@ -5,6 +5,8 @@ export type AppNotification = {
   body: string;
   itemId: string | null;
   listId: string | null;
+  /** A custom event the notice is about (an answer or a message). */
+  eventId: string | null;
   read: boolean;
   createdAt: string;
   /** When it went to the trash; null for a notification that is shown. */
@@ -41,6 +43,7 @@ export function parseNotifications(value: unknown): NotificationsState {
         body: text(row.body) ?? "",
         itemId: text(row.item_id),
         listId: text(row.list_id),
+        eventId: text(row.event_id),
         read: row.read === true,
         createdAt: text(row.created_at) ?? "",
         deletedAt: text(row.deleted_at),

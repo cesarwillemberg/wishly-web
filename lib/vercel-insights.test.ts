@@ -33,4 +33,5 @@ test("a value that is not a URL is returned unchanged", () => {
 test("secret Santa slugs are replaced and the personal token in the hash is dropped", () => {
   assert.equal(redactInsightsUrl(`${SITE}/g/AbCdEfGh2345#p=segredo`), `${SITE}/g/[slug]`);
   assert.equal(redactInsightsUrl(`${SITE}/amigo-secreto/abc`), `${SITE}/amigo-secreto/abc`);
+  assert.equal(redactInsightsUrl(`${SITE}/e/AbCdEfGh2345`), `${SITE}/e/[slug]`);
 });

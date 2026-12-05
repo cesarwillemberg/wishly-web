@@ -37,6 +37,7 @@ import {
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
 import { parseEvents, type EventSummary } from "./events";
+import { parseOrganizerEvent, type OrganizerEvent } from "./custom-events";
 import { fetchPublicInvitePreview } from "./public-client-api";
 import {
   parseGroupList,
@@ -533,6 +534,64 @@ export type UpdateSantaGroupBody = Partial<
 /** "Meus eventos": the events the account organizes or takes part in, in the API's order. */
 export function fetchEvents(): Promise<EventSummary[]> {
   return bff("me/events").then(parseEvents);
+}
+
+// --- Custom events (organizer) ---
+
+function organizerEvent(data: unknown): OrganizerEvent {
+  const event = parseOrganizerEvent(data);
+  if (!event) throw new ApiError("Resposta inesperada do servidor.", 502);
+  return event;
+}
+
+function eventPath(eventId: string, ...rest: string[]): string {
+  return ["events", eventId, ...rest].map(encodeURIComponent).join("/");
+}
+
+export function createCustomEvent(body: Record<string, unknown>): Promise<OrganizerEvent> {
+  return bff("events", { method: "POST", ...json(body) }).then(organizerEvent);
+}
+
+export function fetchCustomEvent(eventId: string): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId)).then(organizerEvent);
+}
+
+export function updateCustomEvent(
+  eventId: string,
+  body: Record<string, unknown>,
+): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId), { method: "PATCH", ...json(body) }).then(organizerEvent);
+}
+
+export async function deleteCustomEvent(eventId: string): Promise<void> {
+  await bff(eventPath(eventId), { method: "DELETE" });
+}
+
+export function eventAction(
+  eventId: string,
+  action: "publish" | "close" | "reopen",
+): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId, action), { method: "POST" }).then(organizerEvent);
+}
+
+export function linkEventList(eventId: string, listId: string | null): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId, "list"), { method: "PUT", ...json({ list_id: listId }) }).then(
+    organizerEvent,
+  );
+}
+
+export function newEventList(eventId: string): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId, "list", "new"), { method: "POST" }).then(organizerEvent);
+}
+
+export function removeGuestMessage(eventId: string, guestId: string): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId, "guests", guestId, "message"), { method: "DELETE" }).then(
+    organizerEvent,
+  );
+}
+
+export function removeGuest(eventId: string, guestId: string): Promise<OrganizerEvent> {
+  return bff(eventPath(eventId, "guests", guestId), { method: "DELETE" }).then(organizerEvent);
 }
 
 export function fetchSantaGroups(): Promise<GroupSummary[]> {
