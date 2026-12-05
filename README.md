@@ -136,6 +136,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/l/{token}`                                                   | público                                     | `#/l/{token}`                |
 | `/c/{code}`                                                    | público                                     | `#/c/{code}`                 |
 | `/amigo-secreto`, `/amigo-secreto/novo`, `/amigo-secreto/{id}` | conta                                       | —                            |
+| `/eventos`                                                     | conta                                       | —                            |
 | `/g/{slug}` (`#p=` com o link pessoal)                         | público, sem conta                          | —                            |
 | `/plano`, `/plano/obrigado?session_id=`                        | conta                                       | —                            |
 
@@ -164,6 +165,14 @@ O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`),
 - Organizador participando: "Eu também participo" no assistente (marcado por padrão, `organizer_index`), ou "Esse sou eu" / "Não sou eu" e "Incluir meu nome" no painel (`PUT secret-santa/groups/{id}/me`). A pessoa ligada à conta abre `/g/{slug}` logada, sem escolher o nome nem link: a página chama `fetchAccountMe` pelo BFF autenticado (`me`, `me/viewed`, `me/wishes`, `me/list`; nunca `me/email`) quando não há token no `#p=` nem no navegador. Um token sempre ganha da conta. Ali não aparecem o link pessoal nem o e-mail.
 - Faixa de valor: só avisa. O formulário do desejo mostra "Fora do valor combinado (…). Dá para salvar mesmo assim." e os itens fora da faixa (desejos e itens em reais da lista ligada) ganham a marca "Fora do valor combinado" para o participante e para quem o tirou (`budgetStatus`, `linkedItemCents` em `lib/secret-santa.ts`). A marca é calculada na tela, então mudar a faixa vale na hora.
 - A data de exclusão aparece na revisão do assistente, no painel, no rodapé de `/g/{slug}` e nos e-mails. O e2e é `e2e/secret-santa.spec.ts`; a API precisa estar num branch com a migração 016.
+- Participante com conta: logado, "Quem é você?" mostra "Guardar na minha conta Wishly" (marcado por padrão; desmarque ao escolher por outra pessoa). Marcado, `claim` e `join` vão pelo BFF autenticado, o nome fica ligado à conta, nenhum token vai para o `localStorage` e o grupo entra em "Meus eventos". Com um token do navegador e sessão, "Salvar na minha conta" troca o token pela conta (`POST me/account`). Ligado pela conta e sem ser o organizador (`SantaMe.organizer`), "Remover da minha conta" devolve um link pessoal novo, guardado no navegador (`DELETE me/account`).
+
+### Meus eventos
+
+- A seção "Meus eventos" fica abaixo das listas na tela inicial (`components/events/home-events.tsx`): até 3 eventos, sem os que aconteceram há mais de 7 dias (`homeEvents` em `lib/events.ts`), "Ver todos" e "Criar amigo secreto". Sem eventos, um card vazio com o botão.
+- `/eventos` (`components/events/events-page.tsx`) mostra todos, em "Próximos" (também os sem data) e "Já aconteceram" (`splitEvents`). No menu da conta, "Meus eventos" substituiu "Amigo secreto"; `/amigo-secreto` continua existindo.
+- Os dados vêm de `GET me/events` (`fetchEvents`, chave `EVENTS_KEY`). A API escreve os textos de status; o site escolhe o link (`eventHref`: o organizador vai ao painel, o participante a `/g/{slug}`) e o ícone (`components/events/event-card.tsx`). Um tipo que o site não conhece é descartado em `parseEvents`. Tudo que muda um grupo invalida `EVENTS_KEY`.
+- Cards e skeletons nunca são `article` nem `h3`. O e2e é `e2e/events.spec.ts`; a API precisa estar num branch com a migração 021.
 
 ### Planos e Wishly Plus
 
