@@ -357,6 +357,11 @@ export async function drawSanta(owner: TestUser, group: SantaGroupPayload, redo 
   return data;
 }
 
+/** Moves an event's date straight in the database (the API refuses dates in the past). */
+export function setEventStart(eventId: string, startsAt: string) {
+  seed("event_starts", { id: eventId, starts_at: startsAt });
+}
+
 /** Claims a name straight through the API and returns the personal token. */
 export async function claimSanta(group: SantaGroupPayload, name: string): Promise<string> {
   const person = group.participants.find((entry) => entry.name === name);

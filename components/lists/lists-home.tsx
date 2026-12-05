@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { NewListButton, useHeaderActions } from "@/components/app-shell";
+import { HomeEvents } from "@/components/events/home-events";
 import { gsap, play, playAsync, useGSAP } from "@/components/motion/gsap";
 import { GettingStartedCard } from "@/components/onboarding/getting-started-card";
 import { ActionError, actionError } from "@/components/plans/plan-limit";
@@ -168,6 +169,7 @@ export function ListsHome() {
           ))}
         </ul>
       ) : null}
+      <HomeEvents />
       <NameDialog
         open={editor != null}
         title={editor?.mode === "rename" ? "Renomear lista" : "Nova lista"}

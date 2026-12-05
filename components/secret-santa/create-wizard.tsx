@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 
 import { useSessionUser } from "@/components/app-shell";
 import { SANTA_GROUPS_KEY } from "@/components/secret-santa/groups-page";
+import { EVENTS_KEY } from "@/lib/events";
 import { ExclusionsEditor, type ExclusionPair } from "@/components/secret-santa/exclusions-editor";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -172,6 +173,7 @@ function Wizard() {
         // Nothing to clean.
       }
       await queryClient.invalidateQueries({ queryKey: SANTA_GROUPS_KEY });
+      void queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
       router.push(`/amigo-secreto/${encodeURIComponent(group.id)}`);
     },
   });

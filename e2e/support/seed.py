@@ -106,7 +106,15 @@ def click_count(payload: dict) -> dict:
     return {"count": int(row["n"])}
 
 
+def event_starts(payload: dict) -> dict:
+    """Moves an event's date (a secret Santa group's `event_at`), for example into the past."""
+    with db.connect() as conn:
+        conn.execute("UPDATE events SET starts_at = ? WHERE id = ?", (payload["starts_at"], payload["id"]))
+    return {}
+
+
 OPERATIONS = {
+    "event_starts": event_starts,
     "click_count": click_count,
     "set_plan": set_plan,
     "items": insert_items,

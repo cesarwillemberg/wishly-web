@@ -11,6 +11,7 @@ const PRIVATE = [
   /^\/compartilhar(?:\/|$)/,
   /^\/notificacoes(?:\/|$)/,
   /^\/amigo-secreto(?:\/|$)/,
+  /^\/eventos(?:\/|$)/,
   /^\/plano(?:\/|$)/,
 ];
 
