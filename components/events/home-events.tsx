@@ -1,26 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarHeart, Plus } from "lucide-react";
+import { CalendarHeart } from "lucide-react";
 import Link from "next/link";
 
+import { CreateEventButton } from "@/components/events/create-event-button";
 import { EVENT_GRID, EventCard, EventCardSkeleton } from "@/components/events/event-card";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { ApiError, fetchEvents } from "@/lib/client-api";
 import { EVENTS_KEY, homeEvents } from "@/lib/events";
-
-function CreateSanta({ variant = "outline" }: { variant?: "outline" | "default" }) {
-  return (
-    <Button asChild variant={variant}>
-      <Link href="/amigo-secreto/novo">
-        <Plus />
-        Criar amigo secreto
-      </Link>
-    </Button>
-  );
-}
 
 /** "Meus eventos" on the home page, below the lists: the next few, and a way to see them all. */
 export function HomeEvents() {
@@ -39,7 +29,7 @@ export function HomeEvents() {
             <Button asChild variant="ghost">
               <Link href="/eventos">Ver todos</Link>
             </Button>
-            <CreateSanta />
+            <CreateEventButton variant="outline" />
           </div>
         ) : null}
       </div>
@@ -63,10 +53,10 @@ export function HomeEvents() {
         <div className="mt-4 flex flex-col items-start gap-3 rounded-3xl bg-cream p-5 sm:flex-row sm:items-center">
           <CalendarHeart aria-hidden className="size-8 shrink-0 text-accent" />
           <p className="flex-1 leading-[1.4] text-muted">
-            Nenhum evento ainda. Organize um amigo secreto, ou entre em um pelo link que te
+            Nenhum evento ainda. Crie um evento, ou entre em um amigo secreto pelo link que te
             mandaram.
           </p>
-          <CreateSanta variant="default" />
+          <CreateEventButton />
         </div>
       ) : shown.length === 0 ? (
         <p className="mt-4 rounded-3xl bg-cream p-5 leading-[1.4] text-muted">

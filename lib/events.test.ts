@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  EVENT_TYPES,
   eventHref,
   eventPast,
   eventRoleLabel,
@@ -133,4 +134,25 @@ test("the events page splits upcoming (and undated) from past", () => {
     ["old"],
   );
   assert.equal(eventPast(event({ startsAt: "nope" }), NOW), false);
+});
+
+test("Criar evento offers secret Santa now and the API's categories as coming soon", () => {
+  const ids = EVENT_TYPES.map((type) => type.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ids, [
+    "secret_santa",
+    "cha_de_bebe",
+    "aniversario",
+    "vaquinha",
+    "ajuda",
+    "doacao",
+    "outro",
+  ]);
+  assert.deepEqual(
+    EVENT_TYPES.filter((type) => type.href !== null).map((type) => [type.id, type.href]),
+    [["secret_santa", "/amigo-secreto/novo"]],
+  );
+  for (const type of EVENT_TYPES) {
+    assert.ok(type.label.trim() && type.description.trim(), type.id);
+  }
 });

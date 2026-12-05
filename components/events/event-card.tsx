@@ -1,15 +1,6 @@
-import {
-  Baby,
-  Cake,
-  Gift,
-  HandHeart,
-  HeartHandshake,
-  PartyPopper,
-  PiggyBank,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "next/link";
 
+import { EventTypeIcon } from "@/components/events/event-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   eventHref,
@@ -19,22 +10,6 @@ import {
   type EventSummary,
 } from "@/lib/events";
 import { cn } from "@/lib/utils";
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  cha_de_bebe: Baby,
-  aniversario: Cake,
-  vaquinha: PiggyBank,
-  ajuda: HeartHandshake,
-  doacao: HandHeart,
-  outro: PartyPopper,
-};
-
-function EventIcon({ event }: { event: EventSummary }) {
-  const className = "size-5 shrink-0 text-accent";
-  if (event.kind === "secret_santa") return <Gift aria-hidden className={className} />;
-  const Icon = (event.category && CATEGORY_ICONS[event.category]) || PartyPopper;
-  return <Icon aria-hidden className={className} />;
-}
 
 export const EVENT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4";
 
@@ -53,7 +28,7 @@ export function EventCard({ event }: { event: EventSummary }) {
       className="flex h-full min-h-[168px] flex-col rounded-3xl bg-cream p-5 transition-colors outline-none hover:bg-surface focus-visible:ring-[1.4px] focus-visible:ring-accent"
     >
       <span className="flex items-center gap-2">
-        <EventIcon event={event} />
+        <EventTypeIcon kind={event.kind} category={event.category} />
         <span className="min-w-0 flex-1 truncate text-xs font-bold tracking-[1.2px] text-muted uppercase">
           {eventTypeLabel(event)}
         </span>
