@@ -12,10 +12,12 @@ Esta versão cobre a base (tema, entrar, criar conta, sessão) e as listas: cria
 ## Rodar localmente
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env.local   # PowerShell: Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
+
+Com `API_BASE_URL` vazio o site fala com a API de produção. Para usar a API local (`python -m app` no `wishly-core-api`), preencha `API_BASE_URL=http://127.0.0.1:47231` no `.env.local`. O e2e passa a URL da sua própria API e não depende do `.env.local`.
 
 Abra http://localhost:3000. A primeira chamada ao Render no plano gratuito pode levar cerca de um minuto enquanto o serviço acorda. A tela de entrar avisa isso e, se passar de 70 segundos, pede para tentar de novo.
 
@@ -23,18 +25,19 @@ Abra http://localhost:3000. A primeira chamada ao Render no plano gratuito pode 
 
 ## Variáveis de ambiente
 
-Defina estas variáveis em `.env.local` e em Settings → Environment Variables na Vercel (Production e Preview).
+Defina estas variáveis em `.env.local` e em Settings → Environment Variables na Vercel (Production e Preview). O `.env.local` fica só na sua máquina (o `.gitignore` ignora `.env*`); o `.env.example`, com os nomes e os valores vazios, é o único que vai para o git. Um valor vazio usa o padrão abaixo.
 
-| Nome                        | Obrigatória | Valor                                                                                                                          |
-| --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `API_BASE_URL`              | sim         | `https://lista-desejos-backend.onrender.com` (sem barra no fim). Só o servidor lê. Não use o prefixo `NEXT_PUBLIC_`.           |
-| `NEXT_PUBLIC_SITE_URL`      | não         | Origem canônica, sem barra no fim. Padrão: `https://wishly-web-sigma.vercel.app`. Entra em canonical, Open Graph e no sitemap. |
-| `NEXT_PUBLIC_GA4_ID`        | não         | ID do GA4, no formato `G-XXXXXXXX`. Vazio não carrega o script.                                                                |
-| `NEXT_PUBLIC_GOOGLE_ADS_ID` | não         | ID do Google Ads, no formato `AW-XXXXXXXX`. Vazio não carrega o script.                                                        |
-| `NEXT_PUBLIC_META_PIXEL_ID` | não         | ID numérico do Meta Pixel. Vazio não carrega o script.                                                                         |
-| `NEXT_PUBLIC_CLARITY_ID`    | não         | ID do projeto no Microsoft Clarity. Vazio não carrega o script.                                                                |
-| `CEP_VIACEP_URL`            | não         | Base do ViaCEP. Padrão: `https://viacep.com.br/ws`. Só o servidor lê; o e2e aponta para um servidor falso.                     |
-| `CEP_BRASILAPI_URL`         | não         | Base da BrasilAPI, usada quando o ViaCEP não acha o CEP ou cai. Padrão: `https://brasilapi.com.br/api/cep/v2`.                 |
+| Nome                        | Obrigatória | Valor                                                                                                                                                                                  |
+| --------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`              | sim         | Produção: `https://lista-desejos-backend.onrender.com` (sem barra no fim; também é o padrão). API local: `http://127.0.0.1:47231`. Só o servidor lê. Não use o prefixo `NEXT_PUBLIC_`. |
+| `WISHLY_BFF_SECRET`         | não         | Mesmo valor de `WISHLY_BFF_SECRET` na API (16+ caracteres). Sem ele, todos os visitantes dividem o limite de tentativas do servidor.                                                   |
+| `NEXT_PUBLIC_SITE_URL`      | não         | Origem canônica, sem barra no fim. Padrão: `https://wishly-web-sigma.vercel.app`. Entra em canonical, Open Graph e no sitemap.                                                         |
+| `NEXT_PUBLIC_GA4_ID`        | não         | ID do GA4, no formato `G-XXXXXXXX`. Vazio não carrega o script.                                                                                                                        |
+| `NEXT_PUBLIC_GOOGLE_ADS_ID` | não         | ID do Google Ads, no formato `AW-XXXXXXXX`. Vazio não carrega o script.                                                                                                                |
+| `NEXT_PUBLIC_META_PIXEL_ID` | não         | ID numérico do Meta Pixel. Vazio não carrega o script.                                                                                                                                 |
+| `NEXT_PUBLIC_CLARITY_ID`    | não         | ID do projeto no Microsoft Clarity. Vazio não carrega o script.                                                                                                                        |
+| `CEP_VIACEP_URL`            | não         | Base do ViaCEP. Padrão: `https://viacep.com.br/ws`. Só o servidor lê; o e2e aponta para um servidor falso.                                                                             |
+| `CEP_BRASILAPI_URL`         | não         | Base da BrasilAPI, usada quando o ViaCEP não acha o CEP ou cai. Padrão: `https://brasilapi.com.br/api/cep/v2`.                                                                         |
 
 Os quatro pixels ficam de fora do HTML inicial. O navegador só pede o JavaScript de cada um depois do primeiro `pointerdown`, `keydown`, `scroll` ou `touchstart`. Não há espera ociosa: sem interação, nenhum desses scripts entra na página. Um ID vazio ou fora do formato do fornecedor também não é injetado.
 
