@@ -20,13 +20,17 @@ import { LoadError } from "@/components/ui/load-error";
 import { PlainDialog } from "@/components/ui/plain-dialog";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { PublicApiError } from "@/lib/public-client-api";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EVENTS_KEY } from "@/lib/events";
 import {
   claimName,
   fetchAccountMe,
   fetchMe,
   fetchPublicGroup,
   joinGroup,
+  linkAccount,
   markViewed,
+  unlinkAccount,
   type SantaAccess,
 } from "@/lib/santa-public-client";
 import {
@@ -123,6 +127,15 @@ export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: bo
     setAccess(null);
     setJustClaimed(false);
     setNotice(message);
+    if (access?.kind === "account") void queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
+  }
+
+  /** Token kept in this browser, or none when the name is on the account ("Meus eventos" changes). */
+  function switchAccess(next: SantaAccess) {
+    if (next.kind === "token") writeToken(window.localStorage, slug, next.token);
+    else removeToken(window.localStorage, slug);
+    setAccess(next);
+    void queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
   }
 
   return (
@@ -132,12 +145,12 @@ export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: bo
       ) : access === null ? (
         <ChooseName
           slug={slug}
+          signedIn={signedIn}
           notice={notice}
           onChosen={(value) => {
-            writeToken(window.localStorage, slug, value);
             setNotice(null);
             setJustClaimed(true);
-            setAccess({ kind: "token", token: value });
+            switchAccess(value === null ? { kind: "account" } : { kind: "token", token: value });
           }}
         />
       ) : (
@@ -146,6 +159,10 @@ export function ParticipantPage({ slug, signedIn }: { slug: string; signedIn: bo
           access={access}
           signedIn={signedIn}
           justClaimed={justClaimed}
+          onAccessChange={(next) => {
+            setJustClaimed(false);
+            switchAccess(next);
+          }}
           onReleased={() =>
             forget(access.kind === "token" ? "Seu nome foi liberado. Escolha de novo." : null)
           }
@@ -205,12 +222,15 @@ function Footer({ group }: { group: PublicGroup }) {
 
 function ChooseName({
   slug,
+  signedIn,
   notice,
   onChosen,
 }: {
   slug: string;
+  signedIn: boolean;
   notice: string | null;
-  onChosen: (token: string) => void;
+  /** The personal token, or null when the name went to the account. */
+  onChosen: (token: string | null) => void;
 }) {
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -221,9 +241,12 @@ function ChooseName({
   const [chosen, setChosen] = useState<PublicParticipant | null>(null);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Ticked by default when signed in. Someone choosing for another person (a child) unticks it.
+  const [keepOnAccount, setKeepOnAccount] = useState(true);
+  const onAccount = signedIn && keepOnAccount;
 
   const claim = useMutation({
-    mutationFn: (person: PublicParticipant) => claimName(slug, person.id),
+    mutationFn: (person: PublicParticipant) => claimName(slug, person.id, onAccount),
     onSuccess: (result) => {
       setChosen(null);
       onChosen(result.token);
@@ -289,6 +312,20 @@ function ChooseName({
           ))}
         </ul>
       )}
+      {signedIn && (free.length > 0 || group.allowSelfJoin) ? (
+        <Checkbox
+          id="santa-keep-on-account"
+          className="mt-4"
+          checked={keepOnAccount}
+          onChange={(event) => setKeepOnAccount(event.target.checked)}
+        >
+          Guardar na minha conta Wishly
+          <span className="block text-sm text-muted">
+            Você abre este amigo secreto entrando na sua conta, em qualquer aparelho. Desmarque se
+            estiver escolhendo por outra pessoa.
+          </span>
+        </Checkbox>
+      ) : null}
       {taken.length > 0 ? (
         <p className="mt-4 text-sm text-muted">
           Já entraram: {taken.map((person) => person.name).join(", ")}
@@ -309,7 +346,11 @@ function ChooseName({
         {chosen ? (
           <div>
             <h2 className="font-display text-2xl font-semibold">Você é {chosen.name}?</h2>
-            <p className="mt-2 text-muted">Isso guarda seu nome neste aparelho.</p>
+            <p className="mt-2 text-muted">
+              {onAccount
+                ? "Isso guarda seu nome na sua conta Wishly."
+                : "Isso guarda seu nome neste aparelho."}
+            </p>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
@@ -330,6 +371,7 @@ function ChooseName({
       <JoinDialog
         open={joining}
         slug={slug}
+        onAccount={onAccount}
         onClose={() => setJoining(false)}
         onJoined={(value) => {
           setJoining(false);
@@ -343,17 +385,19 @@ function ChooseName({
 function JoinDialog({
   open,
   slug,
+  onAccount,
   onClose,
   onJoined,
 }: {
   open: boolean;
   slug: string;
+  onAccount: boolean;
   onClose: () => void;
-  onJoined: (token: string) => void;
+  onJoined: (token: string | null) => void;
 }) {
   const [name, setName] = useState("");
   const join = useMutation({
-    mutationFn: () => joinGroup(slug, name.trim()),
+    mutationFn: () => joinGroup(slug, name.trim(), onAccount),
     onSuccess: (result) => onJoined(result.token),
   });
 
@@ -402,12 +446,14 @@ function MyDraw({
   access,
   signedIn,
   justClaimed,
+  onAccessChange,
   onReleased,
 }: {
   slug: string;
   access: SantaAccess;
   signedIn: boolean;
   justClaimed: boolean;
+  onAccessChange: (next: SantaAccess) => void;
   onReleased: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -492,16 +538,168 @@ function MyDraw({
       {access.kind === "token" ? (
         <>
           <PersonalLink slug={slug} token={access.token} highlight={justClaimed} />
+          {signedIn ? (
+            <SaveOnAccount
+              slug={slug}
+              token={access.token}
+              onSaved={(next) => {
+                queryClient.setQueryData(santaMeKey(slug, ACCOUNT_KEY), next);
+                onAccessChange({ kind: "account" });
+              }}
+            />
+          ) : null}
           <ParticipantEmail slug={slug} access={access} me={me} onChange={update} />
         </>
       ) : (
-        <p className="mt-5 rounded-2xl bg-cream/60 p-5 text-sm text-muted">
-          Você entra pela sua conta do Wishly. Não precisa de link: é só abrir este grupo logado, em
-          qualquer aparelho.
-        </p>
+        <section className="mt-5 rounded-2xl bg-cream/60 p-5 text-sm text-muted">
+          <p>
+            Você entra pela sua conta do Wishly. Não precisa de link: é só abrir este grupo logado,
+            em qualquer aparelho.
+          </p>
+          {me.organizer ? null : (
+            <RemoveFromAccount
+              slug={slug}
+              onRemoved={(token) => onAccessChange({ kind: "token", token })}
+            />
+          )}
+        </section>
       )}
       <Footer group={me.group} />
     </div>
+  );
+}
+
+/** Signed in with a name picked in this browser: move it to the account ("Meus eventos"). */
+function SaveOnAccount({
+  slug,
+  token,
+  onSaved,
+}: {
+  slug: string;
+  token: string;
+  onSaved: (next: SantaMe) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const save = useMutation({
+    mutationFn: () => linkAccount(slug, token),
+    onSuccess: (next) => {
+      setOpen(false);
+      onSaved(next);
+    },
+  });
+  return (
+    <section aria-labelledby="santa-save-account" className="mt-5 rounded-2xl bg-cream/60 p-5">
+      <h2 id="santa-save-account" className="font-semibold">
+        Guardar na sua conta
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Assim este amigo secreto aparece em “Meus eventos” e abre em qualquer aparelho em que você
+        entrar.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-3"
+        onClick={() => {
+          save.reset();
+          setOpen(true);
+        }}
+      >
+        Salvar na minha conta
+      </Button>
+      <PlainDialog
+        open={open}
+        title="Salvar na minha conta"
+        onClose={() => !save.isPending && setOpen(false)}
+      >
+        <h2 className="font-display text-2xl font-semibold">Salvar na sua conta?</h2>
+        <p className="mt-2 text-muted">
+          Depois disso, abra este amigo secreto entrando na sua conta Wishly em qualquer aparelho. O
+          link pessoal deste navegador deixa de valer.
+        </p>
+        {save.error ? (
+          <FormAlert className="mt-4">
+            {errorText(save.error, "Não foi possível salvar agora.")}
+          </FormAlert>
+        ) : null}
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={save.isPending}
+            onClick={() => setOpen(false)}
+          >
+            Cancelar
+          </Button>
+          <Button type="button" loading={save.isPending} onClick={() => save.mutate()}>
+            Salvar
+          </Button>
+        </div>
+      </PlainDialog>
+    </section>
+  );
+}
+
+/** A participant (not the organizer) tied to the account takes the group off it, keeping their part. */
+function RemoveFromAccount({
+  slug,
+  onRemoved,
+}: {
+  slug: string;
+  onRemoved: (token: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => unlinkAccount(slug),
+    onSuccess: (token) => {
+      setOpen(false);
+      onRemoved(token);
+    },
+  });
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="mt-3"
+        onClick={() => {
+          remove.reset();
+          setOpen(true);
+        }}
+      >
+        Remover da minha conta
+      </Button>
+      <PlainDialog
+        open={open}
+        title="Remover da minha conta"
+        onClose={() => !remove.isPending && setOpen(false)}
+      >
+        <h2 className="font-display text-2xl font-semibold">Remover da sua conta?</h2>
+        <p className="mt-2 text-muted">
+          Este amigo secreto sai da sua conta e fica guardado só neste navegador. Se você limpar o
+          navegador ou trocar de aparelho, vai precisar pedir ao organizador para liberar seu nome.
+          A lista Wishly ligada também sai.
+        </p>
+        {remove.error ? (
+          <FormAlert className="mt-4">
+            {errorText(remove.error, "Não foi possível remover agora.")}
+          </FormAlert>
+        ) : null}
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={remove.isPending}
+            onClick={() => setOpen(false)}
+          >
+            Cancelar
+          </Button>
+          <Button type="button" loading={remove.isPending} onClick={() => remove.mutate()}>
+            Remover
+          </Button>
+        </div>
+      </PlainDialog>
+    </>
   );
 }
 

@@ -35,6 +35,7 @@ import {
 } from "./plans";
 import { parsePriceHistory, type PriceHistory } from "./price-history";
 import { parseProfile, type Profile } from "./profile";
+import { parseEvents, type EventSummary } from "./events";
 import { fetchPublicInvitePreview } from "./public-client-api";
 import {
   parseGroupList,
@@ -515,6 +516,11 @@ export type UpdateSantaGroupBody = Partial<
     | "avoid_reciprocal"
   >
 >;
+
+/** "Meus eventos": the events the account organizes or takes part in, in the API's order. */
+export function fetchEvents(): Promise<EventSummary[]> {
+  return bff("me/events").then(parseEvents);
+}
 
 export function fetchSantaGroups(): Promise<GroupSummary[]> {
   return bff("secret-santa/groups").then(parseGroupList);

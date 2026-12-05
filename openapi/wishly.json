@@ -1796,6 +1796,7 @@
     "/api/secret-santa/{slug}/claim": {
       "post": {
         "summary": "Claim Name",
+        "description": "With a session (the signed-in BFF, when the person ticks \"Guardar na minha conta Wishly\") the\nname is tied to the account and there is no token. Without one, a personal token as before.",
         "operationId": "claim_name_api_secret_santa__slug__claim_post",
         "parameters": [
           {
@@ -1805,6 +1806,22 @@
             "schema": {
               "type": "string",
               "title": "Slug"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -1855,6 +1872,22 @@
               "type": "string",
               "title": "Slug"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "requestBody": {
@@ -1869,6 +1902,126 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/secret-santa/{slug}/me/account": {
+      "post": {
+        "summary": "Tie Account",
+        "description": "\"Salvar na minha conta\": trades the personal token of this browser for the account, so the\nperson opens their part signed in on any device. The token stops working.",
+        "operationId": "tie_account_api_secret_santa__slug__me_account_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TieAccountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Untie Account",
+        "description": "\"Remover da minha conta\": the person gets a new personal token for this browser and keeps\ntheir part (wishes, draw, e-mail). The linked Wishly list goes, since it belongs to the account.",
+        "operationId": "untie_account_api_secret_santa__slug__me_account_delete",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -2619,6 +2772,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/events": {
+      "get": {
+        "summary": "My Events",
+        "description": "Live events the account organizes or takes part in: upcoming first, then those without a\ndate, then those that already happened. Events past their retention date never show.",
+        "operationId": "my_events_api_me_events_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListResponse"
                 }
               }
             }
@@ -6239,7 +6439,14 @@
       "ClaimResponse": {
         "properties": {
           "token": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Token"
           },
           "participant_id": {
@@ -6253,7 +6460,7 @@
           "participant_id"
         ],
         "title": "ClaimResponse",
-        "description": "`token` is shown only here. The API keeps only its SHA-256 digest."
+        "description": "`token` is shown only here. The API keeps only its SHA-256 digest. Null when the name was\ntied to the signed-in account instead: that person comes in through the session."
       },
       "ClickBody": {
         "properties": {
@@ -6627,6 +6834,140 @@
           "invite"
         ],
         "title": "EmailInviteResendResponse"
+      },
+      "EventListResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "title": "EventListResponse"
+      },
+      "EventSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "const": "secret_santa",
+            "title": "Kind"
+          },
+          "kind_label": {
+            "type": "string",
+            "title": "Kind Label"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "custom_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "organizer",
+              "participant"
+            ],
+            "title": "Role"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "attention": {
+            "type": "boolean",
+            "title": "Attention"
+          },
+          "public_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "category",
+          "custom_label",
+          "title",
+          "starts_at",
+          "created_at",
+          "role",
+          "status",
+          "status_label",
+          "detail",
+          "attention",
+          "public_id"
+        ],
+        "title": "EventSummary"
       },
       "Exclusion": {
         "properties": {
@@ -7489,6 +7830,11 @@
           "via_account": {
             "type": "boolean",
             "title": "Via Account"
+          },
+          "organizer": {
+            "type": "boolean",
+            "title": "Organizer",
+            "default": false
           }
         },
         "type": "object",
@@ -8824,6 +9170,24 @@
           "plan"
         ],
         "title": "SyncResponse"
+      },
+      "TieAccountBody": {
+        "properties": {
+          "participant_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Token"
+          }
+        },
+        "type": "object",
+        "title": "TieAccountBody",
+        "description": "Sent through the signed-in BFF, which cannot forward custom headers, so the token is in the body."
       },
       "UpdateGroupBody": {
         "properties": {
