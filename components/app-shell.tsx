@@ -1,8 +1,8 @@
 "use client";
 
-import { CalendarHeart, Plus, Settings } from "lucide-react";
+import { CalendarHeart, Settings } from "lucide-react";
 import Link from "next/link";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { NotificationsBell } from "@/components/notifications-bell";
@@ -14,10 +14,6 @@ import type { SessionUser } from "@/lib/api/parse";
 import { TOUR_TARGETS } from "@/lib/onboarding";
 
 export const UserContext = createContext<SessionUser | null>(null);
-const HeaderActionsContext = createContext<{
-  actions: ReactNode;
-  setActions: (actions: ReactNode) => void;
-}>({ actions: null, setActions: () => {} });
 
 export function useSessionUser() {
   const user = useContext(UserContext);
@@ -25,56 +21,31 @@ export function useSessionUser() {
   return user;
 }
 
-export function useHeaderActions() {
-  return useContext(HeaderActionsContext);
-}
-
 export const pageFrame =
   "w-full ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] md:ps-[max(1.5rem,env(safe-area-inset-left))] md:pe-[max(1.5rem,env(safe-area-inset-right))] lg:ps-[max(2rem,env(safe-area-inset-left))] lg:pe-[max(2rem,env(safe-area-inset-right))]";
 
 export function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
-  const [actions, setActions] = useState<ReactNode>(null);
-  const headerActions = useMemo(() => ({ actions, setActions }), [actions]);
-
   return (
     <UserContext value={user}>
-      <HeaderActionsContext value={headerActions}>
-        <div className="flex min-h-dvh flex-col bg-paper text-ink">
-          <form id="logout-form" action="/api/auth/logout" method="post" />
-          <header className="bg-brand pt-[env(safe-area-inset-top)]">
-            <div className={`${pageFrame} flex h-16 items-center gap-2`}>
-              <Link
-                href="/"
-                className="min-w-0 font-display text-[28px] leading-none font-semibold text-brand-cream italic"
-              >
-                Wishly
-              </Link>
-              <div className="ml-auto flex items-center gap-1">
-                {actions}
-                <NotificationsBell tone="brand" />
-                <AccountMenu user={user} />
-              </div>
+      <div className="flex min-h-dvh flex-col bg-paper text-ink">
+        <form id="logout-form" action="/api/auth/logout" method="post" />
+        <header className="bg-brand pt-[env(safe-area-inset-top)]">
+          <div className={`${pageFrame} flex h-16 items-center gap-2`}>
+            <Link
+              href="/"
+              className="min-w-0 font-display text-[28px] leading-none font-semibold text-brand-cream italic"
+            >
+              Wishly
+            </Link>
+            <div className="ml-auto flex items-center gap-1">
+              <NotificationsBell tone="brand" />
+              <AccountMenu user={user} />
             </div>
-          </header>
-          <main className={`${pageFrame} flex-1 py-6`}>{children}</main>
-        </div>
-      </HeaderActionsContext>
+          </div>
+        </header>
+        <main className={`${pageFrame} flex-1 py-6`}>{children}</main>
+      </div>
     </UserContext>
-  );
-}
-
-export function NewListButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-tour={TOUR_TARGETS.newList}
-      className="inline-flex h-10 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent"
-    >
-      <Plus className="size-4" />
-      <span className="sm:hidden">Nova</span>
-      <span className="hidden sm:inline">Nova lista</span>
-    </button>
   );
 }
 

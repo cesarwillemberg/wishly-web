@@ -8,6 +8,7 @@ const PRIVATE = [
   /^\/$/,
   /^\/configuracoes(?:\/|$)/,
   /^\/list(?:\/|$)/,
+  /^\/listas(?:\/|$)/,
   /^\/compartilhar(?:\/|$)/,
   /^\/notificacoes(?:\/|$)/,
   /^\/amigo-secreto(?:\/|$)/,

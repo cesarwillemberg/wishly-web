@@ -129,6 +129,7 @@ O limite de login no Render é 20 tentativas por minuto por IP visto pelo FastAP
 | `/redefinir-senha#t=…`                                         | público (link do e-mail)                    | —                            |
 | `/termos`, `/privacidade`                                      | público                                     | —                            |
 | `/`                                                            | sem sessão: landing; com sessão: as listas  | `#/`                         |
+| `/listas`                                                      | conta                                       | —                            |
 | `/configuracoes`                                               | conta                                       | `#/configuracoes`            |
 | `/list/{id}`                                                   | conta                                       | `#/list/{id}`                |
 | `/list/{id}/acesso`                                            | conta                                       | —                            |
@@ -177,6 +178,12 @@ O tema fica no navegador, na chave `wishly_theme` (`system`, `light` ou `dark`),
 - Faixa de valor: só avisa. O formulário do desejo mostra "Fora do valor combinado (…). Dá para salvar mesmo assim." e os itens fora da faixa (desejos e itens em reais da lista ligada) ganham a marca "Fora do valor combinado" para o participante e para quem o tirou (`budgetStatus`, `linkedItemCents` em `lib/secret-santa.ts`). A marca é calculada na tela, então mudar a faixa vale na hora.
 - A data de exclusão aparece na revisão do assistente, no painel, no rodapé de `/g/{slug}` e nos e-mails. O e2e é `e2e/secret-santa.spec.ts`; a API precisa estar num branch com a migração 016.
 - Participante com conta: logado, "Quem é você?" mostra "Guardar na minha conta Wishly" (marcado por padrão; desmarque ao escolher por outra pessoa). Marcado, `claim` e `join` vão pelo BFF autenticado, o nome fica ligado à conta, nenhum token vai para o `localStorage` e o grupo entra em "Meus eventos". Com um token do navegador e sessão, "Salvar na minha conta" troca o token pela conta (`POST me/account`). Ligado pela conta e sem ser o organizador (`SantaMe.organizer`), "Remover da minha conta" devolve um link pessoal novo, guardado no navegador (`DELETE me/account`).
+
+### Suas listas
+
+- Na tela inicial, "Suas listas" mostra as 6 primeiras listas na ordem da API, da última alterada para a mais antiga (`homeLists` em `lib/lists.ts`). O cabeçalho da seção tem "Ver todas" (com pelo menos uma lista) e "Nova lista". O header do site não tem mais o botão de criar lista.
+- `/listas` (`components/lists/all-lists-page.tsx`) mostra todas, em "Minhas listas" (as que a conta é dona, compartilhadas ou não) e "Compartilhadas comigo" (de outras pessoas, como editor ou leitor), com busca pelo nome que ignora acentos e maiúsculas (`searchLists`, `splitLists`). Não tem tour nem "Primeiros passos".
+- Cartões, "Nova lista" e os diálogos de criar, renomear e excluir ficam em `components/lists/list-cards.tsx`, usados pelas duas telas. O e2e é `e2e/all-lists.spec.ts`.
 
 ### Meus eventos
 
