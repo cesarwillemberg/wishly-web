@@ -17,7 +17,7 @@
     "e2e:report": "playwright show-report",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json",
     "api:generate": "openapi-typescript openapi/wishly.json -o lib/api/schema.d.ts",
-    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/categories.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts lib/auth/cross-site.test.ts lib/vercel-insights.test.ts lib/bot-id.test.ts lib/image-cache.test.ts lib/image-compress.test.ts lib/pending-item.test.ts lib/onboarding.test.ts lib/wait-for.test.ts lib/motion.test.ts lib/signup.test.ts lib/auth/token.test.ts lib/profile.test.ts lib/consent.test.ts lib/secret-santa.test.ts lib/secret-santa-token.test.ts lib/plans.test.ts lib/clicks.test.ts lib/events.test.ts lib/landing.test.ts lib/lists.test.ts",
+    "test": "node --experimental-strip-types --test lib/navigation.test.ts lib/api/parse.test.ts lib/money.test.ts lib/scrape.test.ts lib/arrange.test.ts lib/categories.test.ts lib/bff-path.test.ts lib/public-bff-path.test.ts lib/collaboration.test.ts lib/invite-flow.test.ts lib/public-claims.test.ts lib/reservation.test.ts lib/account.test.ts lib/notifications.test.ts lib/price-history.test.ts lib/list-settings.test.ts lib/seo.test.ts lib/share.test.ts lib/client-ip.test.ts lib/csp.test.ts lib/auth/cross-site.test.ts lib/vercel-insights.test.ts lib/bot-id.test.ts lib/image-cache.test.ts lib/image-compress.test.ts lib/pending-item.test.ts lib/onboarding.test.ts lib/wait-for.test.ts lib/motion.test.ts lib/signup.test.ts lib/auth/token.test.ts lib/profile.test.ts lib/consent.test.ts lib/secret-santa.test.ts lib/secret-santa-token.test.ts lib/plans.test.ts lib/clicks.test.ts lib/events.test.ts lib/landing.test.ts lib/lists.test.ts lib/pix.test.ts lib/custom-events.test.ts",
     "prepare": "husky"
   },
   "dependencies": {
@@ -42,6 +42,7 @@
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "openapi-fetch": "^0.17.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-easy-crop": "^6.2.5",
@@ -56,6 +57,7 @@
     "@serwist/next": "^9.6.0",
     "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",

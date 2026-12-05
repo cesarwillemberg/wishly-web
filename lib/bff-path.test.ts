@@ -141,3 +141,28 @@ test("allows the four billing routes, never the Stripe webhook", () => {
   assert.equal(allowedBackendPath(["billing"]), null);
   assert.equal(allowedBackendPath(["billing", "checkout", "x"]), null);
 });
+
+test("allows the organizer's custom event routes and a guest's own answer, nothing else", () => {
+  for (const tail of [
+    [],
+    ["e1"],
+    ["e1", "publish"],
+    ["e1", "close"],
+    ["e1", "reopen"],
+    ["e1", "list"],
+    ["e1", "list", "new"],
+    ["e1", "guests", "g1"],
+    ["e1", "guests", "g1", "message"],
+  ]) {
+    const segments = ["events", ...tail];
+    assert.equal(allowedBackendPath(segments), segments.join("/"));
+  }
+  for (const tail of [["guests"], ["me"], ["me", "account"]]) {
+    const segments = ["event-pages", "AbCdEfGh2345", ...tail];
+    assert.equal(allowedBackendPath(segments), segments.join("/"));
+  }
+  assert.equal(allowedBackendPath(["events", "e1", "guests"]), null);
+  assert.equal(allowedBackendPath(["event-pages", "curto", "guests"]), null);
+  assert.equal(allowedBackendPath(["event-pages", "AbCdEfGh2345"]), null);
+  assert.equal(allowedBackendPath(["cron", "event-digest"]), null);
+});

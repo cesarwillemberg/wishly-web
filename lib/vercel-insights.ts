@@ -7,7 +7,12 @@
  * product link (`/compartilhar?url=`) or a return path (`/entrar?next=`), so only campaign tags
  * (`utm_*`) are kept. The hash is dropped (old Flutter links carry the token there).
  */
-const SECRET_SEGMENTS: Record<string, string> = { l: "[token]", c: "[code]", g: "[slug]" };
+const SECRET_SEGMENTS: Record<string, string> = {
+  l: "[token]",
+  c: "[code]",
+  g: "[slug]",
+  e: "[slug]",
+};
 
 export function redactInsightsUrl(raw: string): string {
   let url: URL;

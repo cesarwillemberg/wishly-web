@@ -43,6 +43,7 @@ test("notifications are normalized and entries without an id are dropped", () =>
     body: "Cafeteira agora custa R$ 499,90",
     itemId: "i1",
     listId: "l1",
+    eventId: null,
     read: false,
     createdAt: "2026-12-01T10:00:00+00:00",
     deletedAt: null,

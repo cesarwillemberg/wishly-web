@@ -19,6 +19,7 @@ export function allowedPublicBackendPath(segments: string[]): string | null {
     return segments.join("/");
   }
   if (segments[0] === "secret-santa") return secretSantaPath(segments);
+  if (segments[0] === "event-pages") return eventPagePath(segments);
   if (
     segments.length === 5 &&
     segments[0] === "share" &&
@@ -75,4 +76,40 @@ export function santaParticipantPath(path: string): boolean {
 
 export function santaImagePath(path: string): boolean {
   return /^secret-santa\/[^/]+\/items\/[^/]+\/image$/.test(path);
+}
+
+// --- Custom events (`/e/{slug}`): same 12-character slugs as secret Santa groups. ---
+
+const EVENT_RULES: { pattern: RegExp; methods: string[] }[] = [
+  { pattern: /^event-pages\/[^/]+$/, methods: ["GET"] },
+  { pattern: /^event-pages\/[^/]+\/guests$/, methods: ["POST"] },
+  { pattern: /^event-pages\/[^/]+\/me$/, methods: ["GET", "PATCH", "DELETE"] },
+  { pattern: /^event-pages\/[^/]+\/items\/[^/]+\/reservation$/, methods: ["POST", "DELETE"] },
+  { pattern: /^event-pages\/[^/]+\/items\/[^/]+\/image$/, methods: ["GET"] },
+];
+
+function eventPagePath(segments: string[]): string | null {
+  if (!SLUG.test(segments[1] ?? "")) return null;
+  if (segments.slice(2).some((segment) => !TOKEN.test(segment))) return null;
+  const path = segments.join("/");
+  return EVENT_RULES.some((rule) => rule.pattern.test(path)) ? path : null;
+}
+
+/** Methods each public event page path accepts. */
+export function eventMethodAllowed(path: string, method: string): boolean {
+  return EVENT_RULES.some((rule) => rule.pattern.test(path) && rule.methods.includes(method));
+}
+
+/** Paths that act as the guest and so carry `x-guest-token`. */
+export function eventGuestPath(path: string): boolean {
+  return /^event-pages\/[^/]+\/me$/.test(path);
+}
+
+/** The event page itself, which reads this browser's reservation claims from `x-claims`. */
+export function eventViewPath(path: string): boolean {
+  return /^event-pages\/[^/]+$/.test(path);
+}
+
+export function eventImagePath(path: string): boolean {
+  return /^event-pages\/[^/]+\/items\/[^/]+\/image$/.test(path);
 }

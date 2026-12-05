@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { API_TIMEOUT_MS, apiBaseUrl } from "@/lib/api/client";
 import {
   allowedPublicBackendPath,
+  eventGuestPath,
+  eventImagePath,
+  eventMethodAllowed,
+  eventViewPath,
   santaImagePath,
   santaMethodAllowed,
   santaParticipantPath,
@@ -24,6 +28,7 @@ function notFound() {
 
 function methodAllowed(path: string, method: string): boolean {
   if (path.startsWith("secret-santa/")) return santaMethodAllowed(path, method);
+  if (path.startsWith("event-pages/")) return eventMethodAllowed(path, method);
   if (method !== "GET" && method !== "POST" && method !== "DELETE") return false;
   if (method === "GET") {
     return (
@@ -57,7 +62,11 @@ async function proxy(request: Request, context: RouteContext, method: string) {
   );
   for (const [name, value] of Object.entries(clientIpHeaders(request))) headers.set(name, value);
   const claims = request.headers.get("x-claims");
-  if (method === "GET" && /^share\/[A-Za-z0-9_-]+$/.test(backendPath) && claims) {
+  if (
+    method === "GET" &&
+    (/^share\/[A-Za-z0-9_-]+$/.test(backendPath) || eventViewPath(backendPath)) &&
+    claims
+  ) {
     headers.set("x-claims", claims);
   }
   const claimToken = request.headers.get("x-claim-token");
@@ -72,12 +81,20 @@ async function proxy(request: Request, context: RouteContext, method: string) {
   ) {
     headers.set("x-participant-token", participantToken);
   }
+  const guestToken = request.headers.get("x-guest-token");
+  if (eventGuestPath(backendPath) && guestToken && /^[A-Za-z0-9_-]{1,200}$/.test(guestToken)) {
+    headers.set("x-guest-token", guestToken);
+  }
   const hasBody = method === "POST" || method === "PUT" || method === "PATCH";
   const contentType = request.headers.get("content-type");
   if (hasBody && contentType) headers.set("content-type", contentType);
-  // Only the signed photo of a secret Santa list takes a query string: its version and signature.
+  // Only photos take a query string: the signed one of a secret Santa list (version and signature)
+  // and the version of an event item's photo.
   let search = "";
-  if (santaImagePath(backendPath)) {
+  if (eventImagePath(backendPath)) {
+    const v = new URL(request.url).searchParams.get("v") ?? "";
+    if (/^[A-Za-z0-9]{1,64}$/.test(v)) search = `?${new URLSearchParams({ v }).toString()}`;
+  } else if (santaImagePath(backendPath)) {
     const incoming = new URL(request.url).searchParams;
     const v = incoming.get("v") ?? "";
     const sig = incoming.get("sig") ?? "";

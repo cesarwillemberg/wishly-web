@@ -693,6 +693,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Event */
+        post: operations["create_event_api_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event */
+        get: operations["get_event_api_events__event_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Event */
+        patch: operations["update_event_api_events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/events/{event_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Event */
+        post: operations["publish_event_api_events__event_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Event
+         * @description Stops new answers and messages. The page stays up, and so do reservations on the list.
+         */
+        post: operations["close_event_api_events__event_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Event */
+        post: operations["reopen_event_api_events__event_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link Event List */
+        put: operations["link_event_list_api_events__event_id__list_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/list/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Event List
+         * @description Creates a list named after the event and links it. The free plan's list limit applies.
+         */
+        post: operations["new_event_list_api_events__event_id__list_new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/guests/{guest_id}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Guest Message */
+        delete: operations["remove_guest_message_api_events__event_id__guests__guest_id__message_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/guests/{guest_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Guest */
+        delete: operations["remove_guest_api_events__event_id__guests__guest_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/event-pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View Event */
+        get: operations["view_event_api_event_pages__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/event-pages/{slug}/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Event
+         * @description With a session (the signed-in BFF, when the person ticks "Guardar na minha conta Wishly") the
+         *     answer is tied to the account and there is no token. Without one, a personal token.
+         */
+        post: operations["answer_event_api_event_pages__slug__guests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/event-pages/{slug}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Answer */
+        get: operations["my_answer_api_event_pages__slug__me_get"];
+        put?: never;
+        post?: never;
+        /** Remove Answer */
+        delete: operations["remove_answer_api_event_pages__slug__me_delete"];
+        options?: never;
+        head?: never;
+        /** Change Answer */
+        patch: operations["change_answer_api_event_pages__slug__me_patch"];
+        trace?: never;
+    };
+    "/api/event-pages/{slug}/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tie Answer
+         * @description "Salvar na minha conta": trades this browser's token for the account. The token stops working.
+         */
+        post: operations["tie_answer_api_event_pages__slug__me_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/event-pages/{slug}/items/{item_id}/reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reserve Event Item
+         * @description The same reservation as on a shared list, written to the item; the list needs no public link.
+         *     Stays open on a closed event: gifts are still bought.
+         */
+        post: operations["reserve_event_item_api_event_pages__slug__items__item_id__reservation_post"];
+        /** Clear Event Reservation */
+        delete: operations["clear_event_reservation_api_event_pages__slug__items__item_id__reservation_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/debug/fetch": {
         parameters: {
             query?: never;
@@ -1527,6 +1787,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/event-pages/{slug}/items/{item_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Item Image */
+        get: operations["event_item_image_api_event_pages__slug__items__item_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1665,6 +1942,51 @@ export interface components {
              */
             remember: boolean;
         };
+        /** CreateEventBody */
+        CreateEventBody: {
+            /** Kind */
+            kind?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Custom Label */
+            custom_label?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Description */
+            description?: string | null;
+            /** @default {} */
+            details: components["schemas"]["KindFields"];
+            /** Pix Key */
+            pix_key?: string | null;
+            /** Pix Name */
+            pix_name?: string | null;
+            /** Pix City */
+            pix_city?: string | null;
+            /**
+             * Show Guests
+             * @default false
+             */
+            show_guests: boolean;
+            /**
+             * Show Messages
+             * @default false
+             */
+            show_messages: boolean;
+            /**
+             * Email Digest
+             * @default true
+             */
+            email_digest: boolean;
+            /** List Id */
+            list_id?: string | null;
+            /**
+             * New List
+             * @default false
+             */
+            new_list: boolean;
+        };
         /** CreateGroupBody */
         CreateGroupBody: {
             /** Name */
@@ -1791,6 +2113,51 @@ export interface components {
         EmailInviteResendResponse: {
             invite: components["schemas"]["EmailInvite"];
         };
+        /** EventItem */
+        EventItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string | null;
+            /** Buy Url */
+            buy_url: string | null;
+            /** Price */
+            price: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Image */
+            image: string | null;
+            /** Note */
+            note: string | null;
+            /** Quantity */
+            quantity: number | null;
+            /** Reserved */
+            reserved: boolean;
+            /** Mine */
+            mine: boolean;
+            /** Reserved Label */
+            reserved_label: string | null;
+        };
+        /** EventList */
+        EventList: {
+            /** Name */
+            name: string;
+            /** Reservations Enabled */
+            reservations_enabled: boolean;
+            /** Items */
+            items: components["schemas"]["EventItem"][];
+        };
+        /** EventListLink */
+        EventListLink: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Item Count */
+            item_count: number;
+        };
         /** EventListResponse */
         EventListResponse: {
             /** Events */
@@ -1802,9 +2169,9 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "secret_santa";
+            kind: "secret_santa" | "cha_de_bebe" | "aniversario" | "vaquinha" | "ajuda" | "doacao" | "outro";
             /** Kind Label */
             kind_label: string;
             /** Category */
@@ -1879,6 +2246,62 @@ export interface components {
             total: number;
             /** Created At */
             created_at: string;
+        };
+        /** GuestBody */
+        GuestBody: {
+            /** Name */
+            name?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * GuestClaim
+         * @description `token` is shown only here; the API keeps only its digest. Null when the answer was tied to the
+         *     signed-in account instead.
+         */
+        GuestClaim: {
+            /** Token */
+            token: string | null;
+            guest: components["schemas"]["GuestInfo"];
+        };
+        /** GuestCounts */
+        GuestCounts: {
+            /** Going */
+            going: number;
+            /** Maybe */
+            maybe: number;
+            /** Not Going */
+            not_going: number;
+        };
+        /** GuestInfo */
+        GuestInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "going" | "maybe" | "not_going";
+            /** Message */
+            message: string | null;
+            /** Via Account */
+            via_account: boolean;
+        };
+        /**
+         * GuestPatch
+         * @description Only the fields sent change. `message: null` removes it.
+         */
+        GuestPatch: {
+            /** Name */
+            name?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Message */
+            message?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1991,6 +2414,39 @@ export interface components {
         JoinBody: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * KindFields
+         * @description The fields of every kind. Each kind reads only its own (`app/event_kinds/`); the rest are ignored.
+         */
+        KindFields: {
+            /** Baby Name */
+            baby_name?: string | null;
+            /** Baby Sex */
+            baby_sex?: string | null;
+            /** Person Name */
+            person_name?: string | null;
+            /** Turning Age */
+            turning_age?: number | null;
+            /** Goal Text */
+            goal_text?: string | null;
+            /** Goal Cents */
+            goal_cents?: number | null;
+            /** Raised Cents */
+            raised_cents?: number | null;
+            /** Beneficiary */
+            beneficiary?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Cause */
+            cause?: string | null;
+            /** Drop Off */
+            drop_off?: string | null;
+        };
+        /** LinkEventListBody */
+        LinkEventListBody: {
+            /** List Id */
+            list_id?: string | null;
         };
         /**
          * LinkListBody
@@ -2110,6 +2566,65 @@ export interface components {
             /** Offers */
             offers: components["schemas"]["Offer"][];
         };
+        /** OrganizerEvent */
+        OrganizerEvent: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cha_de_bebe" | "aniversario" | "vaquinha" | "ajuda" | "doacao" | "outro";
+            /** Kind Label */
+            kind_label: string;
+            /** Custom Label */
+            custom_label: string | null;
+            /** Title */
+            title: string;
+            /** Starts At */
+            starts_at: string | null;
+            /** Location */
+            location: string | null;
+            /** Description */
+            description: string | null;
+            details: components["schemas"]["KindFields"];
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "closed";
+            /** Status Label */
+            status_label: string;
+            /** Published At */
+            published_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Delete After */
+            delete_after: string;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            list: components["schemas"]["EventListLink"] | null;
+            /** Show Guests */
+            show_guests: boolean;
+            /** Show Messages */
+            show_messages: boolean;
+            /** Email Digest */
+            email_digest: boolean;
+            pix: components["schemas"]["PixInfo"] | null;
+            /** Writable */
+            writable: boolean;
+            /** Can Publish */
+            can_publish: boolean;
+            /** Pass Until */
+            pass_until: string | null;
+            counts: components["schemas"]["GuestCounts"];
+            /** Guests */
+            guests: components["schemas"]["OrganizerGuest"][];
+        };
         /** OrganizerGroup */
         OrganizerGroup: {
             /** Id */
@@ -2147,6 +2662,28 @@ export interface components {
             participants: components["schemas"]["OrganizerParticipant"][];
             /** Exclusions */
             exclusions: components["schemas"]["Exclusion"][];
+        };
+        /** OrganizerGuest */
+        OrganizerGuest: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "going" | "maybe" | "not_going";
+            /** Message */
+            message: string | null;
+            /** Message At */
+            message_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Has Account */
+            has_account: boolean;
         };
         /** OrganizerParticipant */
         OrganizerParticipant: {
@@ -2205,6 +2742,20 @@ export interface components {
             /** Email Sent */
             email_sent: boolean;
         };
+        /** PixInfo */
+        PixInfo: {
+            /** Key */
+            key: string;
+            /**
+             * Key Type
+             * @enum {string}
+             */
+            key_type: "cpf" | "cnpj" | "email" | "phone" | "random";
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+        };
         /** PlanLimits */
         PlanLimits: {
             /** Own Lists */
@@ -2224,7 +2775,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "list" | "santa";
+            kind: "list" | "santa" | "event";
             /** Target Id */
             target_id: string;
             /** Expires At */
@@ -2324,6 +2875,46 @@ export interface components {
             password?: string | null;
         };
         /**
+         * PublicEvent
+         * @description What anyone with the link sees. Never tokens, e-mails or accounts. Who answered and the messages
+         *     only when the organizer turned "Mostrar quem confirmou" or "Mostrar recados" on.
+         */
+        PublicEvent: {
+            /** Slug */
+            slug: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cha_de_bebe" | "aniversario" | "vaquinha" | "ajuda" | "doacao" | "outro";
+            /** Kind Label */
+            kind_label: string;
+            /** Custom Label */
+            custom_label: string | null;
+            /** Title */
+            title: string;
+            /** Starts At */
+            starts_at: string | null;
+            /** Location */
+            location: string | null;
+            /** Description */
+            description: string | null;
+            details: components["schemas"]["KindFields"];
+            /** Organizer Name */
+            organizer_name: string | null;
+            pix: components["schemas"]["PixInfo"] | null;
+            /** Closed */
+            closed: boolean;
+            counts: components["schemas"]["GuestCounts"] | null;
+            /** Guests */
+            guests: components["schemas"]["PublicGuest"][] | null;
+            /** Messages */
+            messages: components["schemas"]["PublicMessage"][] | null;
+            list: components["schemas"]["EventList"] | null;
+            /** Delete After */
+            delete_after: string;
+        };
+        /**
          * PublicGroup
          * @description What anyone with the group link sees. Never pairs, tokens or e-mails.
          */
@@ -2351,6 +2942,25 @@ export interface components {
             allow_self_join: boolean;
             /** Participants */
             participants: components["schemas"]["PublicParticipant"][];
+        };
+        /** PublicGuest */
+        PublicGuest: {
+            /** Name */
+            name: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "going" | "maybe";
+        };
+        /** PublicMessage */
+        PublicMessage: {
+            /** Name */
+            name: string;
+            /** Message */
+            message: string;
+            /** At */
+            at: string;
         };
         /** PublicParticipant */
         PublicParticipant: {
@@ -2446,8 +3056,20 @@ export interface components {
             /** Privacy Version */
             privacy_version?: string | null;
         };
+        /** ReservationClaim */
+        ReservationClaim: {
+            /** Claim Token */
+            claim_token: string;
+            /** Reserved Label */
+            reserved_label: string | null;
+        };
         /** ReserveBody */
         ReserveBody: {
+            /** Name */
+            name?: string | null;
+        };
+        /** ReserveEventItemBody */
+        ReserveEventItemBody: {
             /** Name */
             name?: string | null;
         };
@@ -2507,6 +3129,43 @@ export interface components {
         TieAccountBody: {
             /** Participant Token */
             participant_token?: string | null;
+        };
+        /**
+         * TieGuestBody
+         * @description Sent through the signed-in BFF, which cannot forward custom headers, so the token is in the body.
+         */
+        TieGuestBody: {
+            /** Guest Token */
+            guest_token?: string | null;
+        };
+        /**
+         * UpdateEventBody
+         * @description Only the fields sent change. `starts_at: null` removes the date; `pix_key: null` removes the Pix.
+         */
+        UpdateEventBody: {
+            /** Title */
+            title?: string | null;
+            /** Custom Label */
+            custom_label?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Description */
+            description?: string | null;
+            details?: components["schemas"]["KindFields"] | null;
+            /** Pix Key */
+            pix_key?: string | null;
+            /** Pix Name */
+            pix_name?: string | null;
+            /** Pix City */
+            pix_city?: string | null;
+            /** Show Guests */
+            show_guests?: boolean | null;
+            /** Show Messages */
+            show_messages?: boolean | null;
+            /** Email Digest */
+            email_digest?: boolean | null;
         };
         /**
          * UpdateGroupBody
@@ -4265,6 +4924,658 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventListResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_events_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEventBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_events__event_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_api_events__event_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEventBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_event_api_events__event_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_event_api_events__event_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_event_api_events__event_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_event_list_api_events__event_id__list_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkEventListBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_event_list_api_events__event_id__list_new_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_guest_message_api_events__event_id__guests__guest_id__message_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+                guest_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_guest_api_events__event_id__guests__guest_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+                guest_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    view_event_api_event_pages__slug__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-claims"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_event_api_event_pages__slug__guests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestClaim"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_answer_api_event_pages__slug__me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-guest-token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_answer_api_event_pages__slug__me_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-guest-token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_answer_api_event_pages__slug__me_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-guest-token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tie_answer_api_event_pages__slug__me_account_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TieGuestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reserve_event_item_api_event_pages__slug__items__item_id__reservation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveEventItemBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationClaim"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_event_reservation_api_event_pages__slug__items__item_id__reservation_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-claim-token"?: string | null;
+            };
+            path: {
+                slug: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6323,6 +7634,38 @@ export interface operations {
             header?: never;
             path: {
                 token: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_item_image_api_event_pages__slug__items__item_id__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
                 item_id: string;
             };
             cookie?: never;

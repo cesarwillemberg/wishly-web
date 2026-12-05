@@ -89,13 +89,19 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
           <p className="mt-3 leading-[1.5] text-muted" role="status">
             {result.data.purchase === "pass_santa"
               ? "Obrigado! Este amigo secreto pode ter até 100 pessoas e não ocupa a sua vaga de grupo."
-              : "Obrigado! Esta lista saiu dos limites do plano grátis por 12 meses."}{" "}
+              : result.data.purchase === "pass_event"
+                ? "Obrigado! Seu evento está publicado: já dá para mandar o link para os convidados."
+                : "Obrigado! Esta lista saiu dos limites do plano grátis por 12 meses."}{" "}
             O recibo chega no seu e-mail.
           </p>
           {passTargetHref(result.data) ? (
             <Button asChild className="mt-6">
               <Link href={passTargetHref(result.data) ?? "/"}>
-                {result.data.purchase === "pass_santa" ? "Voltar ao grupo" : "Voltar à lista"}
+                {result.data.purchase === "pass_santa"
+                  ? "Voltar ao grupo"
+                  : result.data.purchase === "pass_event"
+                    ? "Voltar ao evento"
+                    : "Voltar à lista"}
               </Link>
             </Button>
           ) : (

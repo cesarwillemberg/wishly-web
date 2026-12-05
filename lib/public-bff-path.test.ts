@@ -3,6 +3,8 @@ import test from "node:test";
 
 import {
   allowedPublicBackendPath,
+  eventGuestPath,
+  eventMethodAllowed,
   santaImagePath,
   santaMethodAllowed,
   santaParticipantPath,
@@ -97,4 +99,27 @@ test("only participant paths carry the token and only the photo takes a query", 
   assert.equal(santaParticipantPath(`secret-santa/${SLUG}/claim`), false);
   assert.equal(santaImagePath(`secret-santa/${SLUG}/items/i1/image`), true);
   assert.equal(santaImagePath("share/token/items/i1/image"), false);
+});
+
+test("the public event page routes, their methods and the guest token", () => {
+  const base = `event-pages/${SLUG}`;
+  for (const segments of [
+    ["event-pages", SLUG],
+    ["event-pages", SLUG, "guests"],
+    ["event-pages", SLUG, "me"],
+    ["event-pages", SLUG, "items", "i1", "reservation"],
+    ["event-pages", SLUG, "items", "i1", "image"],
+  ]) {
+    assert.equal(allowedPublicBackendPath(segments), segments.join("/"));
+  }
+  assert.equal(allowedPublicBackendPath(["event-pages", SLUG, "me", "account"]), null);
+  assert.equal(allowedPublicBackendPath(["event-pages", "curto"]), null);
+  assert.equal(eventMethodAllowed(base, "GET"), true);
+  assert.equal(eventMethodAllowed(base, "POST"), false);
+  assert.equal(eventMethodAllowed(`${base}/guests`, "POST"), true);
+  assert.equal(eventMethodAllowed(`${base}/me`, "PATCH"), true);
+  assert.equal(eventMethodAllowed(`${base}/me`, "PUT"), false);
+  assert.equal(eventMethodAllowed(`${base}/items/i1/reservation`, "DELETE"), true);
+  assert.equal(eventGuestPath(`${base}/me`), true);
+  assert.equal(eventGuestPath(`${base}/guests`), false);
 });

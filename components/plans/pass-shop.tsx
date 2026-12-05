@@ -29,6 +29,7 @@ import {
   passSaleMode,
   passTargets,
   type PassChoice,
+  type PassScope,
   type PassTarget,
   type PaymentMethod,
 } from "@/lib/plans";
@@ -67,9 +68,10 @@ const CARD_COPY: Record<
   },
 };
 
-const KIND_LABEL: Record<PassTarget, string> = {
+const KIND_LABEL: Record<PassScope, string> = {
   list: "Passe de lista",
   santa: "Passe de amigo secreto",
+  event: "Passe de evento",
 };
 
 function untilText(expiresAt: string): string {

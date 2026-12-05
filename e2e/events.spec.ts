@@ -23,9 +23,7 @@ test("an account without events sees an empty card with the way to create one", 
   await expect(section.getByRole("link", { name: "Ver todos" })).toHaveCount(0);
 });
 
-test("Criar evento asks for the kind; only secret Santa can be created for now", async ({
-  page,
-}) => {
+test("Criar evento asks for the kind; every kind opens its own form", async ({ page }) => {
   const user = await registerUser("eventos-tipo", "Vera");
   await loginQuick(page, user);
   await page.goto("/");
@@ -37,10 +35,17 @@ test("Criar evento asks for the kind; only secret Santa can be created for now",
   await expect(page.getByRole("heading", { name: "Criar evento", level: 1 })).toBeVisible();
   const types = page.getByRole("list", { name: "Tipos de evento" }).getByRole("listitem");
   await expect(types).toHaveCount(7);
-  for (const label of ["Chá de bebê", "Aniversário", "Vaquinha", "Ajuda", "Doação", "Outro"]) {
+  await expect(page.getByText("Em breve")).toHaveCount(0);
+  for (const [label, kind] of [
+    ["Chá de bebê", "cha_de_bebe"],
+    ["Aniversário", "aniversario"],
+    ["Vaquinha", "vaquinha"],
+    ["Ajuda", "ajuda"],
+    ["Doação", "doacao"],
+    ["Outro", "outro"],
+  ]) {
     const item = types.filter({ hasText: label });
-    await expect(item).toContainText("Em breve");
-    await expect(item.getByRole("link")).toHaveCount(0);
+    await expect(item.getByRole("link")).toHaveAttribute("href", `/eventos/novo/${kind}`);
   }
   const santa = types.filter({ hasText: "Amigo secreto" });
   await expect(santa).not.toContainText("Em breve");
