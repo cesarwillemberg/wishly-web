@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 import {
   api,
@@ -190,7 +190,7 @@ test("subscribing goes to Stripe and back, and waits for the payment", async ({ 
   await expect(page).toHaveURL(/\/plano\/obrigado\?session_id=cs_test_e2e$/);
   await expect(page.getByText(/Um Pix pode levar alguns instantes/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Wishly Plus ativo" })).toBeVisible();
-  expect(chosen).toEqual({ kind: "plus_yearly" });
+  expect(chosen).toEqual({ kind: "plus_yearly", method: "card" });
   expect(syncs).toBeGreaterThanOrEqual(2);
 });
 
@@ -394,7 +394,7 @@ test("a free organizer buys the pass of a group and comes back to it", async ({ 
   await ready(buy);
   await buy.click();
   await expect(page.getByRole("heading", { name: "Evento liberado" })).toBeVisible();
-  expect(chosen).toEqual({ kind: "pass_santa", target_id: group.id });
+  expect(chosen).toEqual({ kind: "pass_santa", target_id: group.id, method: "card" });
   await page.getByRole("link", { name: "Voltar ao grupo" }).click();
   await expect(page).toHaveURL(new RegExp(`/amigo-secreto/${group.id}$`));
 });
@@ -438,6 +438,276 @@ test("the list settings offer the pass to a free account", async ({ page }) => {
   await expect(
     dialog.getByRole("button", { name: "Liberar este evento · R$ 31,90" }),
   ).toBeVisible();
+});
+
+const PIX_UNAVAILABLE =
+  "O pagamento por Pix não está disponível agora. Escolha Cartão para continuar.";
+
+const PLUS_OFFERS = {
+  available: true,
+  offers: [
+    { kind: "plus_monthly", price_cents: 1190, currency: "brl", interval: "month" },
+    { kind: "plus_yearly", price_cents: 9190, currency: "brl", interval: "year" },
+  ],
+};
+
+/** Plus on a year paid once by Pix, ending `days` from now. */
+function pixYearPlan(days: number) {
+  return {
+    ...PLUS_PLAN,
+    plus_status: "pix_year",
+    plus_until: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
+async function stubPlan(page: Page, plan: unknown, offers: unknown = PLUS_OFFERS) {
+  await page.route("**/api/bff/me/plan", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(plan) }),
+  );
+  await page.route("**/api/bff/billing/offers", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(offers) }),
+  );
+}
+
+/** Picks a payment option the way a person does: the radio itself is hidden behind its label. */
+async function choose(radio: Locator) {
+  await radio.locator("xpath=ancestor::label[1]").click();
+  await expect(radio).toBeChecked();
+}
+
+/** Stripe's Checkout page, answered in the browser. */
+async function stubStripe(page: Page) {
+  await page.route("https://checkout.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Stripe</title><h1>Pagamento na Stripe</h1>",
+    }),
+  );
+}
+
+test("the pass card asks how to pay, and a refused Pix leaves Cartão open", async ({ page }) => {
+  const owner = await registerUser("plano-passe-pix", "Olga");
+  const group = await createSantaGroup(owner, ["Ana", "Bia", "Caio"]);
+  await loginQuick(page, owner);
+  await plansOn(page);
+  const bodies: unknown[] = [];
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    const body = route.request().postDataJSON() as { method?: string };
+    bodies.push(body);
+    await route.fulfill(
+      body.method === "pix"
+        ? {
+            status: 409,
+            contentType: "application/json",
+            body: JSON.stringify({ detail: PIX_UNAVAILABLE }),
+          }
+        : {
+            contentType: "application/json",
+            body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_card" }),
+          },
+    );
+  });
+  await stubStripe(page);
+
+  await page.goto(`/amigo-secreto/${group.id}`);
+  const offer = page.getByTestId("event-pass-offer");
+  const choice = offer.getByRole("group", { name: "Como pagar" });
+  const card = choice.getByRole("radio", { name: "Cartão" });
+  const pix = choice.getByRole("radio", { name: "Pix" });
+  const buy = offer.getByRole("button", { name: "Liberar este grupo · R$ 16,90" });
+  await ready(pix);
+  await expect(card).toBeChecked();
+  await expect(pix).not.toBeChecked();
+
+  await choose(pix);
+  await expect(offer.getByText("O código Pix vale por 1 hora.")).toBeVisible();
+  await buy.click();
+  await expect(offer.getByRole("alert")).toHaveText(PIX_UNAVAILABLE);
+  expect(bodies[0]).toEqual({ kind: "pass_santa", target_id: group.id, method: "pix" });
+
+  await choose(card);
+  await expect(offer.getByRole("alert")).toHaveCount(0);
+  await buy.click();
+  await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/cs_test_card");
+  expect(bodies[1]).toEqual({ kind: "pass_santa", target_id: group.id, method: "card" });
+});
+
+test("the plans page offers Cartão or Pix next to the yearly button only", async ({ page }) => {
+  const owner = await registerUser("plano-anual-pix");
+  await loginQuick(page, owner);
+  await stubPlan(page, FREE_ON);
+  let chosen: unknown = null;
+  await page.route("**/api/bff/billing/checkout", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_pix" }),
+    });
+  });
+  await stubStripe(page);
+
+  await page.goto("/plano");
+  const monthly = page.getByRole("button", { name: "Assinar por mês · R$ 11,90" });
+  const choice = page.getByRole("group", { name: "Plano anual: como pagar" });
+  await ready(choice.getByRole("radio", { name: "Pix" }));
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(choice.getByRole("radio", { name: "Cartão" })).toBeChecked();
+  await expect(choice.getByText("Renova sozinho a cada ano. Cancele quando quiser.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Assinar por ano · R$ 91,90" })).toBeVisible();
+  await expect(page.getByText(/No Pix, o plano anual vale 12 meses/)).toBeVisible();
+
+  await choose(choice.getByRole("radio", { name: "Pix" }));
+  await expect(
+    choice.getByText("Um pagamento para 12 meses, sem renovação automática."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Assinar por ano/ })).toHaveCount(0);
+  await expect(monthly).toBeVisible();
+  await page.getByRole("button", { name: "Pagar 1 ano por Pix · R$ 91,90" }).click();
+  await expect(page).toHaveURL("https://checkout.stripe.com/c/pay/cs_test_pix");
+  expect(chosen).toEqual({ kind: "plus_yearly", method: "pix" });
+});
+
+test("the payment choice works from the keyboard", async ({ page }) => {
+  const owner = await registerUser("plano-teclado");
+  await loginQuick(page, owner);
+  await stubPlan(page, FREE_ON);
+  await page.goto("/plano");
+  const monthly = page.getByRole("button", { name: "Assinar por mês · R$ 11,90" });
+  const choice = page.getByRole("group", { name: "Plano anual: como pagar" });
+  const card = choice.getByRole("radio", { name: "Cartão" });
+  const pix = choice.getByRole("radio", { name: "Pix" });
+  await ready(pix);
+  await expect(monthly).toBeEnabled();
+
+  // The monthly button comes right before the choice.
+  await monthly.focus();
+  await page.keyboard.press("Tab");
+  await expect(card).toBeFocused();
+  const ring = await card.evaluate(
+    (el) => getComputedStyle(el.nextElementSibling as Element).boxShadow,
+  );
+  expect(ring, "the focused option shows a ring").not.toBe("none");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(pix).toBeFocused();
+  await expect(pix).toBeChecked();
+  await expect(page.getByRole("button", { name: "Pagar 1 ano por Pix · R$ 91,90" })).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(card).toBeChecked();
+  await expect(page.getByRole("button", { name: "Assinar por ano · R$ 91,90" })).toBeVisible();
+});
+
+test("a Pix year about to end shows the notice and no subscription to manage", async ({ page }) => {
+  const owner = await registerUser("plano-pix-fim");
+  await loginQuick(page, owner);
+  await stubPlan(page, pixYearPlan(10));
+
+  await page.goto("/plano");
+  const notice = page.getByTestId("pix-year-notice");
+  await expect(notice).toHaveText(/Seu Wishly Plus termina em .+\./);
+  await expect(notice).toContainText("Ele foi pago por Pix e não renova sozinho.");
+  await expect(notice.getByRole("link", { name: "Pagar mais um ano" })).toHaveCount(0);
+  await expect(page.getByTestId("current-plan")).toHaveText(/sem renovação automática/);
+  await expect(page.getByTestId("pix-year-first-charge")).toContainText(
+    "a primeira cobrança só acontece em",
+  );
+  await expect(page.getByRole("button", { name: "Gerenciar assinatura" })).toHaveCount(0);
+  const pix = page
+    .getByRole("group", { name: "Plano anual: como pagar" })
+    .getByRole("radio", { name: "Pix" });
+  await ready(pix);
+  await choose(pix);
+  await expect(
+    page.getByRole("button", { name: "Pagar mais 1 ano por Pix · R$ 91,90" }),
+  ).toBeVisible();
+
+  await page.goto("/configuracoes");
+  const section = page.locator("#plano");
+  await expect(section.getByTestId("plan-name")).toHaveText("Wishly Plus");
+  await expect(section.getByTestId("pix-year-notice")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Pagar mais um ano" })).toHaveAttribute(
+    "href",
+    "/plano",
+  );
+  await expect(page.getByRole("button", { name: "Gerenciar assinatura" })).toHaveCount(0);
+});
+
+test("a Pix year far from its end says it does not renew, without the notice", async ({ page }) => {
+  const owner = await registerUser("plano-pix-longe");
+  await loginQuick(page, owner);
+  await stubPlan(page, pixYearPlan(40));
+
+  await page.goto("/configuracoes");
+  const section = page.locator("#plano");
+  await expect(section.getByText(/Ativo até .+, sem renovação automática\./)).toBeVisible();
+  await expect(page.getByTestId("pix-year-notice")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gerenciar assinatura" })).toHaveCount(0);
+
+  await page.goto("/plano");
+  await expect(page.getByTestId("current-plan")).toHaveText(/sem renovação automática/);
+  await expect(page.getByTestId("pix-year-notice")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gerenciar assinatura" })).toHaveCount(0);
+});
+
+test("an unpaid Pix says so and leads back to the group", async ({ page }) => {
+  const owner = await registerUser("plano-pix-falhou");
+  await loginQuick(page, owner);
+  await page.route("**/api/bff/billing/sync", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        pending: false,
+        failed: true,
+        plan: FREE_ON,
+        purchase: "pass_santa",
+        target_id: "grupo_e2e",
+        method: "pix",
+      }),
+    }),
+  );
+  await page.goto("/plano/obrigado?session_id=cs_test_failed");
+  await expect(page.getByRole("heading", { name: "O Pix não foi pago" })).toBeVisible();
+  await expect(
+    page.getByText("O código Pix venceu ou o pagamento não foi concluído. Nada foi cobrado."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute(
+    "href",
+    "/amigo-secreto/grupo_e2e",
+  );
+});
+
+test("a Pix still unpaid after the wait says how it ends", async ({ page }) => {
+  const owner = await registerUser("plano-pix-espera");
+  await loginQuick(page, owner);
+  let syncs = 0;
+  await page.route("**/api/bff/billing/sync", (route) => {
+    syncs += 1;
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        pending: true,
+        plan: null,
+        purchase: "pass_santa",
+        target_id: "grupo_e2e",
+        method: "pix",
+      }),
+    });
+  });
+  // The page asks every 3 seconds, 20 times; the clock skips the waits.
+  await page.clock.install();
+  await page.goto("/plano/obrigado?session_id=cs_test_waiting");
+  await expect(page.getByRole("heading", { name: "Confirmando o pagamento" })).toBeVisible();
+  const pixText = page.getByText(/O Pix ainda não foi confirmado\./);
+  await expect(async () => {
+    if (!(await pixText.isVisible())) await page.clock.fastForward(3_000);
+    await expect(pixText).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 50_000, intervals: [100] });
+  expect(syncs).toBeGreaterThanOrEqual(20);
+  await expect(page.getByRole("button", { name: "Verificar de novo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute(
+    "href",
+    "/amigo-secreto/grupo_e2e",
+  );
 });
 
 test("the account menu offers Wishly Plus at the top to a free account", async ({ page }) => {

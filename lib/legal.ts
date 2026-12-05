@@ -5,9 +5,9 @@
  * (`wishly-core-api/app/account_rules.py`), so change both sides together whenever a text changes.
  * Every account keeps the versions it accepted and the time it did.
  */
-export const TERMS_VERSION = "2026-12-04";
-export const PRIVACY_VERSION = "2026-12-04";
-export const LEGAL_UPDATED = "4 de dezembro de 2026";
+export const TERMS_VERSION = "2026-12-05";
+export const PRIVACY_VERSION = "2026-12-05";
+export const LEGAL_UPDATED = "5 de dezembro de 2026";
 
 /** Fill these in, and have the texts reviewed by a lawyer, before the first real sign-up. */
 export const LEGAL_DETAILS = {

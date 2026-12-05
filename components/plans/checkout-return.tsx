@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiError, syncCheckout } from "@/lib/client-api";
-import { passTargetHref } from "@/lib/plans";
+import { passTargetHref, retryHref } from "@/lib/plans";
 
 /** A Pix (event passes) can take a while to settle: ask again every few seconds, for about a minute. */
 const POLL_MS = 3000;
@@ -24,9 +24,14 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
     enabled: sessionId !== null,
     retry: 1,
     refetchInterval: (query) =>
-      query.state.data?.pending && query.state.dataUpdateCount < POLL_TIMES ? POLL_MS : false,
+      query.state.data?.pending &&
+      !query.state.data.failed &&
+      query.state.dataUpdateCount < POLL_TIMES
+        ? POLL_MS
+        : false,
   });
-  const done = result.data && !result.data.pending;
+  const failed = Boolean(result.data?.failed);
+  const done = result.data && !result.data.pending && !failed;
   const refreshed = useRef(false);
 
   useEffect(() => {
@@ -38,9 +43,13 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
     router.refresh();
   }, [done, queryClient, result.data, router]);
 
-  // After about a minute it stops asking; the webhook still turns Plus on later.
+  // After about a minute it stops asking; the webhook still turns Plus on later. `isFetching` is
+  // read on every render so React Query tracks it: the answers are all alike, and the end of the
+  // last request is the only change that renders the page again.
+  const fetching = result.isFetching;
   const asked = queryClient.getQueryState(["checkout", sessionId])?.dataUpdateCount ?? 0;
-  const gaveUp = Boolean(result.data?.pending) && asked >= POLL_TIMES && !result.isFetching;
+  const gaveUp = Boolean(result.data?.pending) && !failed && asked >= POLL_TIMES && !fetching;
+  const pixGaveUp = gaveUp && result.data?.method === "pix";
 
   return (
     <section className="mx-auto w-full max-w-[560px] pb-8">
@@ -56,6 +65,19 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
             Este endereço não traz um pagamento. Se você assinou agora, veja o plano nas
             configurações.
           </p>
+          <LinksBack />
+        </>
+      ) : failed && result.data ? (
+        <>
+          <h1 className="mt-3 font-display text-[32px] leading-[1.05] font-semibold">
+            O Pix não foi pago
+          </h1>
+          <p className="mt-3 leading-[1.5] text-muted" role="status">
+            O código Pix venceu ou o pagamento não foi concluído. Nada foi cobrado.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href={retryHref(result.data)}>Tentar de novo</Link>
+          </Button>
           <LinksBack />
         </>
       ) : done && result.data && result.data.purchase !== "plus" ? (
@@ -116,10 +138,22 @@ export function CheckoutReturn({ sessionId }: { sessionId: string | null }) {
             Confirmando o pagamento
           </h1>
           <p className="mt-3 leading-[1.5] text-muted" role="status">
-            {gaveUp
-              ? "O pagamento ainda não foi confirmado. Assim que for, o Wishly Plus aparece nas configurações."
-              : "Estamos esperando a confirmação. Um Pix pode levar alguns instantes."}
+            {pixGaveUp
+              ? "O Pix ainda não foi confirmado. Se você já pagou, ele aparece aqui em alguns minutos. Se não pagou, o código vence em 1 hora e nada é cobrado."
+              : gaveUp
+                ? "O pagamento ainda não foi confirmado. Assim que for, o Wishly Plus aparece nas configurações."
+                : "Estamos esperando a confirmação. Um Pix pode levar alguns instantes."}
           </p>
+          {pixGaveUp && result.data ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => result.refetch()}>
+                Verificar de novo
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={retryHref(result.data)}>Tentar de novo</Link>
+              </Button>
+            </div>
+          ) : null}
           <LinksBack />
         </>
       )}

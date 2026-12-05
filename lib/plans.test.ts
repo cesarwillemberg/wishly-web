@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  canManageSubscription,
   checkoutSessionId,
+  DEFAULT_METHOD,
   formatCents,
+  isPixYear,
+  methodsFor,
+  PIX_NOTICE_DAYS,
+  PIX_YEAR_STATUS,
+  pixYearEnding,
+  retryHref,
   isStripeUrl,
   offerPass,
   offerPlus,
@@ -151,6 +159,8 @@ test("the checkout result says whether the payment is still settling", () => {
     plan: null,
     purchase: "plus",
     targetId: null,
+    failed: false,
+    method: null,
   });
   assert.equal(parseCheckoutResult({ pending: false, plan: FREE })?.plan?.plan, "free");
   assert.equal(parseCheckoutResult({}), null);
@@ -213,4 +223,113 @@ test("after a pass the return page leads back to what it freed", () => {
   const odd = parseCheckoutResult({ pending: false, purchase: "pass_list", target_id: "../x" });
   assert.ok(odd);
   assert.equal(passTargetHref(odd), null);
+});
+
+test("the monthly plan is card only; the yearly plan and the passes offer card and Pix", () => {
+  assert.equal(DEFAULT_METHOD, "card");
+  assert.deepEqual(methodsFor("plus_monthly"), ["card"]);
+  assert.deepEqual(methodsFor("plus_yearly"), ["card", "pix"]);
+  assert.deepEqual(methodsFor("pass_list"), ["card", "pix"]);
+  assert.deepEqual(methodsFor("pass_santa"), ["card", "pix"]);
+});
+
+const NOW = new Date("2027-12-01T12:00:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+
+function pixYear(daysLeft: number) {
+  return parsePlan({
+    ...FREE,
+    plan: "plus",
+    plus_status: "pix_year",
+    plus_until: new Date(NOW.getTime() + daysLeft * DAY).toISOString(),
+  });
+}
+
+test("a Pix year is Plus with the pix_year status, and has no subscription to manage", () => {
+  assert.equal(PIX_YEAR_STATUS, "pix_year");
+  const pix = pixYear(100);
+  assert.ok(pix);
+  assert.equal(isPixYear(pix), true);
+  assert.equal(canManageSubscription(pix), false);
+  const card = parsePlan({ ...FREE, plan: "plus", plus_status: "active" });
+  assert.ok(card);
+  assert.equal(isPixYear(card), false);
+  assert.equal(canManageSubscription(card), true);
+  const cancelled = parsePlan({ ...FREE, plus_status: "canceled" });
+  assert.ok(cancelled);
+  assert.equal(canManageSubscription(cancelled), true);
+  const free = parsePlan(FREE);
+  assert.ok(free);
+  assert.equal(isPixYear(free), false);
+  assert.equal(canManageSubscription(free), false);
+  const ended = parsePlan({ ...FREE, plan: "free", plus_status: "pix_year" });
+  assert.ok(ended);
+  assert.equal(isPixYear(ended), false);
+  // A Pix year that ran out left no subscription behind: still nothing to manage in the portal.
+  assert.equal(canManageSubscription(ended), false);
+});
+
+test("the end of a Pix year is announced only in its last 30 days", () => {
+  assert.equal(PIX_NOTICE_DAYS, 30);
+  const in31 = pixYear(31);
+  const in30 = pixYear(30);
+  const in1 = pixYear(1);
+  const past = pixYear(-1);
+  assert.ok(in31 && in30 && in1 && past);
+  assert.equal(pixYearEnding(in31, NOW), null);
+  assert.equal(pixYearEnding(in30, NOW)?.getTime(), NOW.getTime() + 30 * DAY);
+  assert.equal(pixYearEnding(in1, NOW)?.getTime(), NOW.getTime() + DAY);
+  assert.equal(pixYearEnding(past, NOW), null);
+  const card = parsePlan({
+    ...FREE,
+    plan: "plus",
+    plus_status: "active",
+    plus_until: new Date(NOW.getTime() + 10 * DAY).toISOString(),
+  });
+  assert.ok(card);
+  assert.equal(pixYearEnding(card, NOW), null);
+});
+
+test("the checkout result says whether a Pix failed and which method was used", () => {
+  const failed = parseCheckoutResult({
+    pending: false,
+    plan: FREE,
+    purchase: "pass_santa",
+    target_id: "g1",
+    failed: true,
+    method: "pix",
+  });
+  assert.ok(failed);
+  assert.equal(failed.failed, true);
+  assert.equal(failed.method, "pix");
+  const card = parseCheckoutResult({ pending: false, plan: FREE, method: "card" });
+  assert.equal(card?.method, "card");
+  assert.equal(card?.failed, false);
+  const absent = parseCheckoutResult({ pending: true, plan: null });
+  assert.equal(absent?.failed, false);
+  assert.equal(absent?.method, null);
+  const odd = parseCheckoutResult({ pending: false, failed: "yes", method: "boleto" });
+  assert.equal(odd?.failed, false);
+  assert.equal(odd?.method, null);
+});
+
+test("trying again leads back to the group or list, or to the plans page", () => {
+  const santa = parseCheckoutResult({
+    pending: false,
+    purchase: "pass_santa",
+    target_id: "g1",
+    failed: true,
+    method: "pix",
+  });
+  assert.ok(santa);
+  assert.equal(retryHref(santa), "/amigo-secreto/g1");
+  const list = parseCheckoutResult({ pending: false, purchase: "pass_list", target_id: "l1" });
+  assert.ok(list);
+  assert.equal(retryHref(list), "/list/l1");
+  const plus = parseCheckoutResult({ pending: false, failed: true, method: "pix" });
+  assert.ok(plus);
+  assert.equal(retryHref(plus), "/plano");
+  const odd = parseCheckoutResult({ pending: false, purchase: "pass_list", target_id: "../x" });
+  assert.ok(odd);
+  assert.equal(retryHref(odd), "/plano");
 });

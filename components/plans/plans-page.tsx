@@ -5,20 +5,36 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ManageSubscriptionButton } from "@/components/plans/manage-subscription";
+import { PaymentMethodChoice } from "@/components/plans/payment-method-choice";
+import { PixYearNotice } from "@/components/plans/pix-year-notice";
 import { PlanCard } from "@/components/plans/plan-card";
 import { plusUntilText } from "@/components/plans/plan-section";
 import { Button } from "@/components/ui/button";
 import { ApiError, fetchOffers, fetchPlan, startCheckout } from "@/lib/client-api";
 import {
+  canManageSubscription,
+  DEFAULT_METHOD,
   formatCents,
+  isPixYear,
+  methodsFor,
   PLAN_FEATURES,
   PLUS_PRICES,
   planLabel,
   yearlySavingsPercent,
+  type PaymentMethod,
   type PlusKind,
 } from "@/lib/plans";
 
-/** The free plan next to Wishly Plus, with the prices. Subscribing opens in a later step. */
+const DATE = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+
+const YEARLY_HINTS: Record<PaymentMethod, string> = {
+  card: "Renova sozinho a cada ano. Cancele quando quiser.",
+  pix: "Um pagamento para 12 meses, sem renovação automática.",
+};
+
+type Busy = { kind: PlusKind; method: PaymentMethod };
+
+/** The free plan next to Wishly Plus, with the prices and the checkout buttons. */
 export function PlansPage() {
   const plan = useQuery({ queryKey: ["plan"], queryFn: fetchPlan, staleTime: 30_000 });
   const offers = useQuery({
@@ -26,10 +42,14 @@ export function PlansPage() {
     queryFn: fetchOffers,
     staleTime: 5 * 60_000,
   });
-  const [busy, setBusy] = useState<PlusKind | null>(null);
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const [yearlyMethod, setYearlyMethod] = useState<PaymentMethod>(DEFAULT_METHOD);
   const [error, setError] = useState<string | null>(null);
   const current = plan.data?.plan ?? null;
   const until = plan.data ? plusUntilText(plan.data) : null;
+  const pixYear = isPixYear(plan.data);
+  const pixEnd = pixYear && plan.data?.plusUntil ? new Date(plan.data.plusUntil) : null;
+  const pixEndText = pixEnd && !Number.isNaN(pixEnd.getTime()) ? DATE.format(pixEnd) : null;
   const available = offers.data?.available ?? false;
   const priceOf = (kind: PlusKind, fallback: string) => {
     const offer = offers.data?.offers.find((entry) => entry.kind === kind);
@@ -37,12 +57,21 @@ export function PlansPage() {
   };
   const monthly = priceOf("plus_monthly", PLUS_PRICES.monthly.label);
   const yearly = priceOf("plus_yearly", PLUS_PRICES.yearly.label);
+  const yearlyMethods = methodsFor("plus_yearly");
+  const yearlyLabel =
+    yearlyMethod === "pix"
+      ? pixYear
+        ? `Pagar mais 1 ano por Pix · ${yearly}`
+        : `Pagar 1 ano por Pix · ${yearly}`
+      : `Assinar por ano · ${yearly}`;
+  const isBusy = (kind: PlusKind, method: PaymentMethod) =>
+    busy?.kind === kind && busy.method === method;
 
-  async function subscribe(kind: PlusKind) {
-    setBusy(kind);
+  async function subscribe(kind: PlusKind, method: PaymentMethod) {
+    setBusy({ kind, method });
     setError(null);
     try {
-      window.location.assign(await startCheckout(kind));
+      window.location.assign(await startCheckout(kind, null, method));
     } catch (reason) {
       setError(
         reason instanceof ApiError ? reason.message : "Não foi possível abrir o pagamento agora.",
@@ -67,6 +96,7 @@ export function PlansPage() {
           {until ? <span className="font-normal text-muted"> · {until}</span> : null}
         </p>
       ) : null}
+      <PixYearNotice info={plan.data} showLink={false} />
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <PlanCard
@@ -85,8 +115,8 @@ export function PlansPage() {
           highlight
           features={PLAN_FEATURES.map((feature) => `${feature.label}: ${feature.plus}`)}
         >
-          {current === "plus" ? (
-            plan.data?.plusStatus ? (
+          {current === "plus" && !pixYear ? (
+            canManageSubscription(plan.data) ? (
               <ManageSubscriptionButton className="mt-5" />
             ) : null
           ) : (
@@ -94,19 +124,29 @@ export function PlansPage() {
               <Button
                 type="button"
                 disabled={!available || busy !== null}
-                loading={busy === "plus_monthly"}
-                onClick={() => void subscribe("plus_monthly")}
+                loading={isBusy("plus_monthly", "card")}
+                onClick={() => void subscribe("plus_monthly", "card")}
               >
                 Assinar por mês · {monthly}
               </Button>
+              {yearlyMethods.length > 1 ? (
+                <PaymentMethodChoice
+                  className="mt-2"
+                  legend="Plano anual: como pagar"
+                  value={yearlyMethod}
+                  onChange={setYearlyMethod}
+                  hints={YEARLY_HINTS}
+                  disabled={!available || busy !== null}
+                />
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
                 disabled={!available || busy !== null}
-                loading={busy === "plus_yearly"}
-                onClick={() => void subscribe("plus_yearly")}
+                loading={isBusy("plus_yearly", yearlyMethod)}
+                onClick={() => void subscribe("plus_yearly", yearlyMethod)}
               >
-                Assinar por ano · {yearly}
+                {yearlyLabel}
               </Button>
               {error ? (
                 <p className="text-sm text-danger" role="alert">
@@ -115,11 +155,17 @@ export function PlansPage() {
               ) : null}
               <p className="text-sm leading-[1.5] text-muted">
                 {available
-                  ? "O pagamento é feito por cartão, na página segura da Stripe. Cancele quando quiser; em até 7 dias da compra você recebe o valor de volta."
+                  ? "O pagamento é feito na página segura da Stripe. No cartão, a assinatura renova sozinha e você cancela quando quiser. No Pix, o plano anual vale 12 meses e não renova sozinho. Em até 7 dias da compra você recebe o valor de volta."
                   : offers.isPending
                     ? "\u00a0"
                     : "A assinatura abre em breve."}
               </p>
+              {available && pixEndText ? (
+                <p className="text-sm leading-[1.5] text-muted" data-testid="pix-year-first-charge">
+                  Se assinar no cartão agora, a primeira cobrança só acontece em {pixEndText},
+                  quando o ano pago por Pix terminar.
+                </p>
+              ) : null}
             </div>
           )}
         </PlanCard>

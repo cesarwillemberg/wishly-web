@@ -5,18 +5,30 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ManageSubscriptionButton } from "@/components/plans/manage-subscription";
+import { PixYearNotice } from "@/components/plans/pix-year-notice";
 import { Section, StatusLine, errorText, type Status } from "@/components/settings/section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fetchLists, fetchPlan, saveEditableLists } from "@/lib/client-api";
-import { planLabel, showPlanSection, toggleEditable, usageRows, type PlanInfo } from "@/lib/plans";
+import {
+  canManageSubscription,
+  isPixYear,
+  planLabel,
+  showPlanSection,
+  toggleEditable,
+  usageRows,
+  type PlanInfo,
+} from "@/lib/plans";
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
 export function plusUntilText(info: PlanInfo): string | null {
   if (info.plan !== "plus" || !info.plusUntil) return null;
   const until = new Date(info.plusUntil);
-  return Number.isNaN(until.getTime()) ? null : `Ativo até ${DATE.format(until)}.`;
+  if (Number.isNaN(until.getTime())) return null;
+  return isPixYear(info)
+    ? `Ativo até ${DATE.format(until)}, sem renovação automática.`
+    : `Ativo até ${DATE.format(until)}.`;
 }
 
 /** What the account's plan allows and how much of it is in use. Hidden until the plans start. */
@@ -32,6 +44,7 @@ export function PlanSection() {
         {planLabel(info.plan)}
       </p>
       {until ? <p className="mt-1 text-sm text-muted">{until}</p> : null}
+      <PixYearNotice info={info} className="mt-3" />
       <ul className="mt-4 grid gap-3">
         {usageRows(info).map((row) => (
           <li key={row.id}>
@@ -63,7 +76,7 @@ export function PlanSection() {
             {info.plan === "plus" ? "Ver o seu plano" : "Conhecer o Wishly Plus"}
           </Link>
         </Button>
-        {info.plusStatus ? <ManageSubscriptionButton /> : null}
+        {canManageSubscription(info) ? <ManageSubscriptionButton /> : null}
       </div>
     </Section>
   );

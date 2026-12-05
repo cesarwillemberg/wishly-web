@@ -4,10 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, Ticket } from "lucide-react";
 import { useState } from "react";
 
+import { PaymentMethodChoice } from "@/components/plans/payment-method-choice";
 import { Button } from "@/components/ui/button";
 import { ApiError, fetchOffers, fetchPlan, startCheckout } from "@/lib/client-api";
-import { formatCents, offerPass, PASS_PRICES, passFor, type PassTarget } from "@/lib/plans";
+import {
+  DEFAULT_METHOD,
+  formatCents,
+  offerPass,
+  PASS_PRICES,
+  passFor,
+  type PassTarget,
+  type PaymentMethod,
+} from "@/lib/plans";
 import { cn } from "@/lib/utils";
+
+const METHOD_HINTS: Partial<Record<PaymentMethod, string>> = {
+  pix: "O código Pix vale por 1 hora.",
+};
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -44,6 +57,7 @@ export function EventPass({
     staleTime: 5 * 60_000,
     enabled: offerPass(plan.data, kind, targetId),
   });
+  const [method, setMethod] = useState<PaymentMethod>(DEFAULT_METHOD);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const live = passFor(plan.data, kind, targetId);
@@ -71,7 +85,7 @@ export function EventPass({
     setBusy(true);
     setError(null);
     try {
-      window.location.assign(await startCheckout(price.kind, targetId));
+      window.location.assign(await startCheckout(price.kind, targetId, method));
     } catch (reason) {
       setError(
         reason instanceof ApiError ? reason.message : "Não foi possível abrir o pagamento agora.",
@@ -83,6 +97,17 @@ export function EventPass({
   return (
     <div className={cn("rounded-2xl bg-cream p-4", className)} data-testid="event-pass-offer">
       <p className="text-sm leading-[1.5] text-muted">{COPY[kind].explain}</p>
+      <PaymentMethodChoice
+        legend="Como pagar"
+        value={method}
+        onChange={(next) => {
+          setMethod(next);
+          setError(null);
+        }}
+        hints={METHOD_HINTS}
+        disabled={busy}
+        className="mt-3"
+      />
       <Button
         type="button"
         variant="outline"

@@ -238,6 +238,44 @@ export function formatCents(cents: number): string {
   return `R$ ${grouped},${rest}`;
 }
 
+/** How a checkout is paid. The monthly plan is card only; the rest also takes Pix. */
+export type PaymentMethod = "card" | "pix";
+
+export const DEFAULT_METHOD: PaymentMethod = "card";
+
+/** Days before the end of a Pix year when the site starts announcing it. */
+export const PIX_NOTICE_DAYS = 30;
+
+/** `plus_status` of a Plus year paid once by Pix: no subscription, no automatic renewal. */
+export const PIX_YEAR_STATUS = "pix_year";
+
+/** The methods offered next to a checkout button, "Cartão" first. */
+export function methodsFor(kind: CheckoutKind): PaymentMethod[] {
+  return kind === "plus_monthly" ? ["card"] : ["card", "pix"];
+}
+
+/** Plus is running on a year paid by Pix. */
+export function isPixYear(info: PlanInfo | null | undefined): boolean {
+  return Boolean(info && info.plan === "plus" && info.plusStatus === PIX_YEAR_STATUS);
+}
+
+/** The end of a Pix year when it is at most `PIX_NOTICE_DAYS` days away, otherwise null. */
+export function pixYearEnding(info: PlanInfo | null | undefined, now: Date): Date | null {
+  if (!info || !isPixYear(info) || !info.plusUntil) return null;
+  const end = new Date(info.plusUntil);
+  const left = end.getTime() - now.getTime();
+  if (!Number.isFinite(left) || left <= 0) return null;
+  return left <= PIX_NOTICE_DAYS * 24 * 60 * 60 * 1000 ? end : null;
+}
+
+/**
+ * "Gerenciar assinatura" opens Stripe's portal, so it needs a subscription. A Pix year never had
+ * one, even after it ran out and the account is free again.
+ */
+export function canManageSubscription(info: PlanInfo | null | undefined): boolean {
+  return Boolean(info?.plusStatus) && info?.plusStatus !== PIX_YEAR_STATUS;
+}
+
 /** The answer to "did the payment go through?" after coming back from Stripe. */
 export type CheckoutResult = {
   pending: boolean;
@@ -245,6 +283,10 @@ export type CheckoutResult = {
   /** What was bought. A pass also names the list or group it freed. */
   purchase: "plus" | PassKind;
   targetId: string | null;
+  /** The Pix was not paid (the code expired or the payment failed). Nothing was charged. */
+  failed: boolean;
+  /** How the checkout was paid, when the API says so. */
+  method: PaymentMethod | null;
 };
 
 export function parseCheckoutResult(value: unknown): CheckoutResult | null {
@@ -258,7 +300,14 @@ export function parseCheckoutResult(value: unknown): CheckoutResult | null {
     plan: parsePlan(record.plan),
     purchase,
     targetId: text(record.target_id),
+    failed: record.failed === true,
+    method: record.method === "card" || record.method === "pix" ? record.method : null,
   };
+}
+
+/** Where "Tentar de novo" goes after an unpaid Pix: the list or group, or the plans page. */
+export function retryHref(result: CheckoutResult): string {
+  return passTargetHref(result) ?? "/plano";
 }
 
 /** Where to go after a pass: the list or the group it freed. */
